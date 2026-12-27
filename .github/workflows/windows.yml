@@ -94,8 +94,14 @@ jobs:
           reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe" /v Debugger /t REG_SZ /d C:\Windows\System32\systray.exe /f
           Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           exit 0
+      - uses: actions/cache@v5  # 200 MB of speech models and voices, from servers that are sometimes slow
+        with:
+          path: test-models
+          key: test-models-1
       - name: Drive real programs
-        run: python -m pytest tests/windows -v -s --timeout 180 --durations=8
+        env:
+          TEST_MODELS: test-models
+        run: python -m pytest tests/windows -v -s --timeout 300 --durations=8
       - uses: actions/upload-artifact@v5
         if: always()
         with:

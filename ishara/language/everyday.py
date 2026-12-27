@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from ..core.actions import Action
 from . import names
-from .grammar import _is_all_verb, is_known, rule, tidy, topic
+from .grammar import _POINTING, _is_all_verb, is_known, rule, tidy, topic
 
 # --- Messages -----------------------------------------------------------------------------
 topic("message")
@@ -193,9 +193,10 @@ topic("computer")
 
 
 @rule("<install> {x} (<appword>) (from the store|from microsoft store)", "{x} (<appword>) (<ko>) <install>", "<download> (<a>) {x} <appword>", "<download> <appword> {x}", "{x} <appword> (<ko>) <download>", "<download> {x:known}", "{x:known} (<ko>) <download>",
+      "get (me) {x:known} (<appword>) (from the store|from microsoft store)", "get (me) {x} <appword>", "get (me) {x} [from the store|from microsoft store]",
       examples=["install zoom", "व्हाट्सएप इंस्टॉल करो", "વીએલસી ડાઉનલોડ કરો"], priority=3)
 def get_app(x: str) -> list[Action] | None:
-    if names.find_folder(x) or names.web_address(x):
+    if names.find_folder(x) or names.web_address(x) or x.lower() in _POINTING:
         return None
     known = names.find_app(x)
     return [Action("get_app", {"name": names.written(known) if known else tidy(x)})]

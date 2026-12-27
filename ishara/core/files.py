@@ -45,12 +45,13 @@ def newest(folder: Path) -> Path | None:
     return max(found, key=lambda f: max(f.stat().st_mtime, f.stat().st_ctime), default=None)
 
 
-def is_new(folder: Path, name: str, since: float) -> bool:
-    """Whether a file of this name, with any ending, was written since then."""
+def marks(folder: Path | None, name: str) -> set[tuple[str, int, int]]:
+    """The files of this name, with any ending, and when each was last written."""
     try:
-        return any(name.lower() in (f.name.lower(), f.stem.lower()) and f.stat().st_mtime >= since for f in folder.iterdir())
+        same = [f for f in folder.iterdir() if name.lower() in (f.name.lower(), f.stem.lower())] if folder else []
+        return {(f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in same}
     except OSError:
-        return False
+        return set()
 
 
 def _score(entry: os.DirEntry[str], wanted: str, ending: str) -> float:

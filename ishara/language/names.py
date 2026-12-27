@@ -200,6 +200,15 @@ _LETTERS = dict(zip(
 KEY_ORDER = ("ctrl", "alt", "shift", "win")
 
 
+# These are no names, although they sound like one: "yours" like "timer", "room" like "camera",
+# "car" like "घड़ी", "woman" like "store", "hour" like "calculator".
+_ORDINARY = {
+    "तुम्हारा", "तुम्हारी", "तुम्हारे", "तुम्हारो", "कमरा", "कमरे", "गाड़ी", "गाडी", "सामने", "તમારો", "તમારી", "તમારું", "તમારા", "સામે",
+    "સ્ત્રી", "કલાક", "ગાડી", "tumhara", "tumhari", "tumhare", "kamra", "kamre", "gaadi", "gadi", "samne", "tamaro", "tamari", "tamaru",
+    "tamara", "same", "stri", "kalak",
+}  # fmt: skip
+
+
 class _Lookup:
     """Finds the entry someone means, exactly if possible and by sound if not."""
 
@@ -219,6 +228,8 @@ class _Lookup:
         for plain in (wanted.plain, wanted.plain.replace("-", " "), wanted.plain.replace("-", "")):  # वाई-फाई
             if plain in self.exact:
                 return self.exact[plain]
+        if wanted.plain in _ORDINARY:
+            return None
         best, best_score = None, self.loose
         for forms, key in self.forms:
             # Slips happen inside a word far more than at its start, so a

@@ -27,3 +27,4 @@ test-output/
 .idea/
 Thumbs.db
 .DS_Store
+test-models/

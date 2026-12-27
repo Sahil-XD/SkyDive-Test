@@ -455,6 +455,37 @@ def test_download_unpacks_and_reports_progress(shop, monkeypatch):
     assert [p.name for p in models.models_folder().iterdir()] == ["tiny"]
 
 
+@pytest.mark.parametrize("can_go_on", [True, False])
+def test_a_download_goes_on_where_it_broke_off(tmp_path, monkeypatch, can_go_on):
+    monkeypatch.setenv("ISHARA_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(models, "_PAUSE", 0)
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("tiny/am/final.mdl", "model" * 60_000)
+    data, asked = archive.getvalue(), []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            begin = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+            asked.append(begin)
+            begin = begin if can_go_on else 0
+            self.send_response(206 if begin else 200)
+            self.send_header("Content-Length", str(len(data) - begin))
+            self.end_headers()
+            self.wfile.write(data[begin:begin + 70_000] if len(asked) < 3 else data[begin:])  # twice the line breaks
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(models.Model, "address", property(lambda self: f"http://127.0.0.1:{server.server_port}/tiny.zip"))
+    monkeypatch.setitem(models.MODELS, "en", models.Model("tiny", 1, hashlib.md5(data).hexdigest()))
+    models.download("en")
+    server.shutdown()
+    assert models.is_ready("en") and len(asked) == 3 and asked[0] == 0 < asked[1] <= asked[2]
+
+
 def test_a_damaged_download_leaves_nothing_behind(shop, monkeypatch):
     monkeypatch.setitem(models.MODELS, "en", models.Model("tiny", 1, "0" * 32))
     with pytest.raises(OSError):

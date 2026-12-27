@@ -9,7 +9,7 @@ from typing import Any
 
 from ..desktop.base import Picture
 from . import web
-from .base import Call, Chat, Provider, Reply, Result, Tool
+from .base import AiProblem, Call, Chat, Provider, Reply, Result, Tool
 from .compatible import call_in_text
 
 LABEL = "Ollama"
@@ -23,7 +23,22 @@ class Ollama(Provider):
     def __init__(self, model: str, address: str = ADDRESS) -> None:
         self.model, self.address = model, (address or ADDRESS).rstrip("/")
 
+        self._abilities: set[str] | None = None
+
+    def abilities(self) -> set[str]:
+        """What the model can do: "tools", "vision". Empty if Ollama does not say."""
+        if self._abilities is None:
+            answer = web.post(f"{self.address}/api/show", {}, {"model": self.model}, LABEL, self.model, timeout=10)
+            self._abilities = set(answer.get("capabilities") or ())
+        return self._abilities
+
+    @property
+    def sees_pictures(self) -> bool:  # type: ignore[override]
+        return not self.abilities() or "vision" in self.abilities()
+
     def start(self, system: str, tools: list[Tool]) -> Chat:
+        if self.abilities() and "tools" not in self.abilities():
+            raise AiProblem("ai_no_tools", model=self.model)
         return _Chat(self, system, tools)
 
     def installed(self) -> list[str]:

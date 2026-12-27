@@ -6,7 +6,6 @@ import ctypes
 import os
 import time
 from ctypes import wintypes as w
-from functools import lru_cache
 
 from ..base import Problem, Rect, Window
 from . import api
@@ -43,8 +42,9 @@ def process_id(handle: int) -> int:
     return pid.value
 
 
-@lru_cache(maxsize=512)
-def _program(pid: int, _minute: int) -> str:
+def program_path(pid: int) -> str:
+    """The file of a running program. Not remembered: Windows hands the number of a program that has
+    ended to the next one, and the rules about what is safe depend on knowing the right one."""
     process = kernel32.OpenProcess(0x1000, False, pid)  # only enough access to read its name
     if not process:
         return ""
@@ -56,11 +56,6 @@ def _program(pid: int, _minute: int) -> str:
         return buffer.value
     finally:
         kernel32.CloseHandle(process)
-
-
-def program_path(pid: int) -> str:
-    # Process numbers get reused, so do not remember one for long.
-    return _program(pid, int(time.monotonic() // 60))
 
 
 def bounds(handle: int) -> Rect:

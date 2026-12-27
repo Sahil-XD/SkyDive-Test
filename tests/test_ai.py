@@ -21,11 +21,18 @@ class Pretend:
 
     def __init__(self, kind):
         self.kind, self.script, self.requests, self.delay = kind, [], [], 0.0
+        self.abilities = ["completion", "tools", "vision"]
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/show":  # Ollama is asked what the model can do
+                    data = json.dumps({"capabilities": outer.abilities}).encode()
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 outer.requests.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
                 time.sleep(outer.delay)
                 step = outer.script.pop(0) if outer.script else [("finish", {"message": "Done"})]
@@ -150,6 +157,39 @@ def test_problems_are_explained(ai, kind, answer, key):
     server.script = [answer] * 4
     b.say("please think about something difficult")
     assert key in b.replies[-1], b.replies
+
+
+def test_a_model_on_this_computer_gets_a_short_list_of_tools(ai):
+    lengths = {}
+    for kind in ("ollama", "gemini"):
+        b, server = ai(kind)
+        b.say("please think about something difficult")
+        lengths[kind] = len(json.dumps(server.requests[0]["body"]["tools"]))
+    assert lengths["ollama"] < 0.5 * lengths["gemini"]
+
+
+def test_what_an_ollama_model_cannot_do_is_known(ai):
+    b, server = ai("ollama")
+    server.abilities = ["completion", "tools"]
+    b.say("please think about something difficult")
+    names = {t["function"]["name"] for t in server.requests[0]["body"]["tools"]}
+    assert not {"look", "ask_person"} & names and {"click", "type_text", "finish"} <= names
+    assert "ask_person" not in json.dumps(server.requests[0]["body"])
+    b, server = ai("ollama")
+    server.abilities = ["completion"]
+    b.say("please think about something difficult")
+    assert "only chat" in b.replies[-1] and not server.requests
+
+
+def test_a_model_that_takes_too_long_is_not_called_absent(ai, monkeypatch):
+    from ishara.ai import web
+
+    b, server = ai("ollama")
+    server.delay = 2
+    send = web.send
+    monkeypatch.setattr(web, "send", lambda *a, **k: send(*a[:5], 0.3 if "chat" in a[0] else 5))
+    b.say("please think about something difficult")
+    assert "took too long" in b.replies[-1]
 
 
 def test_a_short_wait_is_waited_out(ai):

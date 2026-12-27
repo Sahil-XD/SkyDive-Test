@@ -9,8 +9,10 @@ test and are not a part of Ishara. To run it: pip install piper-tts
 from __future__ import annotations
 
 import os
+import shutil
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -39,10 +41,15 @@ def _recogniser(languages: list[str]):
     from ishara.voice.offline import Offline
 
     for language in languages:
+        kept = Path(os.environ["TEST_MODELS"]) / models.MODELS[language].name if os.environ.get("TEST_MODELS") else None
+        if kept and kept.is_dir() and not models.is_ready(language):
+            shutil.copytree(kept, models.path_of(language))
         if not models.is_ready(language):
             start = time.perf_counter()
             models.download(language)
             print(f"\ndownloaded {language} in {time.perf_counter() - start:.0f} s to {str(models.path_of(language))!a}")
+            if kept:
+                shutil.copytree(models.path_of(language), kept)
     start = time.perf_counter()
     made = Offline(languages, languages[0])
     made.wait(90)
@@ -82,12 +89,14 @@ def piper_says(tmp_path_factory):
     import numpy
     from piper_tts.download_voices import download_voice
 
-    voices, folder = {}, tmp_path_factory.mktemp("voices")
+    voices, folder = {}, Path(os.environ.get("TEST_MODELS") or tmp_path_factory.mktemp("voices"))
+    folder.mkdir(exist_ok=True)
 
     def say(text: str, language: str) -> bytes:
         name, speaker = VOICES[language]
         if name not in voices:
-            download_voice(name, folder)
+            if not (folder / f"{name}.onnx").exists():
+                download_voice(name, folder)
             voices[name] = piper.PiperVoice.load(folder / f"{name}.onnx")
         # Without its usual randomness, so that every run hears the same.
         style = piper.SynthesisConfig(speaker_id=speaker, noise_scale=0.001, noise_w_scale=0.001)

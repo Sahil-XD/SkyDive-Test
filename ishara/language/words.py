@@ -355,7 +355,7 @@ GROUPS: dict[str, Words] = {
                    + with_do("set", "सेट", "સેટ", "start", "स्टार्ट", "સ્ટાર્ટ", "चालू", "ચાલુ", "शुरू", "શરૂ")),
     "after": Words("in, after", ["बाद", "के बाद", "में", "પછી", "માં", "બાદ", "baad", "ke baad", "bad", "pachi", "pachhi", "me", "ma"]),
     "cancel": Words("cancel, stop, delete, remove, clear, turn off", with_do("cancel", "कैंसिल", "કેન્સલ", "रद्द", "રદ", "बंद", "બંધ", "stop") + verb("हटा", "હટાવ કાઢ") + ["કાઢી નાખો", "kadhi nakho"]),
-    "install": Words("install, get, download and install", with_do("install", "इंस्टॉल", "ઇન્સ્ટોલ", "ઇન્સ્ટૉલ", "इन्स्टॉल")),
+    "install": Words("install, download and install", with_do("install", "इंस्टॉल", "ઇન્સ્ટોલ", "ઇન્સ્ટૉલ", "इन्स्टॉल")),
     "download": Words("download", with_do("download", "डाउनलोड", "ડાઉનલોડ")),
     "appword": Words("app, application, software, game, the app, program", ["ऐप", "एप", "एप्लीकेशन", "सॉफ्टवेयर", "गेम", "એપ", "એપ્લિકેશન", "સોફ્ટવેર", "ગેમ", "app", "software", "game"]),
     "bin": Words("recycle bin, the recycle bin, bin, trash, the trash, dustbin", ["रीसायकल बिन", "रिसाइकल बिन", "रिसायकल बिन", "રિસાયકલ બિન", "રીસાયકલ બિન", "कचरा पेटी", "કચરાપેટી", "recycle bin"]),

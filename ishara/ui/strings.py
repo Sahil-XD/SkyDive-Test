@@ -8,6 +8,8 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "say_something": ("Say something, like “open Notepad”", "कुछ बोलिए, जैसे “नोटपैड खोलो”", "કંઈક બોલો, જેમ કે “નોટપેડ ખોલો”"),
     "type_here": ("Type what you want done", "जो करवाना है वह लिखिए", "જે કરાવવું હોય તે લખો"),
     "thinking": ("Thinking", "सोच रहे हैं", "વિચારું છું"),
+    "thinking_slowly": ("Thinking. On your own computer the first answer can take a minute", "सोच रहे हैं। आपके अपने कंप्यूटर पर पहले जवाब में एक मिनट लग सकता है",
+                        "વિચારું છું. તમારા પોતાના કમ્પ્યુટર પર પહેલા જવાબમાં એક મિનિટ લાગી શકે છે"),
     "working": ("Working", "काम चल रहा है", "કામ ચાલુ છે"),
     "paused": ("Paused", "रुका हुआ है", "થોભ્યું છે"),
     "yes": ("Yes", "हाँ", "હા"), "no": ("No", "नहीं", "ના"),

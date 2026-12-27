@@ -455,8 +455,10 @@ class App(QObject):
                 self.listener.listen(60)
         self.panel.show_hint(tr("dictating" if on else "say_something", self.settings.language))
 
-    def _on_thinking(self, on: bool) -> None:
+    def _on_thinking(self, on: bool, slow: bool = False) -> None:
         self.thinking = on
+        if slow:
+            self.panel.show_hint(tr("thinking_slowly", self.settings.language))
         self._show_mood()
 
     def _on_language(self, code: str) -> None:

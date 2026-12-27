@@ -20,7 +20,7 @@ from . import (
     everyday,  # noqa: F401 - adds its rules to the others
     names,
 )
-from .grammar import RULES, Rule, convert, is_known, open_target
+from .grammar import RULES, Rule, convert, is_known, needs_writing, open_target
 from .patterns import Index, Match, Pattern, Words
 from .text import Token, edit_similarity, roman, script_of, tokenize
 from .words import GROUPS
@@ -181,6 +181,8 @@ def _without_remarks(source: str, tokens: list[Token], language: str) -> tuple[f
             if found := _split(source, joined, language):
                 return found
         return None
+    if GROUPS["type"] in _INDEX.scan(tokens) and any(needs_writing(source[tokens[0].start:tokens[-n].end]) for n in (2, 3) if len(tokens) > n):
+        return None  # "हिंदी में पाँच लाइन गाय पर लिखो": all of it says what to write
     # Speech has no commas. Then a remark must be told apart by how it ends, or in
     # English by having a verb like "is", and what is left must be beyond doubt.
     english = all(t.text.isascii() for t in tokens) and any(t.text in _TELLING_VERBS for t in tokens)
@@ -197,7 +199,7 @@ def _without_remarks(source: str, tokens: list[Token], language: str) -> tuple[f
 
 # These only look like the end of a statement. "नमस्ते" is no verb like "करते".
 _NOT_CLOSING = {"नमस्ते", "નમસ્તે", "हाय", "હાય", "रास्ते", "रास्ता", "नाश्ता", "नाश्ते", "रिश्ते", "जूते", "पता", "माता", "पिता", "कविता", "जनता", "खाता", "खाते",
-                "दोस्ती", "गलती", "खेती", "आरती", "गुजराती", "ગુજરાતી", "मराठी", "આરતી", "ખેતી", "દોસ્તી", "રસ્તો", "નાસ્તો", "માતા", "પિતા", "hi"}
+                "दोस्ती", "गलती", "खेती", "गाय", "ગાય", "चाय", "राय", "आरती", "गुजराती", "ગુજરાતી", "मराठी", "આરતી", "ખેતી", "દોસ્તી", "રસ્તો", "નાસ્તો", "માતા", "પિતા", "hi"}
 
 
 def _closes(token: Token) -> bool:

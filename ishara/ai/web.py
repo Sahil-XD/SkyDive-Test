@@ -47,6 +47,8 @@ def send(url: str, headers: dict[str, str], data: bytes | None, label: str, mode
     except urllib.error.HTTPError as exc:
         raise explain(exc.code, exc.read(), dict(exc.headers), label, model) from None
     except (urllib.error.URLError, TimeoutError, ssl.SSLError, ConnectionError, OSError) as exc:
+        if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+            raise AiProblem("ai_slow_local" if is_this_computer(url) else "ai_slow", provider=label) from exc
         raise AiProblem("ai_not_running" if is_this_computer(url) else "ai_offline", provider=label) from exc
     except ValueError as exc:
         raise AiProblem("ai_error", provider=label, text="the answer was not readable") from exc

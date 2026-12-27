@@ -541,6 +541,27 @@ def test_reminders_are_set_shown_undone_and_told(bench):
     assert "did not understand the time" in b.replies[-1]
 
 
+@pytest.mark.parametrize("sentence", [
+    "નોટપેડમાં ઉત્તરાયણ વિશે બે વાક્ય લખી આપો", "हिंदी में पाँच लाइन गाय पर लिखो", "વરસાદ વિશે ચાર લીટી લખો", "शादी का निमंत्रण लिखो", "write two sentences about diwali",
+    "मेरे कॉलेज के बारे में लिखो", "write something nice for my mother", "diwali vishe char line lakho", "get me something to help with this page", "get the latest news",
+])
+def test_what_has_to_be_composed_or_thought_about_is_left_to_the_ai(sentence):
+    from ishara.language.parser import parse
+
+    parsed = parse(sentence)
+    assert not any(a.name in ("type_text", "get_app") for a in parsed.actions), parsed
+
+
+@pytest.mark.parametrize("sentence, text", [
+    ("मैं तुम्हारे बारे में सोच रहा हूं लिखो", "मैं तुम्हारे बारे में सोच रहा हूं"), ("હું ઘર પર છું લખો", "હું ઘર પર છું"), ("type what about you", "what about you"),
+    ("type two words", "two words"), ("ઉત્તરાયણની શુભકામનાઓ લખો", "ઉત્તરાયણની શુભકામનાઓ"),
+])
+def test_what_is_meant_literally_is_typed(sentence, text):
+    from ishara.language.parser import parse
+
+    assert [(a.name, a.params["text"]) for a in parse(sentence).actions] == [("type_text", text)]
+
+
 def test_a_file_can_be_meant_by_its_translation(bench, tmp_path):
     from ishara.core.files import pick, search
 

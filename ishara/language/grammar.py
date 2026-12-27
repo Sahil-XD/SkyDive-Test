@@ -689,9 +689,13 @@ topic("type")
 _WRITING = (
     r"poem|essay|letter|email|e-mail|mail|story|paragraph|summary|article|report|speech|joke|caption|message|reply|"
     r"code|program|function|script|list|note|blog|post|application|resume|cv|song|lyrics|answer|response|wish|wishes|greeting|invitation|"
-    r"कविता|निबंध|पत्र|चिट्ठी|ईमेल|कहानी|आवेदन|भाषण|चुटकुला|शायरी|लेख|जवाब|उत्तर|संदेश|अर्जी|पैराग्राफ|"
-    r"કવિતા|નિબંધ|પત્ર|ચિઠ્ઠી|ઈમેલ|ઇમેઇલ|વાર્તા|અરજી|ભાષણ|જોક|લેખ|જવાબ|ઉત્તર|સંદેશ|ફકરો|"
-    r"kavita|nibandh|kahani|patra|shayari|varta|arji|jawab|javab|chitthi")
+    r"कविता|निबंध|पत्र|चिट्ठी|ईमेल|कहानी|आवेदन|भाषण|चुटकुला|शायरी|लेख|जवाब|उत्तर|संदेश|अर्जी|पैराग्राफ|निमंत्रण|आमंत्रण|"
+    r"કવિતા|નિબંધ|પત્ર|ચિઠ્ઠી|ઈમેલ|ઇમેઇલ|વાર્તા|અરજી|ભાષણ|જોક|લેખ|જવાબ|ઉત્તર|સંદેશ|ફકરો|નિમંત્રણ|આમંત્રણ|"
+    r"kavita|nibandh|kahani|patra|shayari|varta|arji|jawab|javab|chitthi|nimantran|aamantran")
+# "Two sentences", "चार लाइन": so much of a text, and not the text itself.
+_SO_MUCH = (r"(?:sentences?|lines?|words?|paragraphs?|points?|वाक्य|वाक्यों|लाइन|लाइनें|लाइनों|पंक्ति|पंक्तियां|पंक्तियाँ|शब्द|शब्दों|पैराग्राफ|"
+            r"વાક્ય|વાક્યો|લીટી|લીટીઓ|લાઇન|લાઇનો|પંક્તિ|પંક્તિઓ|શબ્દો|ફકરા|ફકરો|vakya|vaakya|liti|leeti|pankti|panktiyan|shabd)")
+_ABOUT = r"(?:के बारे में|के विषय में|पर|ke baare mein|ke baare me|ke bare me|ke bare mein|par|pe|વિશે|વિષે|ઉપર|પર|vishe|upar)"
 _COMPOSE = re.compile(
     rf"^(?:me\s+)?(?:a|an|the|some|my|ek|एक|એક|short|\d+)\s+(?:\S+\s+){{0,4}}?(?:{_WRITING})(?!\w)"
     rf"|(?:के बारे में|पर|ke baare me|ke bare me|par|વિશે|પર|vishe)\s+(?:\S+\s+){{0,4}}?(?:{_WRITING})(?!\w)"
@@ -699,7 +703,12 @@ _COMPOSE = re.compile(
     # "Write this paragraph shorter" is about changing something that exists.
     rf"|^(?:this|these|ye|yeh|is|aa|यह|ये|इस|આ)\s+(?:{_WRITING})(?!\w)"
     # Hindi and Gujarati end with it: "chutti ka aavedan", "boss ko email".
-    rf"|(?:^|\s)(?:ka|ki|ke|ko|ek|mate|liye|nu|ni|no|का|की|के|को|एक|लिए|નું|ની|નો|ને|એક|માટે|\S+(?:નું|ની|નો|ને))\s+(?:\S+\s+){{0,2}}?(?:{_WRITING})$",
+    rf"|(?:^|\s)(?:ka|ki|ke|ko|ek|mate|liye|nu|ni|no|का|की|के|को|एक|लिए|નું|ની|નો|ને|એક|માટે|\S+(?:નું|ની|નો|ને))\s+(?:\S+\s+){{0,2}}?(?:{_WRITING})$"
+    # "two sentences about Diwali", "about my college", "दिवाली पर दो वाक्य", "पाँच लाइन गाय पर"
+    rf"|^(?:\S+\s+){{1,3}}?{_SO_MUCH}\s+(?:about|on|for|describing)\s|^(?:something\s+)?about\s|^something\s"
+    rf"|\s{_ABOUT}\s+(?:\S+\s+){{1,2}}?{_SO_MUCH}$|^(?:\S+\s+){{1,4}}?{_SO_MUCH}\s+(?:\S+\s+){{1,4}}?{_ABOUT}$"
+    rf"|^(?:\S+\s+)?(?:[\d०-९૦-૯]+|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|दस|बीस|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|દસ|વીસ|do|teen|char|chaar|paanch|panch|be|tran|das)\s+(?!words?$|lines?$){_SO_MUCH}$"
+    r"|\s(?:के बारे में|के विषय में|ke baare mein|ke baare me|ke bare me|ke bare mein|વિશે|વિષે|vishe)(?:\s+(?:कुछ|કંઈક|kuch|kuchh|kaik|kaink))?$",
     re.I)
 
 

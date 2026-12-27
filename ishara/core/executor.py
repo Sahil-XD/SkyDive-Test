@@ -522,7 +522,7 @@ class Executor:
                        and (c.key == "1" or match.clean_name(c.name).lower() in ("save", "सहेजें", "સાચવો"))), None)
         if not self._fill(box, path, context):
             raise Problem("save_name_lost", name=name)
-        had_the_name, begun = name.lower() in window.title.lower(), time.time() - 2
+        had_the_name, before = name.lower() in window.title.lower(), files.marks(folder, name)
         if button is None or not self.desktop.press(button):
             self.desktop.press_keys("enter")
         pressed = time.monotonic()
@@ -534,7 +534,7 @@ class Executor:
             if now and now.handle != window.handle and now.pid == window.pid and now.kind == "#32770":
                 return Outcome("save_asks", answer=True)  # another question, such as whether to replace the file
             title = next((w.title for w in self.desktop.windows() if w.handle == window.handle), "")
-            if (folder and files.is_new(folder, name, begun)) or (name.lower() in title.lower() and (not had_the_name or waited > 1.2)):
+            if files.marks(folder, name) - before or (name.lower() in title.lower() and (not had_the_name or (waited > 1.2 and not title.startswith("*")))):
                 return Outcome("saved_as", {"name": name})
         now = self.desktop.active_window()
         return Outcome("save_asks" if now and dialog and now.handle == dialog.handle else "save_unsure", {"name": name}, answer=True)
