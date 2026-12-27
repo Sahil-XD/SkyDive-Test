@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..core.match import clean_name, usable
-from ..core.private import hide_lone_numbers, is_private, mentions_a_code, redact
+from ..core.private import hide_lone_numbers, is_private, keeps_its_value, mentions_a_code, redact
 from ..desktop.base import Control, Snapshot
 
 _MOST_LINES = 160
@@ -56,6 +56,8 @@ def _line(control: Control) -> str | None:
     parts = [f'[{control.id}] {control.role} "{name}"']
     if is_private(control):
         parts.append("(private box, not for you)")
+    elif control.value and keeps_its_value(control):
+        parts.append("(filled in)")
     elif control.value and control.value != control.name:
         parts.append(f'contains "{_harmless(control.value)[:_LONGEST_VALUE]}"')
     if control.state:

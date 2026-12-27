@@ -11,11 +11,19 @@ SECRET_BOX = re.compile(
     r"passw|passcode|pass ?phrase|\bpin\b|\botp\b|one.?time|\bcvv|\bcvc|card.?num|security code|verification code|login code|\b2fa\b|"
     rf"पासवर्ड|ओटीपी|(?<!{_HI})पिन(?!{_HI})|सीवीवी|પાસવર્ડ|ઓટીપી|(?<!{_GU})પિન(?!{_GU})|સીવીવી", re.I)  # fmt: skip
 HIDDEN = "••••"
+# Harmless to type, and nobody else's business.
+_PERSONAL_NUMBER = re.compile(r"(?:account|a/c|passport|licen[cs]e|customer|policy) ?(?:number|no\b|id\b)|aadhaar|aadhar|\bpan\b|\bupi id\b|\bifsc\b|"
+                              r"खाता (?:संख्या|नंबर)|आधार|ખાતા નંબર|આધાર", re.I)
 
 
 def is_private(control: Control | None) -> bool:
     """True for a box that holds a password, a PIN or a one-time code."""
     return control is not None and (control.password or bool(SECRET_BOX.search(f"{control.name} {control.key}")))
+
+
+def keeps_its_value(control: Control) -> bool:
+    """True for a box whose content the AI is not told, although Ishara may type into it."""
+    return is_private(control) or bool(_PERSONAL_NUMBER.search(control.name))
 
 
 _WORD = (r"otp|one.?time|verification|security code|login code|passcode|code|cvv|cvc|pin|ओटीपी|कोड|पिन|ઓટીપી|કોડ|પિન")

@@ -232,7 +232,7 @@ def _judge_enter(keys: str, at: Situation) -> Verdict:
         return Verdict(Risk.CONFIRM, "ask_send", {"app": _site(window)})
     if keys != "enter":
         return SAFE
-    if window is not None and window.app in BROWSERS and control is not None and control.role in ("text box", "dropdown") and _in_page(at):
+    if window is not None and window.app in BROWSERS and control is not None and control.role in ("text box", "dropdown") and _in_page(at) is not False:
         # In a form, Enter presses its button.
         if risky := next((r for b in _buttons_after(control, at) if (r := _judge_label(b, at)).risk is not Risk.SAFE), None):
             return risky
