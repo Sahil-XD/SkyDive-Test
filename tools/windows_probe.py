@@ -82,6 +82,34 @@ def uia_start():
     }
 
 
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _Union(ctypes.Union):
+    _fields_ = [("ki", KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _Union)]
+
+
+def send_char(char):
+    units = char.encode("utf-16-le")
+    for i in range(0, len(units), 2):
+        code = int.from_bytes(units[i : i + 2], "little")
+        for flags in (0x0004, 0x0006):
+            event = INPUT(type=1)
+            event.u.ki = KEYBDINPUT(0, code, flags, 0, 0)
+            user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(INPUT))
+
+
 def describe_tree(hwnd, limit=80):
     """Read a whole window in one cross-process call and time it."""
     request = uia.CreateCacheRequest()
@@ -109,7 +137,7 @@ def describe_tree(hwnd, limit=80):
     while stack:
         element, depth = stack.pop()
         rows.append(
-            f"{'  ' * depth}{element.CachedLocalizedControlType if False else element.CachedControlType}"
+            f"{'  ' * depth}{element.CachedControlType}"
             f" name={element.CachedName!r} id={element.CachedAutomationId!r}"
             f" class={element.CachedClassName!r} off={bool(element.CachedIsOffscreen)}"
         )
@@ -183,7 +211,6 @@ def notepad():
     hwnd, title = open_and_find("notepad.exe")
     result = {"title": title, "foreground": user32.GetForegroundWindow() == hwnd}
     result["uia"] = describe_tree(hwnd)
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     for char in "Hello નમસ્તે नमस्ते":
         send_char(char)
         time.sleep(0.01)
@@ -234,34 +261,6 @@ def voices():
     voice = comtypes.client.CreateObject("SAPI.SpVoice")
     tokens = voice.GetVoices()
     return [tokens.Item(i).GetDescription() for i in range(tokens.Count)]
-
-
-class KEYBDINPUT(ctypes.Structure):
-    _fields_ = [
-        ("wVk", wintypes.WORD),
-        ("wScan", wintypes.WORD),
-        ("dwFlags", wintypes.DWORD),
-        ("time", wintypes.DWORD),
-        ("dwExtraInfo", ctypes.c_size_t),
-    ]
-
-
-class _Union(ctypes.Union):
-    _fields_ = [("ki", KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
-
-
-class INPUT(ctypes.Structure):
-    _fields_ = [("type", wintypes.DWORD), ("u", _Union)]
-
-
-def send_char(char):
-    units = char.encode("utf-16-le")
-    for i in range(0, len(units), 2):
-        code = int.from_bytes(units[i : i + 2], "little")
-        for flags in (0x0004, 0x0006):
-            event = INPUT(type=1)
-            event.u.ki = KEYBDINPUT(0, code, flags, 0, 0)
-            user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(INPUT))
 
 
 (OUT / "probe.json").write_text(
