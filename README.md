@@ -1,5 +1,109 @@
-# Ishara
+# Ishara · इशारा · ઇશારો
 
-Control a Windows PC by talking or typing, in English, Hindi or Gujarati.
+**Tell your Windows PC what to do, in English, Hindi or Gujarati.** Speak or type, and Ishara opens
+programs, clicks, writes and searches for you. It can also teach you to do it yourself, and it can take
+back what it did.
 
-This project is being built. See the commit history for progress.
+![Ishara has opened Notepad and written in Hindi](docs/images/hindi.png)
+
+The name means a hint or a gesture in Hindi and Gujarati. Everyday commands work without the internet,
+without an account and without an AI key.
+
+## What you can say
+
+| | English | हिन्दी | ગુજરાતી |
+|---|---|---|---|
+| Open and write | open notepad and type hello | नोटपैड खोलो और नमस्ते लिखो | નોટપેડ ખોલો અને કેમ છો લખો |
+| Search | search for lofi music on youtube | यूट्यूब पर भजन चलाओ | ગૂગલ પર હવામાન શોધો |
+| Click | click save | सेव बटन दबाओ | સેવ બટન દબાવો |
+| Windows | put word on the left and chrome on the right | विंडो छोटी करो | આ વિન્ડો બંધ કરો |
+| Sound and screen | set brightness to 70 | आवाज़ थोड़ी बढ़ाओ | અવાજ બંધ કરો |
+| Learn | how do i change the wallpaper | स्क्रीनशॉट कैसे लें | ફોલ્ડર કેવી રીતે બનાવવું |
+| Take back | undo everything | वापस करो | પાછું કરો |
+| Remember | save this as a routine called morning | इसे सुबह नाम से याद रखो | સવાર રૂટિન ચલાવો |
+
+Hindi and Gujarati typed in English letters work too: `whatsapp kholo`, `avaj vadharo`. The "What to say"
+page inside the app lists everything.
+
+## Start it
+
+You need Windows 10 (version 2004 or later) or Windows 11.
+
+**From the source code.** Install [Python 3.13](https://www.python.org/downloads/), and tick "Add python.exe
+to PATH" while installing. Download this repository with the green Code button, unpack it, and double-click
+`start.bat`. The first start takes a few minutes.
+
+**As a finished program.** Every change to this repository is built and tested on Windows by GitHub. Open the
+[latest run](../../actions), scroll to Artifacts and download `Ishara-windows`. Unpack it and start
+`Ishara.exe`. You must be signed in to GitHub. The program is not signed, so Windows warns the first time:
+choose More info, then Run anyway.
+
+At the first start you choose a language and download the speech recognition for the languages you speak
+(36 to 103 MB each, once). Then press **Ctrl + Alt + Space** and talk.
+
+To stop at any moment, press **Esc twice**, say "stop", "रुको" or "રોકો", or simply move the mouse.
+
+## What it can do beyond commands
+
+**It teaches.** Ask "how do I…" and it points at the real button with a ring of dots, says what to do in your
+language, and waits until you have done it. 25 lessons are built in.
+
+![Teach mode pointing at a control in Windows Settings](docs/images/teach.png)
+
+**It remembers and takes back.** Every step is listed under History, and the ones that can be undone have an
+Undo button. A sent message cannot be undone, and Ishara says so.
+
+**It repeats.** Steps you use often can be saved under a name and run with one sentence.
+
+**It asks first.** Before sending, buying, deleting or shutting down it always asks, and silence means no. This
+holds for your own requests, for routines and for AI. It is checked by fixed rules on your computer.
+
+![Ishara asks in Gujarati before it presses Send](docs/images/asks-first.png)
+
+**AI if you want it.** For requests the rules do not cover ("write a leave application and put it in Word"), you
+can connect Gemini, Claude, OpenAI, Groq or OpenRouter with your own key, or a model on your own computer with
+Ollama. Without one, Ishara tells you what it did not understand.
+
+## Privacy
+
+- Speech is recognised on your computer. If you choose an online service for it, only sentences your computer
+  is unsure about are sent there.
+- Nothing is sent to an AI unless you choose a service. Then your request and the names on your screen are sent.
+  Pictures of the screen are sent only if you allow it, each time by default.
+- Passwords are never read, stored or sent. Keys for AI services are encrypted by Windows.
+- History stays on your computer. You choose for how long.
+- The microphone is open only while Ishara is listening, unless you turn on hands-free mode.
+
+## How well it works
+
+These are measurements, not promises. How they were made is described in
+[How it works](docs/HOW_IT_WORKS.md#how-it-was-measured).
+
+| What | Result |
+|---|---|
+| Typed requests it had never seen, written by an AI in five styles | 76 % right (325 of 425) |
+| Spoken commands, computer voices, all three languages listened for at once | English 86 %, Hindi 96 %, Gujarati 87 % right |
+| "Open Notepad and write…" from the sentence to the finished text, on Windows | under one second |
+| Clicking a button by name | about 0.05 seconds, without moving your mouse |
+
+**Not measured yet:** real people speaking, and rooms with noise. Expect speech to be less accurate there than
+with computer voices. That is the most useful thing to test next.
+
+## What it cannot do
+
+- Programs that draw everything themselves, such as games, do not say where their buttons are. There, only an AI
+  that sees a picture of the screen can help.
+- It cannot control programs that run as administrator. Windows does not allow it.
+- Windows has no Gujarati voice, so Gujarati answers are read by the Hindi voice.
+- Without an AI service it understands commands, not open conversation.
+
+## More
+
+- [What was learned from OpenAI's Skydive](docs/SKYDIVE_AUDIT.md), and what others had already built
+- [How it works](docs/HOW_IT_WORKS.md) and how it was tested
+- [Trying it on your own PC](docs/TEST_ON_YOUR_PC.md), a checklist
+- [Showing it to others](docs/DEMO.md)
+- [Work by others that it uses](THIRD_PARTY.md)
+
+Ishara is a student project. It was inspired by OpenAI's Skydive, shares no code, name or design with it, and has
+no connection to OpenAI. Most of its code and documents were written with Claude Code, an AI programming tool.

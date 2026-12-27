@@ -76,6 +76,8 @@ def sense(text: str, language: str, here: Sequence[str] = ()) -> float:
         return 0.0
     worth = 1.0
     for action in parsed.actions:
+        if action.name == "say":
+            worth -= 0.3  # rare, and "say the file" is far more often "save the file"
         name = action.get(_NAMED.get(action.name, ""))
         if name and name != "all" and not _is_known(str(name), here):
             worth -= 0.3
@@ -88,7 +90,7 @@ def _is_free(text: str, language: str) -> bool:
     return any(action.name in _FREE for action in _read(text, language).actions)
 
 
-# How much each sign counts. Fitted on recordings of computer voices saying 80
+# How much each sign counts. Fitted on recordings of computer voices saying 96
 # commands and 42 ordinary sentences, and checked on phrases left out of the fitting.
 _STRICT, _FREELY = -0.67, -1.2  # where each recogniser starts from
 _KNOWN_NAME, _UNKNOWN_NAME, _QUICK = 0.54, 0.43, 0.68

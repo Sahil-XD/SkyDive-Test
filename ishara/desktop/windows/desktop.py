@@ -434,7 +434,7 @@ class WindowsDesktop(Desktop):
 
     def current_folder(self) -> Path | None:
         front = self.active_window()
-        return recycle.explorer_folder(front.handle) if front and front.app == "explorer" else None
+        return recycle.explorer_folder(front.handle, front.title) if front and front.app == "explorer" else None
 
     def recycle(self, path: Path) -> None:
         recycle.recycle(path)

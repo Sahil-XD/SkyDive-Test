@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import ctypes
+import logging
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import comtypes.client
 
 from ..base import Problem
 from . import shell
 from .api import GUID, SHFILEOPSTRUCTW, ole32, shell32
+
+log = logging.getLogger(__name__)
 
 _FOLDERS = {
     "desktop": "B4BFCC3A-DB2C-424C-B029-7FE99A87C641", "documents": "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
@@ -33,21 +38,26 @@ def folder(name: str) -> Path:
         ole32.CoTaskMemFree(address)
 
 
-def explorer_folder(handle: int) -> Path | None:
-    """The folder an open File Explorer window is showing."""
-    def look() -> Path | None:
+def explorer_folder(handle: int, title: str = "") -> Path | None:
+    """The folder an open File Explorer window is showing. None for places like "This PC"."""
+    def look() -> list[tuple[str, str]]:
+        # In Windows 11 every tab of the window is listed, all with the same handle.
         open_windows = shell.application().Windows()
-        for i in range(open_windows.Count):
-            window = open_windows.Item(i)
-            if window is not None and handle == window.HWND:
-                path = Path(window.Document.Folder.Self.Path)
-                return path if path.is_absolute() and path.is_dir() else None
-        return None
+        found = (open_windows.Item(i) for i in range(open_windows.Count))
+        return [(str(w.LocationName), str(w.LocationURL)) for w in found if w is not None and handle == w.HWND]
 
     try:
-        return shell.run(look, timeout=4)
-    except (OSError, AttributeError, ValueError):
-        return None  # a special place such as "This PC" has no path
+        tabs = shell.run(look, timeout=4)
+    except (OSError, AttributeError, ValueError) as exc:
+        log.info("the folder on screen could not be read: %s", exc)
+        return None
+    # The window's title begins with the name of the tab in front.
+    tabs.sort(key=lambda tab: not (tab[0] and title.startswith(tab[0])))
+    address = urlsplit(tabs[0][1]) if tabs else None
+    if address is None or address.scheme != "file":
+        return None
+    path = Path(f"//{address.netloc}{url2pathname(address.path)}" if address.netloc else url2pathname(address.path))
+    return path if path.is_dir() else None
 
 
 def recycle(path: Path) -> None:
