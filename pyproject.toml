@@ -1,0 +1,24 @@
+[project]
+name = "ishara"
+version = "0.1.0"
+description = "Control a Windows PC by talking or typing, in English, Hindi or Gujarati"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6-Essentials>=6.8",
+    "comtypes>=1.4.8; sys_platform == 'win32'",
+    "mss>=10.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH", "RUF"]
+# Hindi and Gujarati letters are intended, and long word lists read better unwrapped.
+ignore = ["RUF001", "RUF002", "RUF003", "E501"]

@@ -1,0 +1,333 @@
+"""The real Windows desktop, put together from the modules beside this one."""
+
+from __future__ import annotations
+
+import logging
+import time
+import zlib
+from pathlib import Path
+from typing import Any
+
+import mss
+
+from ..base import Control, Desktop, Opened, Picture, Problem, Rect, Snapshot, Window
+from . import api, apps, keyboard_mouse, recycle, system, toplevel
+from .api import user32
+from .controls import Controls
+
+log = logging.getLogger(__name__)
+
+
+class WindowsDesktop(Desktop):
+    def __init__(self) -> None:
+        api.use_real_pixels()
+        self.controls = Controls()
+        self.apps = apps.Apps()
+
+    # Looking ----------------------------------------------------------------------
+
+    def windows(self) -> list[Window]:
+        return toplevel.windows()
+
+    def active_window(self) -> Window | None:
+        front = toplevel.foreground()
+        if front and toplevel.is_ordinary(front):
+            return toplevel.describe(front)
+        if front:
+            # A dialog without a title, or a menu: use the window it belongs to.
+            owner = user32.GetAncestor(front, api.GA_ROOTOWNER) or front
+            if toplevel.is_ordinary(owner):
+                return toplevel.describe(owner)
+        return next((w for w in toplevel.windows() if w.state != "minimized"), None)
+
+    def snapshot(self, window: Window | None = None) -> Snapshot:
+        window = window or self.active_window()
+        if window is None:
+            return self.snapshot_area("desktop")
+        controls: list[Control] = []
+        for popup in toplevel.popups_of(window):
+            controls += self.controls.read_window(popup, "popup", len(controls) + 1)
+        controls += self.controls.read_window(window.handle, "window", len(controls) + 1)
+        return Snapshot(window, controls)
+
+    def snapshot_area(self, area: str) -> Snapshot:
+        if area == "taskbar":
+            handle = user32.FindWindowW("Shell_TrayWnd", None)
+        else:
+            handle = user32.FindWindowW("Progman", None)
+            # The icons live in one of two places, depending on the wallpaper.
+            if handle and not user32.FindWindowExW(handle, None, "SHELLDLL_DefView", None):
+                worker = None
+                while worker := user32.FindWindowExW(None, worker, "WorkerW", None):
+                    if user32.FindWindowExW(worker, None, "SHELLDLL_DefView", None):
+                        handle = worker
+                        break
+        return Snapshot(None, self.controls.read_window(handle, area) if handle else [])
+
+    def focused_control(self) -> Control | None:
+        return self.controls.focused()
+
+    def picture(self, window: Window | None = None, longest: int = 1280) -> Picture:
+        from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
+        from PySide6.QtGui import QImage
+
+        with mss.mss() as grabber:
+            area = grabber.monitors[1]
+            if window:
+                center = window.rect.center
+                area = next((m for m in grabber.monitors[1:] if Rect(m["left"], m["top"], m["width"], m["height"])
+                             .contains(*center)), area)
+            shot = grabber.grab(area)
+        image = QImage(shot.raw, shot.width, shot.height, shot.width * 4, QImage.Format.Format_RGB32)
+        scale = max(1.0, max(shot.width, shot.height) / longest)
+        if scale > 1:
+            image = image.scaled(round(shot.width / scale), round(shot.height / scale),
+                                 Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        data = QByteArray()
+        buffer = QBuffer(data)
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "JPEG", 80)
+        return Picture(bytes(data.data()), "image/jpeg", image.width(), image.height(), scale, area["left"], area["top"])
+
+    def save_picture(self, path: Path) -> None:
+        """Save the whole screen, across all monitors, as a PNG."""
+        from PySide6.QtGui import QImage
+
+        with mss.mss() as grabber:
+            shot = grabber.grab(grabber.monitors[0])
+        image = QImage(shot.raw, shot.width, shot.height, shot.width * 4, QImage.Format.Format_RGB32)
+        if not image.save(str(path), "PNG"):
+            raise Problem("cannot_save", name=path.name)
+
+    def settle(self, timeout: float = 2.0) -> None:
+        """Wait for the front window to stop changing.
+
+        The picture is compared in strips. One changing strip is ignored, since a
+        blinking cursor or a clock never stops.
+        """
+        end = time.monotonic() + timeout
+        with mss.mss() as grabber:
+            last: list[int] | None = None
+            calm = 0
+            while time.monotonic() < end:
+                front = toplevel.foreground()
+                box = toplevel.bounds(front) if front else None
+                screen = grabber.monitors[0]
+                area = screen
+                if box and box.width > 50 and box.height > 50:
+                    left, top = max(box.x, screen["left"]), max(box.y, screen["top"])
+                    right = min(box.x + box.width, screen["left"] + screen["width"])
+                    bottom = min(box.y + box.height, screen["top"] + screen["height"])
+                    if right - left > 50 and bottom - top > 50:
+                        area = {"left": left, "top": top, "width": right - left, "height": bottom - top}
+                shot = grabber.grab(area)
+                raw, row = shot.raw, shot.width * 4
+                strip = max(1, shot.height // 24)
+                now = [zlib.crc32(bytes(raw[y * row:(y + strip) * row:52])) for y in range(0, shot.height, strip)]
+                changed = sum(a != b for a, b in zip(now, last, strict=False)) if last and len(last) == len(now) else 99
+                calm = calm + 1 if changed <= 1 else 0
+                if calm >= 2:
+                    return
+                last = now
+                time.sleep(0.05)
+
+    # Apps and windows ------------------------------------------------------------------
+
+    def app_exists(self, name: str) -> bool:
+        return self.apps.find(name) is not None
+
+    def find_window(self, name: str) -> Window | None:
+        ranked = [(apps.window_score(w, name), -i, w) for i, w in enumerate(self.windows())]
+        best = max(ranked, key=lambda r: r[:2], default=None)
+        return best[2] if best and best[0] >= 0.75 else None
+
+    def open_app(self, name: str) -> Opened:
+        app = self.apps.find(name)
+        if app is None:
+            raise Problem("app_not_found", name=name)
+        from ...language.names import find_app
+
+        known = find_app(name) or app.name.lower()
+        existing = self.find_window(known)
+        if existing and known not in apps.FRESH:
+            self.activate(existing)
+            return Opened(app.name, existing, was_open=True)
+        return Opened(app.name, self._start(app.name, lambda: self.apps.start(app), known))
+
+    def _start(self, name: str, start: Any, known: str, patience: float = 12.0) -> Window | None:
+        """Start something and wait for its window, which is what the next step needs."""
+        before = {w.handle: w.title for w in self.windows()}
+        front_before = toplevel.foreground()
+        if not start():
+            raise Problem("cannot_open", name=name)
+        end = time.monotonic() + patience
+        found: Window | None = None
+        while time.monotonic() < end and found is None:
+            time.sleep(0.04)
+            now = self.windows()
+            fresh = [w for w in now if w.handle not in before]
+            found = max(fresh, key=lambda w: apps.window_score(w, known), default=None)
+            if found is None and time.monotonic() > end - patience + 1.5:
+                # Many programs reuse one window: a new tab, or the same window again.
+                front = toplevel.foreground()
+                changed = next((w for w in now if before.get(w.handle, w.title) != w.title), None)
+                if changed or front != front_before:
+                    found = changed or next((w for w in now if w.handle == front), None)
+        if found is None:
+            return None
+        try:
+            toplevel.activate(found.handle)
+        except Problem:
+            log.info("%s opened behind other windows", name)
+        self.settle(2.5)
+        return toplevel.describe(found.handle)
+
+    def activate(self, window: Window) -> None:
+        if not user32.IsWindow(window.handle):
+            raise Problem("window_gone", name=window.title)
+        toplevel.activate(window.handle)
+
+    def close(self, window: Window) -> bool:
+        return toplevel.close(window.handle)
+
+    def placement(self, window: Window) -> Any:
+        return toplevel.placement(window.handle)
+
+    def restore_placement(self, window: Window, placement: Any) -> None:
+        if not user32.IsWindow(window.handle):
+            raise Problem("window_gone", name=window.title)
+        toplevel.restore_placement(window.handle, placement)
+
+    def set_window_state(self, window: Window, state: str) -> None:
+        toplevel.set_state(window.handle, state)
+
+    def open_url(self, url: str, browser: str | None = None) -> Opened:
+        def start() -> bool:
+            program = apps.BROWSER_PROGRAMS.get(browser or "")
+            return bool(program and api.shell_open(program, f'"{url}"')) or api.shell_open(url)
+
+        return Opened(url, self._start(url, start, browser or "browser", 10.0))
+
+    def open_path(self, path: Path) -> Opened:
+        if not path.exists():
+            raise Problem("file_not_found", name=path.name)
+        return Opened(path.name, self._start(path.name, lambda: api.shell_open(str(path)), path.name))
+
+    def open_settings(self, address: str) -> Opened:
+        existing = self.find_window("settings")
+        window = self._start("Settings", lambda: api.shell_open("ms-settings:" + address), "settings", 6.0)
+        return Opened("Settings", window or existing, was_open=existing is not None)
+
+    # Controls ------------------------------------------------------------------------------
+
+    def press(self, control: Control) -> bool:
+        return self.controls.press(control)
+
+    def click(self, x: int, y: int, button: str = "left", count: int = 1) -> None:
+        if self.on_pointer:
+            self.on_pointer(x, y)
+        keyboard_mouse.move_pointer(x, y)
+        time.sleep(0.03)
+        keyboard_mouse.click(button, count)
+
+    def focus(self, control: Control) -> None:
+        if self.controls.is_focused(control):
+            return
+        if not self.controls.focus(control) and control.rect.area:
+            self.click(*control.rect.center)
+
+    def read_text(self, control: Control) -> str | None:
+        return self.controls.read_text(control)
+
+    def write_text(self, control: Control, text: str) -> bool:
+        return self.controls.write_text(control, text)
+
+    def scroll(self, direction: str, amount: int | None) -> None:
+        window = self.active_window()
+        snapshot = self.snapshot(window)
+        areas = [c for c in snapshot.controls if "scroll" in c.can and c.rect.area > 5000]
+        for area in sorted(areas, key=lambda c: -c.rect.area)[:3]:
+            if self.controls.scroll(area, direction, amount):
+                return
+        # No help from UI Automation, so turn the wheel over the window. The wheel
+        # goes to whatever is under the pointer, so it has to visit for a moment.
+        if direction in ("top", "bottom"):
+            keyboard_mouse.press_keys("ctrl+home" if direction == "top" else "ctrl+end")
+            return
+        rect = window.rect if window else Rect(0, 0, user32.GetSystemMetrics(0), user32.GetSystemMetrics(1))
+        back = keyboard_mouse.pointer()
+        center = rect.center
+        if self.on_pointer:
+            self.on_pointer(*center)
+        keyboard_mouse.move_pointer(*center)
+        time.sleep(0.02)
+        notches = amount or 5
+        keyboard_mouse.turn_wheel(notches if direction in ("up", "right") else -notches, direction in ("left", "right"))
+        time.sleep(0.05)
+        if self.on_pointer:
+            self.on_pointer(*back)
+        keyboard_mouse.move_pointer(*back)
+
+    def type_text(self, text: str) -> None:
+        keyboard_mouse.type_text(text)
+
+    def press_keys(self, keys: str, count: int = 1) -> None:
+        keyboard_mouse.press_keys(keys, count)
+
+    # The computer itself ----------------------------------------------------------------------
+
+    def volume(self) -> int | None:
+        return system.volume()
+
+    def set_volume(self, level: int) -> None:
+        system.set_volume(level)
+
+    def muted(self) -> bool | None:
+        return system.muted()
+
+    def set_muted(self, on: bool) -> None:
+        system.set_muted(on)
+
+    def brightness(self) -> int | None:
+        return system.brightness()
+
+    def set_brightness(self, level: int) -> None:
+        system.set_brightness(level)
+
+    def media(self, command: str) -> None:
+        system.media(command)
+
+    def dark_mode(self) -> bool:
+        return system.dark_mode()
+
+    def set_dark_mode(self, on: bool) -> None:
+        system.set_dark_mode(on)
+
+    def power(self, command: str) -> None:
+        system.power(command)
+
+    def cancel_power(self) -> bool:
+        return system.cancel_power()
+
+    def battery(self) -> tuple[int, bool] | None:
+        return system.battery()
+
+    def clipboard(self) -> str:
+        return system.clipboard()
+
+    def set_clipboard(self, text: str) -> None:
+        system.set_clipboard(text)
+
+    # Files ---------------------------------------------------------------------------------------
+
+    def folder(self, name: str) -> Path:
+        return recycle.folder(name)
+
+    def recycle(self, path: Path) -> None:
+        recycle.recycle(path)
+
+    def unrecycle(self, path: Path) -> bool:
+        return recycle.unrecycle(path)
+
+    def close_all(self) -> None:
+        self.controls.close()

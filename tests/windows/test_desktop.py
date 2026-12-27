@@ -1,0 +1,246 @@
+"""The Windows layer against real programs."""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from ishara.desktop.base import Problem
+
+from .conftest import kill, until
+
+MIXED = "Hello नमस्ते नमस्कार કેમ છો 123 !@# ₹ 😀"
+
+
+def named(snapshot, name, role=None):
+    return next((c for c in snapshot.controls if c.name == name and (role is None or c.role == role)), None)
+
+
+def text_box(snapshot):
+    return next((c for c in snapshot.controls if c.role in ("text box", "document") and "write" in c.can), None)
+
+
+def test_open_notepad_and_type_in_three_scripts(desktop, notepad):
+    assert notepad.app == "notepad"
+    assert desktop.active_window().handle == notepad.handle
+    desktop.type_text(MIXED)
+    box = until(lambda: (b := text_box(desktop.snapshot())) and desktop.read_text(b) == MIXED and b)
+    assert box, f"got {desktop.read_text(text_box(desktop.snapshot()))!r}"
+
+
+def test_reading_a_window_is_quick(desktop, notepad):
+    desktop.snapshot()
+    start = time.perf_counter()
+    snapshot = desktop.snapshot()
+    elapsed = time.perf_counter() - start
+    print(f"\nread {len(snapshot.controls)} controls in {elapsed * 1000:.0f} ms")
+    assert named(snapshot, "File", "menu item")
+    assert elapsed < 1.0
+
+
+def test_replace_text_directly(desktop, notepad):
+    desktop.type_text("first")
+    box = text_box(desktop.snapshot())
+    assert desktop.write_text(box, "ગુજરાતી second")
+    assert desktop.read_text(box) == "ગુજરાતી second"
+
+
+def test_menu_opens_and_its_entries_are_readable(desktop, notepad):
+    before = desktop.snapshot()
+    assert desktop.press(named(before, "File", "menu item"))
+    entry = until(lambda: next((c for c in desktop.snapshot().controls if c.role == "menu item" and c.name.startswith("Save As")), None))
+    assert entry, [c.name for c in desktop.snapshot().controls]
+    print("\nmenu entry:", entry)
+    desktop.press_keys("escape", 2)
+
+
+def test_long_text_is_typed_exactly(desktop, notepad):
+    text = "\n".join(f"Line {n}: the quick brown fox, ઝડપી ભૂરું શિયાળ." for n in range(60))
+    start = time.perf_counter()
+    desktop.type_text(text)
+    print(f"\ntyped {len(text)} characters in {time.perf_counter() - start:.2f} s")
+    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == text, 8)
+
+
+def test_scrolling_moves_the_text(desktop, notepad):
+    desktop.type_text("\n".join(str(n) for n in range(200)))
+    desktop.scroll("top", None)
+    time.sleep(0.3)
+    top = desktop.picture(notepad).data
+    desktop.scroll("down", None)
+    time.sleep(0.3)
+    assert desktop.picture(notepad).data != top
+    desktop.scroll("bottom", None)
+
+
+def test_calculator_buttons_can_be_pressed_without_the_mouse(desktop):
+    from ishara.desktop.windows.keyboard_mouse import pointer
+
+    opened = desktop.open_app("calculator")
+    assert opened.window
+    where = pointer()
+
+    def press(*names):
+        for name in names:
+            snapshot = desktop.snapshot(opened.window)
+            control = named(snapshot, name, "button")
+            if control:
+                assert desktop.press(control)
+                return
+        raise AssertionError(f"none of {names} in {[c.name for c in snapshot.controls if c.role == 'button']}")
+
+    until(lambda: any(c.name in ("7", "Seven") for c in desktop.snapshot(opened.window).controls), 10)
+    press("7", "Seven")
+    press("Multiply", "Multiply by")
+    press("8", "Eight")
+    press("Equals")
+    assert until(lambda: any("56" in c.name for c in desktop.snapshot(opened.window).controls)), \
+        [c.name for c in desktop.snapshot(opened.window).controls if c.role == "text"]
+    assert pointer() == where, "the person's pointer should not have moved"
+    desktop.close(opened.window)
+
+
+def test_window_can_be_sized_and_put_back(desktop, notepad):
+    before = desktop.placement(notepad)
+    screen_width = 1024
+    desktop.set_window_state(notepad, "maximize")
+    assert desktop.find_window("notepad").state == "maximized"
+    desktop.set_window_state(notepad, "left")
+    left = until(lambda: (w := desktop.find_window("notepad")).state == "normal" and w)
+    assert abs(left.rect.x) <= 1 and abs(left.rect.width - screen_width // 2) <= 2, left
+    desktop.set_window_state(notepad, "right")
+    right = desktop.find_window("notepad")
+    assert abs(right.rect.x - screen_width // 2) <= 2, right
+    desktop.set_window_state(notepad, "minimize")
+    assert desktop.find_window("notepad").state == "minimized"
+    desktop.restore_placement(notepad, before)
+    assert desktop.placement(notepad) == before
+
+
+def test_minimized_window_comes_back_to_the_front(desktop, notepad):
+    desktop.set_window_state(notepad, "minimize")
+    desktop.activate(notepad)
+    assert desktop.active_window().handle == notepad.handle
+
+
+def test_closing_unsaved_work_reports_the_question(desktop, notepad):
+    desktop.type_text("do not lose me")
+    assert desktop.close(notepad) is False
+    snapshot = desktop.snapshot()
+    choice = next((c for c in snapshot.controls if c.name.replace("&", "").lower() in ("don't save", "dont save")), None)
+    assert choice, [c.name for c in snapshot.controls]
+    assert desktop.press(choice)
+    assert until(lambda: desktop.find_window("notepad") is None)
+
+
+def test_unknown_app_is_reported(desktop):
+    with pytest.raises(Problem) as caught:
+        desktop.open_app("zzqx nonexistent")
+    assert caught.value.key == "app_not_found"
+
+
+def test_installed_apps_are_found_by_everyday_names(desktop):
+    found = {name: desktop.apps.find(name) for name in ("chrome", "क्रोम", "ક્રોમ", "edge", "paint", "file explorer", "નોટપેડ")}
+    print("\n", {k: v and v.name for k, v in found.items()})
+    assert found["chrome"] and found["chrome"] == found["क्रोम"] == found["ક્રોમ"]
+    assert all(found.values())
+
+
+def test_taskbar_and_desktop_are_readable(desktop):
+    taskbar = desktop.snapshot_area("taskbar")
+    assert any(c.key == "StartButton" for c in taskbar.controls), [c.name for c in taskbar.controls]
+    icons = desktop.snapshot_area("desktop")
+    print("\ndesktop icons:", [c.name for c in icons.controls if c.role == "list item"])
+
+
+def test_web_page_links_can_be_followed(desktop):
+    opened = desktop.open_url("https://example.com", "google chrome")
+    assert opened.window
+    link = until(lambda: next((c for c in desktop.snapshot(opened.window).controls if c.role == "link"
+                               and c.name.lower().startswith(("more info", "learn more"))), None), 20)
+    assert link, [f"{c.role}:{c.name}" for c in desktop.snapshot(opened.window).controls][:80]
+    start = time.perf_counter()
+    count = len(desktop.snapshot(opened.window).controls)
+    print(f"\nread a browser window of {count} controls in {(time.perf_counter() - start) * 1000:.0f} ms")
+    assert desktop.press(link)
+    assert until(lambda: "example" not in desktop.active_window().title.lower(), 15), desktop.active_window().title
+    kill("chrome.exe")
+
+
+def test_settings_page_opens(desktop):
+    opened = desktop.open_settings("display")
+    assert opened.window or desktop.find_window("settings")
+    kill("SystemSettings.exe")
+
+
+def test_recycle_bin_round_trip(desktop):
+    path = desktop.folder("documents") / "ishara test ફાઇલ.txt"
+    path.write_text("keep me", encoding="utf-8")
+    desktop.recycle(path)
+    assert not path.exists()
+    assert desktop.unrecycle(path)
+    assert path.read_text(encoding="utf-8") == "keep me"
+    path.unlink()
+
+
+def test_clipboard_round_trip(desktop):
+    desktop.set_clipboard(MIXED)
+    assert desktop.clipboard() == MIXED
+    desktop.set_clipboard("")
+
+
+def test_dark_mode_round_trip(desktop):
+    before = desktop.dark_mode()
+    desktop.set_dark_mode(not before)
+    assert desktop.dark_mode() is not before
+    desktop.set_dark_mode(before)
+    assert desktop.dark_mode() is before
+
+
+def test_missing_hardware_is_explained_not_crashed(desktop):
+    print("\nvolume", desktop.volume(), "brightness", desktop.brightness(), "battery", desktop.battery())
+    if desktop.volume() is None:
+        with pytest.raises(Problem) as caught:
+            desktop.set_volume(50)
+        assert caught.value.key == "no_speaker"
+    if desktop.brightness() is None:
+        with pytest.raises(Problem) as caught:
+            desktop.set_brightness(50)
+        assert caught.value.key == "no_brightness"
+
+
+def test_picture_is_a_small_jpeg(desktop):
+    picture = desktop.picture(longest=640)
+    assert picture.data[:2] == b"\xff\xd8" and picture.width == 640
+    assert picture.scale == pytest.approx(1024 / 640)
+
+
+def test_hotkey_escape_and_mouse_takeover_are_noticed():
+    from ishara.desktop.windows.keyboard_mouse import move_pointer, press_keys
+    from ishara.desktop.windows.watch import Hotkey, Watcher
+
+    heard = []
+    hotkey = Hotkey(["ctrl+alt+space", "ctrl+alt+i"], lambda: heard.append("hotkey"))
+    assert hotkey.active
+    press_keys(hotkey.active)
+    assert until(lambda: "hotkey" in heard)
+    hotkey.stop()
+
+    watcher = Watcher(lambda: heard.append("stop"), lambda: heard.append("takeover"))
+    press_keys("escape")
+    time.sleep(0.2)
+    assert "stop" not in heard, "one Esc must not stop anything"
+    press_keys("escape")
+    assert until(lambda: "stop" in heard)
+
+    move_pointer(300, 300)
+    watcher.watch_pointer = True
+    time.sleep(0.8)
+    watcher.moving_pointer(500, 500)
+    move_pointer(500, 500)
+    time.sleep(0.4)
+    assert "takeover" not in heard, "Ishara's own movement is not a takeover"
+    move_pointer(200, 200)
+    assert until(lambda: "takeover" in heard)
+    watcher.stop()

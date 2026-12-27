@@ -1,0 +1,224 @@
+"""Sound, brightness, dark mode, power, battery and clipboard."""
+
+from __future__ import annotations
+
+import ctypes
+import subprocess
+import time
+import winreg
+from ctypes import POINTER, c_float, c_void_p
+from ctypes import wintypes as w
+
+import comtypes
+import comtypes.client
+from comtypes import COMMETHOD, GUID, HRESULT, IUnknown
+
+from ..base import Problem
+from .api import SYSTEM_POWER_STATUS, WM_SETTINGCHANGE, kernel32, user32
+from .keyboard_mouse import press_keys
+
+# --- Sound ------------------------------------------------------------------------
+# These interfaces are not in any type library, so their methods are listed in the
+# order Windows defines them. Unused ones must stay, to keep the later ones in place.
+
+
+class IAudioEndpointVolume(IUnknown):
+    _iid_ = GUID("{5CDF2C82-841E-4546-9722-0CF74078229A}")
+    _methods_ = (
+        COMMETHOD([], HRESULT, "RegisterControlChangeNotify", (["in"], c_void_p, "notify")),
+        COMMETHOD([], HRESULT, "UnregisterControlChangeNotify", (["in"], c_void_p, "notify")),
+        COMMETHOD([], HRESULT, "GetChannelCount", (["out"], POINTER(w.UINT), "count")),
+        COMMETHOD([], HRESULT, "SetMasterVolumeLevel", (["in"], c_float, "level"), (["in"], c_void_p, "context")),
+        COMMETHOD([], HRESULT, "SetMasterVolumeLevelScalar", (["in"], c_float, "level"), (["in"], c_void_p, "context")),
+        COMMETHOD([], HRESULT, "GetMasterVolumeLevel", (["out"], POINTER(c_float), "level")),
+        COMMETHOD([], HRESULT, "GetMasterVolumeLevelScalar", (["out"], POINTER(c_float), "level")),
+        COMMETHOD([], HRESULT, "SetChannelVolumeLevel", (["in"], w.UINT, "channel"), (["in"], c_float, "level"),
+                  (["in"], c_void_p, "context")),
+        COMMETHOD([], HRESULT, "SetChannelVolumeLevelScalar", (["in"], w.UINT, "channel"), (["in"], c_float, "level"),
+                  (["in"], c_void_p, "context")),
+        COMMETHOD([], HRESULT, "GetChannelVolumeLevel", (["in"], w.UINT, "channel"), (["out"], POINTER(c_float), "level")),
+        COMMETHOD([], HRESULT, "GetChannelVolumeLevelScalar", (["in"], w.UINT, "channel"),
+                  (["out"], POINTER(c_float), "level")),
+        COMMETHOD([], HRESULT, "SetMute", (["in"], w.BOOL, "mute"), (["in"], c_void_p, "context")),
+        COMMETHOD([], HRESULT, "GetMute", (["out"], POINTER(w.BOOL), "mute")),
+    )
+
+
+class IMMDevice(IUnknown):
+    _iid_ = GUID("{D666063F-1587-4E43-81F1-B948E807363F}")
+    _methods_ = (
+        COMMETHOD([], HRESULT, "Activate", (["in"], POINTER(GUID), "iid"), (["in"], w.DWORD, "context"),
+                  (["in"], c_void_p, "parameters"), (["out"], POINTER(POINTER(IUnknown)), "interface")),
+    )
+
+
+class IMMDeviceEnumerator(IUnknown):
+    _iid_ = GUID("{A95664D2-9614-4F35-A746-DE8DB63617E6}")
+    _methods_ = (
+        COMMETHOD([], HRESULT, "EnumAudioEndpoints", (["in"], w.DWORD, "flow"), (["in"], w.DWORD, "states"),
+                  (["out"], POINTER(c_void_p), "devices")),
+        COMMETHOD([], HRESULT, "GetDefaultAudioEndpoint", (["in"], w.DWORD, "flow"), (["in"], w.DWORD, "role"),
+                  (["out"], POINTER(POINTER(IMMDevice)), "device")),
+    )
+
+
+def _speaker() -> IAudioEndpointVolume:
+    """The current speakers. Looked up each time, because headphones come and go."""
+    try:
+        finder = comtypes.CoCreateInstance(GUID("{BCDE0395-E52F-467C-8E3D-C4579291692E}"), IMMDeviceEnumerator,
+                                           comtypes.CLSCTX_INPROC_SERVER)
+        device = finder.GetDefaultAudioEndpoint(0, 1)
+        return device.Activate(IAudioEndpointVolume._iid_, comtypes.CLSCTX_ALL, None).QueryInterface(IAudioEndpointVolume)
+    except (comtypes.COMError, OSError) as exc:
+        raise Problem("no_speaker") from exc
+
+
+def volume() -> int | None:
+    try:
+        return round(_speaker().GetMasterVolumeLevelScalar() * 100)
+    except Problem:
+        return None
+
+
+def set_volume(level: int) -> None:
+    _speaker().SetMasterVolumeLevelScalar(max(0, min(100, level)) / 100, None)
+
+
+def muted() -> bool | None:
+    try:
+        return bool(_speaker().GetMute())
+    except Problem:
+        return None
+
+
+def set_muted(on: bool) -> None:
+    _speaker().SetMute(on, None)
+
+
+def media(command: str) -> None:
+    press_keys({"play_pause": "playpause", "next": "nexttrack", "previous": "previoustrack", "stop": "stoptrack"}[command])
+
+
+# --- Screen brightness ----------------------------------------------------------------
+
+
+def _screen(kind: str) -> object:
+    """Built-in laptop screens only. Desktop monitors do not take part in this."""
+    try:
+        service = comtypes.client.CoGetObject(r"winmgmts:{impersonationLevel=impersonate}!\\.\root\wmi", dynamic=True)
+        for item in service.InstancesOf(kind):
+            return item
+    except (comtypes.COMError, OSError, AttributeError) as exc:
+        raise Problem("no_brightness") from exc
+    raise Problem("no_brightness")
+
+
+def brightness() -> int | None:
+    try:
+        return int(_screen("WmiMonitorBrightness").CurrentBrightness)  # type: ignore[attr-defined]
+    except (Problem, comtypes.COMError, AttributeError):
+        return None
+
+
+def set_brightness(level: int) -> None:
+    try:
+        _screen("WmiMonitorBrightnessMethods").WmiSetBrightness(0, max(0, min(100, level)))  # type: ignore[attr-defined]
+    except (comtypes.COMError, AttributeError) as exc:
+        raise Problem("no_brightness") from exc
+
+
+# --- Dark mode ----------------------------------------------------------------------------
+
+_THEME = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+
+def dark_mode() -> bool:
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _THEME) as key:
+            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
+def set_dark_mode(on: bool) -> None:
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, _THEME, 0, winreg.KEY_SET_VALUE) as key:
+        for name in ("AppsUseLightTheme", "SystemUsesLightTheme"):
+            winreg.SetValueEx(key, name, 0, winreg.REG_DWORD, 0 if on else 1)
+    text = ctypes.create_unicode_buffer("ImmersiveColorSet")
+    user32.SendMessageTimeoutW(0xFFFF, WM_SETTINGCHANGE, 0, ctypes.addressof(text), 0x0002, 200, None)
+
+
+# --- Power -------------------------------------------------------------------------------------
+
+SHUTDOWN_DELAY = 20  # seconds in which "undo" can still stop it
+
+
+def power(command: str) -> None:
+    if command == "lock":
+        user32.LockWorkStation()
+    elif command == "sleep":
+        ctypes.WinDLL("powrprof").SetSuspendState(0, 0, 0)
+    elif command == "signout":
+        user32.ExitWindowsEx(0, 0)
+    else:
+        flag = "/r" if command == "restart" else "/s"
+        _quietly("shutdown.exe", flag, "/t", str(SHUTDOWN_DELAY))
+
+
+def cancel_power() -> bool:
+    return _quietly("shutdown.exe", "/a") == 0
+
+
+def _quietly(*command: str) -> int:
+    return subprocess.run(command, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, check=False).returncode
+
+
+def battery() -> tuple[int, bool] | None:
+    status = SYSTEM_POWER_STATUS()
+    if not kernel32.GetSystemPowerStatus(ctypes.byref(status)) or status.BatteryFlag & 128 or status.BatteryLifePercent > 100:
+        return None
+    return status.BatteryLifePercent, status.ACLineStatus == 1
+
+
+# --- Clipboard -------------------------------------------------------------------------------------
+
+_TEXT = 13
+
+
+class _Clipboard:
+    """Opens the clipboard, waiting briefly if another program is using it."""
+
+    def __enter__(self) -> None:
+        for _ in range(20):
+            if user32.OpenClipboard(None):
+                return
+            time.sleep(0.02)
+        raise Problem("clipboard_busy")
+
+    def __exit__(self, *_: object) -> None:
+        user32.CloseClipboard()
+
+
+def clipboard() -> str:
+    with _Clipboard():
+        handle = user32.GetClipboardData(_TEXT)
+        if not handle:
+            return ""
+        address = kernel32.GlobalLock(handle)
+        try:
+            return ctypes.wstring_at(address) if address else ""
+        finally:
+            kernel32.GlobalUnlock(handle)
+
+
+def set_clipboard(text: str) -> None:
+    data = text.encode("utf-16-le") + b"\0\0"
+    with _Clipboard():
+        user32.EmptyClipboard()
+        handle = kernel32.GlobalAlloc(0x0002, len(data))
+        address = kernel32.GlobalLock(handle)
+        ctypes.memmove(address, data, len(data))
+        kernel32.GlobalUnlock(handle)
+        if not user32.SetClipboardData(_TEXT, handle):
+            kernel32.GlobalFree(handle)
+            raise Problem("clipboard_busy")
