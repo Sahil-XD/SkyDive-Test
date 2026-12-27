@@ -238,6 +238,30 @@ _FOLDER_LOOKUP = _Lookup(FOLDERS, 0.91)
 _SETTINGS_LOOKUP = _Lookup({page: aliases for page, (_, aliases) in SETTINGS.items()}, 0.9)
 
 
+_WRITTEN = {
+    "vlc media player": "VLC media player", "powerpoint": "PowerPoint", "windows powershell": "Windows PowerShell", "whatsapp": "WhatsApp",
+    "whatsapp web": "WhatsApp Web", "youtube": "YouTube", "linkedin": "LinkedIn", "github": "GitHub", "irctc": "IRCTC", "digilocker": "DigiLocker",
+    "chatgpt": "ChatGPT", "lj university": "LJ University", "wifi": "Wi-Fi", "vpn": "VPN",
+}  # fmt: skip
+
+
+def written(name: str) -> str:
+    """A name we know, the way people write it: "youtube" becomes "YouTube"."""
+    if name in _WRITTEN:
+        return _WRITTEN[name]
+    if name in SETTINGS and name not in APPS:
+        return name.capitalize()
+    return name.title() if name in APPS or name in SITES else name
+
+
+def written_address(url: str) -> str:
+    """A web address as short as it can be told: the site's name, or its address without the https."""
+    for name, (address, _) in SITES.items():
+        if url.rstrip("/") == address:
+            return written(name)
+    return re.sub(r"^https?://(www\.)?", "", url).rstrip("/")
+
+
 @lru_cache(maxsize=2048)
 def find_app(phrase: str) -> str | None:
     """The app's name in Windows for a well-known app, or None."""

@@ -269,6 +269,18 @@ def test_agreement_gives_the_language_away():
     assert (heard.text, heard.language, heard.understood) == ("नोटपैड खोलो", "hi", True)
 
 
+def test_the_language_spoken_lately_decides_what_sounds_the_same_in_two():
+    same = [Guess("hi", (("नोटपैड खोलो", 90.0),), "नोटपैड खोलो", 0.9), Guess("gu", (("નોટપેડ ખોલો", 80.0),), "નોટપેડ ખોલો", 0.8)]
+    assert not choose(same, "en").clear
+    assert choose(same, "en", lately="gu").text == "નોટપેડ ખોલો"
+    assert choose(same, "en", lately="hi").text == "नोटपैड खोलो"
+    assert choose(same, "gu", lately="hi").language == "gu", "the language of the settings comes first"
+    english_too = [Guess("en", (("notepad hello", 80.0),), "not a bad hello", 0.6), same[0]]
+    assert choose(english_too, "en").text == "नोटपैड खोलो", "English shares only names with Hindi"
+    only_gujarati = [Guess("hi", (("वापस जाओ", 50.0),), "अवाज बदा रो", 0.4), Guess("gu", (("અવાજ વધારો", 80.0),), "અવાજ વધારો", 0.8)]
+    assert choose(only_gujarati, "en").clear and choose(only_gujarati, "en").language == "gu"
+
+
 def test_a_known_name_beats_an_unknown_one():
     heard = choose([Guess("gu", (("કામ ખોલો", 101.0), ("ક્રોમ ખોલો", 100.0)), "ક્રોમ ખોલો", 0.7)])
     assert heard.text == "ક્રોમ ખોલો"

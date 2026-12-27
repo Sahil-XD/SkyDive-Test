@@ -30,6 +30,34 @@ jobs:
       - run: python -m pip install --quiet -e . pytest pytest-xdist pytest-timeout
       - run: python -m pytest tests --ignore tests/windows -q -n 4 --timeout 30
 
+  source:
+    name: Start from the source code
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Run start.bat, as the README says
+        shell: pwsh
+        run: |
+          $env:ISHARA_HOME = "$env:RUNNER_TEMP\ishara-check"
+          $report = "$env:ISHARA_HOME\selftest.txt"
+          foreach ($time in "first", "second") {
+            Remove-Item $report -ErrorAction SilentlyContinue
+            cmd /c start.bat --selftest
+            if ($LASTEXITCODE) { exit 1 }
+            $end = (Get-Date).AddSeconds(90)
+            while (-not (Select-String -Quiet "everything works|problems with" $report -ErrorAction SilentlyContinue)) {
+              if ((Get-Date) -gt $end) { "no answer the $time time"; Get-Content $report, "$env:ISHARA_HOME\ishara.log" -ErrorAction SilentlyContinue; exit 1 }
+              Start-Sleep 1
+            }
+            "The $time time:"; Get-Content $report
+            if (Select-String -Quiet "problems with" $report) { exit 1 }
+          }
+
   desktop:
     name: Real desktop (${{ matrix.os }})
     strategy:
@@ -48,7 +76,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
-        run: python -m pip install --quiet -e . pytest pytest-timeout
+        run: python -m pip install --quiet -e . pytest pytest-timeout piper-tts  # the last one speaks Hindi and Gujarati in a test
       - name: Skip the welcome screens that a new Windows user gets
         shell: pwsh
         run: |
@@ -126,10 +154,11 @@ jobs:
           New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
           reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Edge /v HideFirstRunExperience /t REG_DWORD /d 1 /f
           reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe" /v Debugger /t REG_SZ /d C:\Windows\System32\systray.exe /f
+          Get-Process | Where-Object MainWindowTitle -eq "System Properties" | Stop-Process -Force -ErrorAction SilentlyContinue
           (New-Object -ComObject Shell.Application).MinimizeAll()
           exit 0
       - name: Use it like a person would
-        run: python tools/tour.py test-output/tour --exe dist/Ishara/Ishara.exe
+        run: python tools/tour.py test-output/tour --exe dist/Ishara/Ishara.exe --screen 1600x900
       - uses: actions/upload-artifact@v5
         if: always()
         with:

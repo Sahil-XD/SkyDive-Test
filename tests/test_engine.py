@@ -463,3 +463,22 @@ def test_close_means_isharas_window_while_it_is_in_front(bench):
     assert b.computer.front.app == "notepad"
     b.say("close notepad")
     assert b.computer.front is None
+
+
+# Names as people write them ----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("step, language, words", [
+    (("open_app", {"name": "notepad"}), "hi", "Notepad खोलना"),
+    (("open_app", {"name": "whatsapp"}), "gu", "WhatsApp ખોલવું"),
+    (("open_settings", {"page": "wifi"}), "en", "Open Wi-Fi settings"),
+    (("open_folder", {"name": "downloads"}), "hi", "डाउनलोड्स खोलना"),
+    (("open_url", {"url": "https://www.youtube.com"}), "en", "Open YouTube"),
+    (("open_url", {"url": "https://www.example.com/a/"}), "en", "Open example.com/a"),
+    (("open", {"name": "my old report"}), "en", "Open my old report"),
+])
+def test_known_names_are_written_properly(step, language, words):
+    from ishara.core.actions import Action
+    from ishara.core.executor import describe
+
+    assert describe(Action(*step), language) == words

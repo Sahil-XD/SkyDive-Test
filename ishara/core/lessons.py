@@ -250,7 +250,7 @@ def _lesson_for_command(task: str) -> Lesson | None:
             return None
     action = parsed.actions[0]
     if action.name == "open_app":
-        name = action["name"].title()
+        name = names.written(action["name"])
         return Lesson((f"open {name}", f"{name} खोलना", f"{name} ખોલવું"), (), (
             _START,
             Step((f"Type {name}", f"{name} लिखिए", f"{name} લખો")),
@@ -261,7 +261,7 @@ def _lesson_for_command(task: str) -> Lesson | None:
         return Lesson((task, task, task), (), (
             Step((f"Press {shown}", f"{shown} दबाइए", f"{shown} દબાવો"), keys=action["keys"]),))
     if action.name == "open_settings" and action["page"] in names.SETTINGS:
-        page = action["page"].capitalize()
+        page = names.written(action["page"])
         return Lesson((f"open {page} settings", f"{page} सेटिंग खोलना", f"{page} સેટિંગ ખોલવું"), (), (
             Step(("Press the Windows key and I to open Settings", "सेटिंग खोलने के लिए Windows की और I दबाइए", "સેટિંગ ખોલવા Windows કી અને I દબાવો"),
                  keys="win+i"),

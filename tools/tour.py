@@ -1,6 +1,6 @@
 """Drive the real app the way a person would, and record the screen.
 
-    python tools/tour.py OUTPUT_FOLDER [--exe dist/Ishara/Ishara.exe] [--scenes hindi,undo]
+    python tools/tour.py OUTPUT_FOLDER [--exe dist/Ishara/Ishara.exe] [--scenes hindi,undo] [--screen 1600x900]
 
 It starts Ishara with a fresh folder of its own, presses the shortcut, types
 requests into the panel and saves what the screen shows, about ten pictures a
@@ -11,6 +11,7 @@ that the program people get is the program that was tested. Windows only.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 import subprocess
@@ -51,6 +52,22 @@ SCENES: dict[str, tuple[str, list[tuple]]] = {
     "settings": ("gu", [("ask", "ઇશારાના સેટિંગ્સ ખોલો", 4), ("shot",)]),
     "help": ("hi", [("ask", "मदद करो", 4), ("shot",)]),
 }
+
+
+class _Screen(ctypes.Structure):
+    """DEVMODEW: how Windows describes a screen."""
+
+    _fields_ = [
+        ("name", ctypes.c_wchar * 32), ("versions", ctypes.c_ushort * 2), ("size", ctypes.c_ushort), ("extra", ctypes.c_ushort),
+        ("fields", ctypes.c_uint32), ("place", ctypes.c_uint32 * 4), ("print", ctypes.c_short * 5), ("form", ctypes.c_wchar * 32),
+        ("dpi", ctypes.c_ushort), ("bits", ctypes.c_uint32), ("width", ctypes.c_uint32), ("height", ctypes.c_uint32), ("rest", ctypes.c_uint32 * 10),
+    ]  # fmt: skip
+
+
+def set_screen(width: int, height: int) -> bool:
+    """Give a test machine a screen of an ordinary size, until it is switched off."""
+    screen = _Screen(size=ctypes.sizeof(_Screen), fields=0x80000 | 0x100000, width=width, height=height)
+    return ctypes.windll.user32.ChangeDisplaySettingsW(ctypes.byref(screen), 0) == 0  # type: ignore[attr-defined]
 
 
 class Recorder:
@@ -119,6 +136,19 @@ class Tour:
             time.sleep(0.1)
         return result
 
+    def warm_up(self) -> None:
+        """The first Notepad after switching a machine on can take ten seconds. Do not record that."""
+        before = set(toplevel.all_handles())
+        subprocess.Popen(["notepad.exe"])
+        window = self._until(lambda: next((w for w in toplevel.windows() if w.handle not in before and "notepad" in w.title.lower()), None), 60, "Notepad did not start")
+        time.sleep(2)
+        toplevel.close(window.handle)
+
+    def close_page(self) -> None:
+        for window in toplevel.windows():
+            if "College fest" in window.title:
+                toplevel.close(window.handle)
+
     def ask(self, text: str, wait: float) -> None:
         for attempt in range(3):
             toplevel.close_start()  # the Start menu keeps shortcuts to itself
@@ -174,6 +204,7 @@ class Tour:
         finally:
             recorder.stop()
             self.picture(f"{name}-end")
+            self.close_page()
 
     def first_start(self) -> None:
         self.start("en", first_time=True)
@@ -187,10 +218,15 @@ def main() -> int:
     options.add_argument("out", type=Path)
     options.add_argument("--exe")
     options.add_argument("--scenes", default=",".join([*SCENES, "teach@1.5", "asks-first@2"]))
+    options.add_argument("--screen", help="change the size of the screen first, for test machines")
     chosen = options.parse_args()
     chosen.out.mkdir(parents=True, exist_ok=True)
+    if chosen.screen:
+        print("screen changed" if set_screen(*map(int, chosen.screen.split("x"))) else "the screen kept its size", flush=True)
+        time.sleep(2)
     tour, failed = Tour(chosen.out, chosen.exe), []
     try:
+        tour.warm_up()
         for name in chosen.scenes.split(","):
             try:
                 tour.play(name)

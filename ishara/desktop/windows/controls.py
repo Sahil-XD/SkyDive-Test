@@ -174,7 +174,7 @@ class Controls:
                         raw.QueryInterface(self._module.IUIAutomationScrollItemPattern).ScrollIntoView()
                         return True
                 except (comtypes.COMError, ValueError) as exc:
-                    log.info("could not scroll to %r: %s", control.name, exc)
+                    log.info("could not scroll to a control: %s", exc)
         return False
 
     def focused(self) -> Control | None:

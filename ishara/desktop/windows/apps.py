@@ -79,7 +79,7 @@ class Apps:
             if best := self._best(apps, known or wanted, exact_only=False):
                 return best
             if known in _BUILT_IN:
-                return App(known.title(), _BUILT_IN[known])
+                return App(names.written(known), _BUILT_IN[known])
             if attempt == 0 and time.monotonic() - self._read_at > 20:
                 self.refresh()  # perhaps it was installed a moment ago
             else:

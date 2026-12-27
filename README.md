@@ -81,7 +81,7 @@ These are measurements, not promises. How they were made is described in
 
 | What | Result |
 |---|---|
-| Typed requests it had never seen, written by an AI in five styles | 76 % right (325 of 425) |
+| Typed requests it had never seen, written by an AI in five styles | 76 % right (325 of 425). It did not understand 13 % and would have done something else for 11 % |
 | Spoken commands, computer voices, all three languages listened for at once | English 86 %, Hindi 96 %, Gujarati 87 % right |
 | "Open Notepad and write…" from the sentence to the finished text, on Windows | under one second |
 | Clicking a button by name | about 0.05 seconds, without moving your mouse |

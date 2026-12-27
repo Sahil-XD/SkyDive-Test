@@ -114,18 +114,21 @@ def main() -> None:
     chosen = options.parse_args()
     rows = all_rows()
     for title, half in (("practice", [r for r in rows if not is_exam(r)]), ("exam", [r for r in rows if is_exam(r)])):
-        total, right = Counter(), Counter()
+        total, right, wrong = Counter(), Counter(), 0
         for row in half:
             group = row["lang"] if row["expect"] else "left to AI"
             total[group] += 1
             if is_right(row):
                 right[group] += 1
-            elif chosen.mistakes and title == "practice":
+                continue
+            wrong += parse(row["text"], LANGUAGE[row["lang"]]).understood  # it would do something else than was wanted
+            if chosen.mistakes and title == "practice":
                 parsed = parse(row["text"], LANGUAGE[row["lang"]])
                 want = " + ".join(f"{a['action']}{a.get('params', {})}" for a in row["expect"]) or "leave to AI"
                 print(f"{row['id']:>3} {row['text']}\n      want {want}\n      got  {[str(a) for a in parsed.actions]} {parsed.rest!r}")
         everything = f"{sum(right.values())}/{sum(total.values())} = {100 * sum(right.values()) / sum(total.values()):.0f}%"
         print(f"{title:9} {everything:15}", "  ".join(f"{g} {right[g]}/{total[g]}" for g in sorted(total)))
+        print(f"          of the others, {wrong} would have done something else, and {sum(total.values()) - sum(right.values()) - wrong} were not understood")
 
 
 if __name__ == "__main__":

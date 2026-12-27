@@ -110,7 +110,6 @@ class Panel(QWidget):
         self.language = language
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setFixedWidth(_WIDTH + 2 * _MARGIN)
         self.setWindowTitle("Ishara")
         self._steps: list[_Step] = []
         self._drag: QPoint | None = None
@@ -386,6 +385,7 @@ class Panel(QWidget):
 
     def _refresh(self) -> None:
         """Grow upwards: the bottom edge stays where it is."""
+        self.setFixedWidth(min(_WIDTH, QGuiApplication.primaryScreen().availableGeometry().width() - 16) + 2 * _MARGIN)
         self.layout().activate()
         height = self.layout().heightForWidth(self.width()) if self.layout().hasHeightForWidth() else self.sizeHint().height()
         self.resize(self.width(), max(height, self.layout().minimumSize().height()))
@@ -405,9 +405,19 @@ class Panel(QWidget):
 
     def make_room(self, spot: QRect) -> None:
         """Move to the other end of the screen if something being pointed at is behind the panel."""
-        if self.isVisible() and self._moved_to is None and self.geometry().adjusted(_MARGIN, 0, -_MARGIN, 0).intersects(spot):
-            self._at_top = not self._at_top
-            self._place()
+        if not self.isVisible() or self._moved_to is not None:
+            return
+
+        def hidden() -> int:
+            behind = self.geometry().adjusted(_MARGIN, _MARGIN, -_MARGIN, -_MARGIN).intersected(spot)
+            return max(0, behind.width()) * max(0, behind.height())
+
+        if before := hidden():
+            for _ in range(2):  # there, and back again if that is no better
+                self._at_top = not self._at_top
+                self._place()
+                if hidden() < before:
+                    return
 
     def hideEvent(self, _: object) -> None:
         self._at_top = False

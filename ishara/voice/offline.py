@@ -137,7 +137,7 @@ class Offline:
     """Listens in several languages at the same time."""
 
     def __init__(self, languages: Sequence[str], preferred: str = "") -> None:
-        self.preferred = preferred
+        self.preferred, self._lately = preferred, ""
         self._names: tuple[str, ...] = ()
         self._now: list[Guess] = []
         self._pool = ThreadPoolExecutor(max(1, len(languages)), "ishara-hearing")
@@ -170,11 +170,14 @@ class Offline:
         self._now = self._each(lambda ear: ear.feed(piece))
 
     def so_far(self) -> Heard | None:
-        return choose(self._now, self.preferred, self._names)
+        return choose(self._now, self.preferred, self._names, self._lately)
 
     def finish(self) -> Heard | None:
         self._now = []
-        return choose(self._each(_Ear.finish), self.preferred, self._names)
+        heard = choose(self._each(_Ear.finish), self.preferred, self._names, self._lately)
+        if heard and heard.understood and heard.clear:
+            self._lately = heard.language
+        return heard
 
     def _each(self, act: Any) -> list[Any]:
         return list(self._pool.map(act, self._ears))

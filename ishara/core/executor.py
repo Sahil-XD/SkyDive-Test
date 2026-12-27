@@ -235,7 +235,7 @@ class Executor:
         label = (label or window.title.rsplit(" - ", 1)[-1] or window.app).strip()
         context.check(action, None)
         if self.desktop.close(window):
-            return Outcome("closed", {"name": label.title() if label.islower() else label})
+            return Outcome("closed", {"name": names.written(label)})
         return Outcome("closing_asks", {"name": label}, answer=True)
 
     def do_switch_to(self, action: Action, context: Context) -> Outcome:
@@ -290,14 +290,12 @@ class Executor:
     def do_open_url(self, action: Action, context: Context) -> Outcome:
         context.check(action, None)
         opened = self.desktop.open_url(action["url"], action.get("browser"))
-        site = next((n for n, (address, _) in names.SITES.items() if address == action["url"]), None)
-        name = site.title() if site else re.sub(r"^https?://(www\.)?", "", action["url"]).rstrip("/")[:60]
-        return Outcome("opened" if opened.window else "opening", {"name": name})
+        return Outcome("opened" if opened.window else "opening", {"name": names.written_address(action["url"])[:60]})
 
     def do_web_search(self, action: Action, context: Context) -> Outcome:
         site = action.get("site")
         self.desktop.open_url(names.search_url(action["query"], site), action.get("browser"))
-        return Outcome("searching", {"query": action["query"], "site": (site or "google").title()})
+        return Outcome("searching", {"query": action["query"], "site": names.written(site or "google")})
 
     # Clicking --------------------------------------------------------------------------------------
 
@@ -780,6 +778,10 @@ def describe(action: Action, language: str) -> str:
         return action.spec.help
     if "text" in details:
         details["text"] = _shorten(str(details["text"]), 40)
+    for key, shown in (("page", names.written), ("url", names.written_address), ("name", names.written)):
+        if key in details:
+            known = action.name == "open_folder" and key == "name"
+            details[key] = folder_name(str(details[key]), language) if known else shown(str(details[key]))
     try:
         return options[("en", "hi", "gu").index(language) if language in ("en", "hi", "gu") else 0].format(**details)
     except KeyError:

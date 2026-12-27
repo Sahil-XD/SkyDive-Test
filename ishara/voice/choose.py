@@ -10,7 +10,7 @@ away: Hindi heard by a Gujarati recogniser makes the two disagree.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from ..language import labels, names, quick
@@ -36,6 +36,7 @@ class Heard:
     understood: bool  # a command that Ishara's rules know
     sure: float  # higher is surer. Below zero it is probably not a command at all
     free_text: bool = False  # it holds words to type or search for, which may go on
+    clear: bool = False  # no other language comes near it
 
 
 # In these, one part can be any words at all.
@@ -97,10 +98,17 @@ _KNOWN_NAME, _UNKNOWN_NAME, _QUICK = 0.54, 0.43, 0.68
 _ALIKE, _LESS_LIKELY, _LENGTH, _OPEN_ENDED = 0.9, -1.2, -0.32, 0.55
 _OWN_LANGUAGE = 0.12  # the language of the person's settings
 _SAME_THING = 0.45  # how much worse it may be in their own language and still be taken as that
+_SAME_NAME = 0.1  # the same between English and the others, which share only names such as "WhatsApp"
 
 # After pressing the shortcut a command is what comes next, so anything above zero
 # will do. While merely still listening, people may be talking to each other.
 STILL_LISTENING = 0.6
+
+
+def _near(one: Heard, other: Heard) -> bool:
+    """The same sentence may have been said in either language."""
+    allowed = _SAME_NAME if "en" in (one.language, other.language) else _SAME_THING
+    return one.language != other.language and one.sure > other.sure - allowed
 
 
 def _points(makes: float) -> float:
@@ -129,19 +137,23 @@ def candidates(guess: Guess, here: Sequence[str] = ()) -> list[Heard]:
     return found
 
 
-def choose(guesses: Sequence[Guess], preferred: str = "", here: Sequence[str] = ()) -> Heard | None:
-    """The likeliest sentence over all languages."""
+def choose(guesses: Sequence[Guess], preferred: str = "", here: Sequence[str] = (), lately: str = "") -> Heard | None:
+    """The likeliest sentence over all languages.
+
+    preferred is the language of the person's settings, lately the one they last spoke."""
     found = [heard for guess in guesses for heard in candidates(guess, here) if heard.understood]
     best = max(found, key=lambda h: h.sure + (_OWN_LANGUAGE if h.language == preferred else 0.0), default=None)
     if best and best.sure > 0:
-        if best.language != preferred:
-            # "Notepad kholo" is the same in Hindi and Gujarati. Then it was probably said
-            # in the person's own language, and the answer should come in that one.
-            wanted = _read(best.text, best.language).actions
-            same = [h for h in found if h.language == preferred and h.sure > best.sure - _SAME_THING and _read(h.text, h.language).actions == wanted]
-            if same and wanted:
-                return max(same, key=lambda h: h.sure)
-        return best
+        # "Notepad kholo" is the same in Hindi and Gujarati. Then it was probably said in
+        # the person's own language, and the answer should come in that one.
+        wanted = _read(best.text, best.language).actions
+        near = [h for h in found if _near(h, best)]
+        for language in (preferred, lately):
+            if best.language == language:
+                break
+            if wanted and (own := [h for h in near if h.language == language and _read(h.text, h.language).actions == wanted]):
+                return max(own, key=lambda h: h.sure)
+        return replace(best, clear=bool(wanted) and not near)
     # Not a command. Then the free recognisers know best what was said.
     plain = [g for g in guesses if g.free]
     if not plain:
