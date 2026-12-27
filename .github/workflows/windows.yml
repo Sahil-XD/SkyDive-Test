@@ -61,7 +61,7 @@ jobs:
               if (Test-Path $report) { $text = Get-Content $report -Raw }
             }
             "The $time time:"; $text
-            if ($text -match "problems with") { exit 1 }
+            if ($text -match "problems with") { Get-Content "$env:ISHARA_HOME\ishara.log"; exit 1 }
           }
 
   desktop:

@@ -13,7 +13,8 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any, TypeVar
 
 import comtypes
-import comtypes.client
+
+from . import com
 
 T = TypeVar("T")
 _thread = ThreadPoolExecutor(1, "ishara-shell", initializer=comtypes.CoInitialize)
@@ -31,4 +32,4 @@ def run(act: Callable[..., T], *args: Any, timeout: float = 20.0) -> T:
 
 def application() -> Any:
     """The shell itself. Only for use inside run()."""
-    return comtypes.client.CreateObject("Shell.Application")
+    return com.create("Shell.Application")

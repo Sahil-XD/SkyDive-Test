@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import ctypes
 import os
 import subprocess
 import time
 import uuid
-import winreg
-from ctypes import wintypes
 
 import pytest
 
@@ -26,6 +23,7 @@ def test_save_as_makes_a_file(desktop, talk, clean_notepad, sentence):  # noqa: 
     path = desktop.folder("desktop") / f"{name}.txt"
     talk("open notepad and type Hello from the test")
     replies = talk(sentence.format(name))
+    print("\n", replies[-1], desktop.active_window())
     try:
         assert until(path.exists, 6), (replies, desktop.active_window(), [(c.role, c.name, c.key) for c in desktop.snapshot().controls][:60])
         assert path.read_text(encoding="utf-8-sig").strip() == "Hello from the test"
@@ -62,14 +60,7 @@ def test_links_that_nothing_opens_are_known(desktop):
     from ishara.desktop.windows import api
 
     for scheme in ("https", "ms-settings", "ms-clock", "ms-windows-store", "whatsapp", "ms-photos", "microsoft.windows.camera", "ishara-nobody"):
-        name, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
-        result = api.shlwapi.AssocQueryStringW(0x1000, 4, scheme, None, name, ctypes.byref(size))
-        try:
-            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, scheme) as key:
-                listed = winreg.QueryValueEx(key, "URL Protocol")
-        except OSError as exc:
-            listed = exc
-        print(f"\n  {scheme:26} {api.opens_links(scheme + ':')!s:6} answer {result & 0xFFFFFFFF:#x} {name.value!r}, registry {listed}")
+        print(f"\n  {scheme:26} {api.opens_links(scheme + ':')}")
     assert api.opens_links("https://example.com") and api.opens_links("ms-settings:display")
     assert not api.opens_links("ishara-nobody:")
 

@@ -7,7 +7,6 @@ handles down to 32 bits, which works on some machines and crashes on others.
 from __future__ import annotations
 
 import ctypes
-import winreg
 from ctypes import wintypes as w
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -170,16 +169,10 @@ def use_real_pixels() -> None:
 def opens_links(address: str) -> bool:
     """Whether a program is there for this kind of link, such as "whatsapp:". Without one,
     Windows puts up a box that says so and lets no other window come to the front."""
-    scheme = address.partition(":")[0]
-    try:
-        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, scheme) as key:
-            winreg.QueryValueEx(key, "URL Protocol")
-    except OSError:
-        return False
     size = w.DWORD(1024)
     name = ctypes.create_unicode_buffer(size.value)
-    # 0x1000: scheme is that of a link. 4: the name of the program.
-    return shlwapi.AssocQueryStringW(0x1000, 4, scheme, None, name, ctypes.byref(size)) == 0 and bool(name.value)
+    # 0x1000: what is asked about is a kind of link. 4: the name of its program.
+    return shlwapi.AssocQueryStringW(0x1000, 4, address.partition(":")[0], None, name, ctypes.byref(size)) == 0 and bool(name.value)
 
 
 def shell_open(target: str, arguments: str | None = None) -> bool:

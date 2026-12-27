@@ -57,7 +57,8 @@ class Speaker:
 
     def _work(self) -> None:
         import comtypes
-        import comtypes.client
+
+        from ..desktop.windows import com
 
         comtypes.CoInitialize()
         voices = self._find_voices()
@@ -70,7 +71,7 @@ class Speaker:
             self._hush.clear()
             text, language = job
             try:
-                voice = voice or comtypes.client.CreateObject("SAPI.SpVoice")
+                voice = voice or com.create("SAPI.SpVoice")
                 self._speak(voice, voices, text, language)
             except (OSError, comtypes.COMError) as exc:
                 # No loudspeaker, or a headset that has gone. Look again next time.
@@ -100,12 +101,13 @@ class Speaker:
     @staticmethod
     def _find_voices() -> dict[str, Any]:
         import comtypes
-        import comtypes.client
+
+        from ..desktop.windows import com
 
         found: dict[str, tuple[int, Any]] = {}
         for place in _LISTS:
             try:
-                category = comtypes.client.CreateObject("SAPI.SpObjectTokenCategory")
+                category = com.create("SAPI.SpObjectTokenCategory")
                 category.SetId(place, False)
                 tokens = category.EnumerateTokens()
                 for i in range(tokens.Count):

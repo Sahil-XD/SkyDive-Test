@@ -365,8 +365,6 @@ class FakeDesktop(Desktop):
 
     def write_text(self, control: Control, text: str) -> bool:
         control.handle.text = text
-        if self.suggests and control.name == "File name:":
-            control.handle.text, self.suggests = self.suggests, ""
         return True
 
     def scroll(self, direction: str, amount: int | None) -> None:
@@ -380,8 +378,12 @@ class FakeDesktop(Desktop):
             self.done.append(f"typed into nothing: {text}")
             return
         front.focus.earlier.append(front.focus.text)
+        if self.done and self.done[-1] == "keys ctrl+a":
+            front.focus.text = ""
         front.focus.text += self.garble(text, attempt)
         self.done.append(f"typed in {front.app}: {text}")
+        if self.suggests and front.focus.name == "File name:":
+            front.focus.text, self.suggests = self.suggests, ""
 
     def own_window_in_front(self) -> bool:
         return self.ishara_in_front

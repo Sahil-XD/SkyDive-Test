@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import time
 
 import pytest
@@ -200,6 +201,38 @@ def test_a_window_that_has_just_closed_is_no_crash(desktop, notepad):
     kill("notepad.exe")
     assert toplevel.describe(notepad.handle).rect.area == 0
     assert notepad.handle not in [w.handle for w in desktop.windows()]
+
+
+FIRST_START = """
+import sys, threading
+import comtypes, comtypes.client, comtypes.gen
+comtypes.client.gen_dir = sys.argv[1]
+comtypes.gen.__path__ = [sys.argv[1]]  # so that nothing made earlier is found
+from ishara.desktop.windows import com
+begin, wrong = threading.Barrier(3), []
+
+def first_use(act):
+    comtypes.CoInitialize()
+    begin.wait()
+    try:
+        act()
+    except Exception as exc:
+        wrong.append(repr(exc))
+
+threads = [threading.Thread(target=first_use, args=[act]) for act in (
+    lambda: com.module("UIAutomationCore.dll").CUIAutomation8, lambda: com.create("Shell.Application").Windows().Count,
+    lambda: com.create("SAPI.SpObjectTokenCategory").SetId)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+print(wrong or "fine")
+"""
+
+
+def test_the_first_start_makes_its_files_in_peace(tmp_path):
+    """Several parts of Ishara need generated files at once. Two that wrote the same one kept Ishara from starting."""
+    asked = subprocess.run([sys.executable, "-c", FIRST_START, str(tmp_path)], capture_output=True, text=True, check=False, timeout=170)
+    print("\n", asked.stdout, sorted(p.name for p in tmp_path.glob("*.py")))
+    assert asked.stdout.strip() == "fine", asked.stderr[-2000:]
 
 
 def test_unknown_app_is_reported(desktop):

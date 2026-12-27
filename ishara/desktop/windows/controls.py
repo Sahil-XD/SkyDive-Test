@@ -15,9 +15,9 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any
 
 import comtypes
-import comtypes.client
 
 from ..base import Control, Rect
+from . import com
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ class Controls:
 
     def __init__(self) -> None:
         self._local = threading.local()
-        self._module = comtypes.client.GetModule("UIAutomationCore.dll")
+        self._module = com.module("UIAutomationCore.dll")
         # Pressing a button can block until the dialog it opens is closed, so
         # that is done on helper threads which may be left waiting.
         self._helpers = ThreadPoolExecutor(6, "ishara-press", initializer=_join_com)
@@ -60,7 +60,7 @@ class Controls:
         client = getattr(self._local, "client", None)
         if client is None:
             _join_com()
-            client = comtypes.client.CreateObject(self._module.CUIAutomation8, interface=self._module.IUIAutomation2)
+            client = com.create(self._module.CUIAutomation8, interface=self._module.IUIAutomation2)
             # Never let one frozen program freeze Ishara.
             client.ConnectionTimeout, client.TransactionTimeout = 1500, 4000
             self._local.client = client

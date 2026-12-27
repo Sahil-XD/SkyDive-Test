@@ -10,10 +10,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-import comtypes.client
-
 from ..base import Problem
-from . import shell
+from . import com, shell
 from .api import GUID, SHFILEOPSTRUCTW, ole32, shell32
 
 log = logging.getLogger(__name__)
@@ -106,7 +104,7 @@ def unrecycle(path: Path) -> bool:
 
 
 def _undelete(path: Path) -> bool:
-    details = comtypes.client.GetModule(_SHELL_LIBRARY).FolderItem2
+    details = com.module(_SHELL_LIBRARY).FolderItem2
     items = shell.application().NameSpace(10).Items()
     newest, newest_time = None, None
     for i in range(items.Count):

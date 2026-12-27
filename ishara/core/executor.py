@@ -518,11 +518,11 @@ class Executor:
         if box is None:
             raise Problem("no_save_window")
         dialog = self.desktop.active_window()
+        button = next((c for c in self.desktop.snapshot().controls if c.role in ("button", "split button")
+                       and (c.key == "1" or match.clean_name(c.name).lower() in ("save", "सहेजें", "સાચવો"))), None)
         if not self._fill(box, path, context):
             raise Problem("save_name_lost", name=name)
         had_the_name, begun = name.lower() in window.title.lower(), time.time() - 2
-        button = next((c for c in self.desktop.snapshot().controls if c.role in ("button", "split button")
-                       and (c.key == "1" or match.clean_name(c.name).lower() in ("save", "सहेजें", "સાચવો"))), None)
         if button is None or not self.desktop.press(button):
             self.desktop.press_keys("enter")
         pressed = time.monotonic()
@@ -540,20 +540,21 @@ class Executor:
         return Outcome("save_asks" if now and dialog and now.handle == dialog.handle else "save_unsure", {"name": name}, answer=True)
 
     def _fill(self, box: Control, text: str, context: Context) -> bool:
-        """Write into a box until it stays. A window that has just opened may still be filling in a suggestion of its own."""
-        calm = 0
-        for _ in range(24):
-            if (self.desktop.read_text(box) or "").strip() == text:
-                calm += 1
+        """Write the name into a Save window until it stays there.
+
+        With the keyboard, because Notepad in Windows 11 shows what is put there in another way and
+        then saves under its own suggestion. That suggestion may also come a moment late."""
+        for attempt in range(4):
+            self.desktop.focus(box)
+            self.desktop.press_keys("ctrl+a")
+            self.desktop.type_text(text, 1 if attempt < 2 else 0)
+            calm = 0
+            for _ in range(20):
+                context.pause(0.08)
+                calm = calm + 1 if (self.desktop.read_text(box) or "").strip() == text else 0
                 if calm == 5:
                     return True
-            else:
-                calm = 0
-                if not self.desktop.write_text(box, text):
-                    self.desktop.focus(box)
-                    self.desktop.press_keys("ctrl+a")
-                    self.desktop.type_text(text)
-            context.pause(0.08)
+            log.info("the name did not stay in the Save window")
         return False
 
     def _save_box(self, keys: str, context: Context) -> Control | None:
