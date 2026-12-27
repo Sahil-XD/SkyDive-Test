@@ -60,7 +60,7 @@ def explain(status: int, body: bytes, headers: dict[str, str], label: str, model
     lower = f"{message} {code}".lower()
     if status in (401, 403) and "verif" in lower:
         return AiProblem("ai_error", provider=label, text=message[:200])
-    if status in (401, 403) or "api_key_invalid" in lower or "api key not valid" in lower:
+    if status in (401, 403) or any(sign in lower for sign in ("api_key_invalid", "api key not valid", "incorrect api key")):
         return AiProblem("ai_bad_key", provider=label)
     if status == 402 or any(sign in lower for sign in ("credit_balance", "insufficient_quota", "spend_limit", "credit balance",
                                                        "quota_exceeded", "payment_required")):

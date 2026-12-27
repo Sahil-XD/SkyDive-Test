@@ -58,7 +58,8 @@ jobs:
                 exit 1
               }
               Start-Sleep 1
-              if (Test-Path $report) { $text = Get-Content $report -Raw }
+              # An empty file gives nothing, not an empty text, and would end this loop at once.
+              if (Test-Path $report) { $text = [string](Get-Content $report -Raw) }
             }
             "The $time time:"; $text
             if ($text -match "problems with") { Get-Content "$env:ISHARA_HOME\ishara.log"; exit 1 }

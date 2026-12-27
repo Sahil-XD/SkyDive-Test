@@ -50,6 +50,9 @@ At the first start you choose a language and download the speech recognition for
 
 To stop at any moment, press **Esc twice**, say "stop", "रुको" or "રોકો", or simply move the mouse.
 
+To close Ishara, right-click the yellow dots on the desktop, or its icon near the clock, and choose Quit Ishara. The same
+menu hides the dots. The shortcut works without them.
+
 ## What it can do beyond commands
 
 **It teaches.** Ask "how do I…" and it points at the real button with a ring of dots, says what to do in your

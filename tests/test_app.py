@@ -8,7 +8,7 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QLabel, QPushButton
+from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton
 
 from ishara.app import App, make_application
 from ishara.desktop.fake import FakeDesktop
@@ -49,6 +49,24 @@ def app(application, tmp_path, monkeypatch):
 
 def words(widget):
     return [w.text() for w in (*widget.findChildren(QLabel), *widget.findChildren(QPushButton)) if w.isVisibleTo(widget) and w.text()]
+
+
+def test_the_dots_can_be_hidden_and_stay_hidden(app):
+    app.start()
+    assert app.puck.isVisible()
+    entry = next(a for a in app.menu.actions() if a.isCheckable())
+    entry.trigger()
+    assert not app.puck.isVisible() and not app.settings.show_button
+    app.talk()
+    app.until(app.panel.isVisible)
+    app.panel.hide()
+    app.until(lambda: not app.panel.isVisible())
+    assert not app.puck.isVisible(), "they do not come back with the next request"
+    app.show_page("settings")
+    box = next(b for b in app._window.findChildren(QCheckBox) if "yellow dots" in b.text() and b.isVisibleTo(app._window))
+    assert not box.isChecked()
+    box.setChecked(True)
+    assert app.puck.isVisible() and entry.isChecked()
 
 
 def test_a_typed_request_shows_its_steps_and_result(app):

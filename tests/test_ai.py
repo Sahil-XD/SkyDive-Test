@@ -146,6 +146,7 @@ def test_every_call_gets_an_answer(ai, kind):
     ("gemini", (400, {}, [{"error": {"code": 400, "message": "API key not valid.", "details": [{"reason": "API_KEY_INVALID"}]}}]), "did not accept the key"),
     ("anthropic", (401, {}, {"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}), "did not accept the key"),
     ("anthropic", (400, {}, {"type": "error", "error": {"type": "invalid_request_error", "message": "Your credit balance is too low"}}), "no credit"),
+    ("openai", (400, {}, {"code": "invalid-argument", "error": "Incorrect API key provided. You can obtain an API key from https://console.x.ai."}), "did not accept the key"),
     ("openai", (429, {}, {"error": {"message": "No credit", "code": "credit_balance_exhausted"}}), "no credit"),
     ("groq", (404, {}, {"error": {"message": "The model does not exist", "code": "model_not_found"}}), "does not have the model"),
     ("ollama", (404, {}, {"error": "model 'qwen3.5:4b' not found"}), "does not have the model"),

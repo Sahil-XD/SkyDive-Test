@@ -98,6 +98,7 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "share_screen": ("Pictures of the screen", "स्क्रीन की तस्वीरें", "સ્ક્રીનના ફોટા"),
     "share_ask": ("Ask me each time", "हर बार पूछें", "દર વખતે પૂછો"), "share_never": ("Never send", "कभी न भेजें", "ક્યારેય ન મોકલો"),
     "share_always": ("Send when needed", "ज़रूरत होने पर भेजें", "જરૂર પડે ત્યારે મોકલો"),
+    "show_button": ("Show the yellow dots on the desktop", "डेस्कटॉप पर पीले बिंदु दिखाएं", "ડેસ્કટોપ પર પીળાં ટપકાં બતાવો"),
     "show_in_recordings": ("Show Ishara in screenshots and screen recordings", "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में इशारा को भी दिखाएं",
                            "સ્ક્રીનશોટ અને સ્ક્રીન રેકોર્ડિંગમાં ઇશારાને પણ બતાવો"),
     "privacy": ("Privacy", "निजता", "પ્રાઇવસી"), "keep_history": ("Keep history for", "हिस्ट्री कब तक रखें", "હિસ્ટ્રી ક્યાં સુધી રાખવી"),

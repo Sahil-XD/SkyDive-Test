@@ -49,6 +49,7 @@ class Settings:
     share_screen: str = "ask"  # ask, always or never
 
     keep_history_days: int = 30
+    show_button: bool = True  # the dots on the desktop. The shortcut and the icon near the clock work without them
     show_in_recordings: bool = False  # otherwise screenshots and recordings leave Ishara out
     setup_done: bool = False
 

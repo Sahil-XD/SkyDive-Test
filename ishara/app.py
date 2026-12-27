@@ -152,6 +152,22 @@ class App(QObject):
             entry = QAction(tr(key, language), self.menu)
             entry.triggered.connect(lambda _=False, act=action: act())
             self.menu.addAction(entry)
+            if key == "settings":
+                self._dots_entry = QAction(tr("show_button", language), self.menu, checkable=True, checked=self.settings.show_button)
+                self._dots_entry.toggled.connect(self._show_button)
+                self.menu.addAction(self._dots_entry)
+
+    def _show_button(self, on: bool) -> None:
+        if self.settings.show_button != on:
+            self.settings.show_button = on
+            self.settings.save()
+            self._on_setting("show_button")
+            if self._window:
+                self._window.refresh()
+
+    def _place_button(self) -> None:
+        """The dots stand on the desktop while the panel is away, unless the person does not want them there."""
+        self.puck.setVisible(self.settings.setup_done and self.settings.show_button and not self.panel.isVisible())
 
     def _connect(self) -> None:
         self.happened.connect(self._on_event)
@@ -174,7 +190,7 @@ class App(QObject):
         self.panel.dismissed.connect(lambda: self.listener and self.listener.stop())
         self.panel.dismissed.connect(self._on_hush)
         self.panel.came.connect(self.puck.hide)  # one set of dots at a time
-        self.panel.gone.connect(lambda: self.puck.setVisible(self.settings.setup_done))
+        self.panel.gone.connect(self._place_button)
         self.puck.clicked.connect(self.talk)
         self.puck.menu.connect(lambda where: self.menu.popup(where))
 
@@ -182,7 +198,7 @@ class App(QObject):
         self.tray.show()
         self.engine.reminders.start()
         if self.settings.setup_done:
-            self.puck.show()
+            self._place_button()
         else:
             self._show_setup()
 
@@ -543,6 +559,9 @@ class App(QObject):
             self.speaker.stop()
         elif name == "keep_history_days":
             self.history.keep(self.settings.keep_history_days)
+        elif name == "show_button":
+            self._place_button()
+            self._dots_entry.setChecked(self.settings.show_button)
         elif name == "show_in_recordings":
             show_in_pictures(self.settings.show_in_recordings)
             keep_out_of_pictures(self.panel)
@@ -563,7 +582,7 @@ class App(QObject):
 
     def _setup_finished(self) -> None:
         self._setup = None
-        self.puck.show()
+        self._place_button()
         if self.listener:
             self.listener.set_hands_free(self.settings.hands_free)
 
