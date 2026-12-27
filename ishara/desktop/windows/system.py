@@ -293,21 +293,31 @@ class Paster:
                 self._saved = _save_clipboard()
             with _Clipboard():
                 user32.EmptyClipboard()
-                _put(_TEXT, text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le") + b"\0\0")
+                good = _put(_TEXT, text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le") + b"\0\0")
                 # Keep it out of clipboard history and away from other devices.
                 for name in ("ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory",
                              "CanUploadToCloudClipboard"):
                     _put(user32.RegisterClipboardFormatW(name), bytes(4))
             self._ours = user32.GetClipboardSequenceNumber()
+        if not good:
+            self.restore(self._ours)
+            raise Problem("clipboard_busy")
+        # Every program that watches the clipboard now looks at it for a moment, and one that
+        # is told to paste meanwhile finds it occupied and pastes nothing.
+        time.sleep(0.04)
+        with _Clipboard():
+            pass
         press_keys("ctrl+v", hold=0.09)
         # The program fetches the text when it gets round to it, so leave it for a
         # while. Putting the old content back too soon would paste that instead.
-        self._timer = threading.Timer(1.5, self.restore)
+        self._timer = threading.Timer(1.5, self.restore, (self._ours,))
         self._timer.daemon = True
         self._timer.start()
 
-    def restore(self) -> None:
+    def restore(self, after: int) -> None:
         with self._lock:
+            if after != self._ours:
+                return  # something else is being pasted already
             saved, self._saved = self._saved, None
             if saved is None or user32.GetClipboardSequenceNumber() != self._ours:
                 return  # the person has copied something new in the meantime

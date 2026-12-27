@@ -48,7 +48,16 @@ class WindowsDesktop(Desktop):
             owner = user32.GetAncestor(front, api.GA_ROOTOWNER) or front
             if toplevel.is_ordinary(owner):
                 return toplevel.describe(owner)
+            if toplevel.is_question(front):
+                return toplevel.describe(front)
         return next((w for w in toplevel.windows() if w.state != "minimized"), None)
+
+    def is_in_front(self, window: Window) -> bool:
+        front = toplevel.foreground()
+        if not front:
+            return False
+        owner = user32.GetAncestor(front, api.GA_ROOTOWNER)
+        return window.handle in (front, owner) or toplevel.describe(front).pid == window.pid
 
     def snapshot(self, window: Window | None = None) -> Snapshot:
         window = window or self.active_window()
@@ -246,12 +255,10 @@ class WindowsDesktop(Desktop):
             found = self._window_that_opened(before, front_before, known, patience)
             if found is None:
                 return None
-        # A program may take the front back while it is starting up.
-        if toplevel.foreground() != found.handle and toplevel.process_id(toplevel.foreground()) != found.pid:
-            try:
-                toplevel.activate(found.handle)
-            except Problem:
-                log.warning("%s could not be brought to the front", known)
+        # A program may take the front back while it is starting up. If this one cannot get
+        # there, say so and stop: whatever comes next was meant for it.
+        if not self.is_in_front(found):
+            toplevel.activate(found.handle)
         return toplevel.describe(found.handle)
 
     def _window_that_opened(self, before: dict[int, str], front_before: int, known: str, waited: float) -> Window | None:
@@ -328,6 +335,9 @@ class WindowsDesktop(Desktop):
         existing = self.find_window("settings")
         window = self._start("Settings", lambda: api.shell_open("ms-settings:" + address), "settings", 6.0)
         return Opened("Settings", window or existing, was_open=existing is not None)
+
+    def can_open_link(self, address: str) -> bool:
+        return api.opens_links(address)
 
     def open_link(self, address: str, name: str) -> Opened:
         if not address.startswith(LINKS):

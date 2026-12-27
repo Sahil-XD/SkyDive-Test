@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import subprocess
 import time
 import uuid
+import winreg
+from ctypes import wintypes
 
 import pytest
 
@@ -55,8 +58,44 @@ def test_keys_that_edit_text(desktop, talk, clean_notepad):  # noqa: F811
     assert text_box(desktop.snapshot())
 
 
+def test_links_that_nothing_opens_are_known(desktop):
+    from ishara.desktop.windows import api
+
+    for scheme in ("https", "ms-settings", "ms-clock", "ms-windows-store", "whatsapp", "ms-photos", "microsoft.windows.camera", "ishara-nobody"):
+        name, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        result = api.shlwapi.AssocQueryStringW(0x1000, 4, scheme, None, name, ctypes.byref(size))
+        try:
+            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, scheme) as key:
+                listed = winreg.QueryValueEx(key, "URL Protocol")
+        except OSError as exc:
+            listed = exc
+        print(f"\n  {scheme:26} {api.opens_links(scheme + ':')!s:6} answer {result & 0xFFFFFFFF:#x} {name.value!r}, registry {listed}")
+    assert api.opens_links("https://example.com") and api.opens_links("ms-settings:display")
+    assert not api.opens_links("ishara-nobody:")
+
+
+def test_a_box_that_windows_puts_in_the_way(desktop, talk, clean_notepad):  # noqa: F811
+    """While it says "We can't open this link", no other window may come to the front."""
+    from ishara.desktop.windows import api
+
+    api.shell_open("ishara-nobody:hello")
+    time.sleep(3)
+    print("\nin front:", desktop.active_window(), [(c.role, c.name) for c in desktop.snapshot().controls][:12])
+    try:
+        replies = talk("open notepad and type Hello")
+        window = desktop.find_window("notepad")
+        print("\nafterwards:", replies, desktop.active_window())
+        # Either it got to the front and the text is in it, or it is said that it did not.
+        if "Typed" in replies[-1]:
+            assert desktop.is_in_front(window) and "Hello" in written(desktop)
+        else:
+            assert "front" in replies[-1]
+    finally:
+        kill("OpenWith.exe")
+
+
 def test_a_message_without_whatsapp_goes_to_its_website(desktop, talk):  # noqa: F811
-    if desktop.app_exists("whatsapp"):
+    if desktop.can_open_link("whatsapp:"):
         pytest.skip("WhatsApp is installed here")
     replies = talk("send good morning to papa on whatsapp")
     try:
@@ -73,7 +112,10 @@ def test_the_store_opens_with_the_search(desktop, talk):  # noqa: F811
     replies = talk("install vlc")
     print("\n", replies[-1], [w.title for w in desktop.windows()])
     assert "VLC" in replies[-1]
-    kill("WinStore.App.exe")
+    if not desktop.can_open_link("ms-windows-store:"):
+        assert until(lambda: any("microsoft" in w.title.lower() or "vlc" in w.title.lower() for w in desktop.windows()), 20), [w.title for w in desktop.windows()]
+    for program in ("WinStore.App.exe", "chrome.exe", "msedge.exe"):
+        kill(program)
 
 
 @ON_A_TEST_MACHINE

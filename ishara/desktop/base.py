@@ -125,7 +125,7 @@ class Picture:
 
 # The only addresses besides web pages that Ishara hands to Windows. Such an address
 # starts a program, so nothing else gets through, wherever it comes from.
-LINKS = ("whatsapp://send?text=", "https://wa.me/?text=", "ms-windows-store://search/?query=")
+LINKS = ("whatsapp://send?text=", "https://wa.me/?text=", "ms-windows-store://search/?query=", "https://apps.microsoft.com/search?query=")
 
 
 class Desktop(ABC):
@@ -192,6 +192,10 @@ class Desktop(ABC):
     def activate(self, window: Window) -> None: ...
 
     @abstractmethod
+    def is_in_front(self, window: Window) -> bool:
+        """Whether the keyboard writes into this window or into a dialog of the same program."""
+
+    @abstractmethod
     def close(self, window: Window) -> bool:
         """Ask a window to close. False when it is still there, asking something."""
 
@@ -212,6 +216,10 @@ class Desktop(ABC):
 
     @abstractmethod
     def open_settings(self, address: str) -> Opened: ...
+
+    @abstractmethod
+    def can_open_link(self, address: str) -> bool:
+        """Whether there is a program for this kind of address."""
 
     @abstractmethod
     def open_link(self, address: str, name: str) -> Opened:

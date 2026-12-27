@@ -12,6 +12,8 @@ from typing import Any
 MESSAGES: dict[str, tuple[str, str, str]] = {
     # Apps and windows ------------------------------------------------------------------
     "opened": ("Opened {name}", "{name} खोल दिया", "{name} ખોલ્યું"),
+    "opened_page_instead": ("{name} is not installed here, so its web page is open", "{name} यहाँ इंस्टॉल नहीं है, इसलिए उसका वेब पेज खोल दिया",
+                            "{name} અહીં ઇન્સ્ટોલ નથી, એટલે તેનું વેબ પેજ ખોલ્યું"),
     "opening": ("Opening {name}", "{name} खुल रहा है", "{name} ખૂલી રહ્યું છે"),
     "already_open": ("{name} was already open", "{name} पहले से खुला था", "{name} પહેલેથી ખુલ્લું હતું"),
     "closed": ("Closed {name}", "{name} बंद कर दिया", "{name} બંધ કર્યું"),
@@ -117,6 +119,10 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
     "saved_as": ("Saved as {name}", "{name} नाम से सेव कर दिया", "{name} નામથી સેવ કર્યું"),
     "save_asks": ("The Save window is asking something. Tell me which button to press", "सेव वाली विंडो कुछ पूछ रही है। बताइए कौन सा बटन दबाना है",
                   "સેવ કરવાની વિન્ડો કંઈક પૂછે છે. કયું બટન દબાવવું તે કહો"),
+    "save_unsure": ("The Save window is closed, but it is not certain that “{name}” was saved. Please check", "सेव वाली विंडो बंद हो गई, पर “{name}” सेव हुआ या नहीं, यह पक्का नहीं है। एक बार देख लीजिए",
+                    "સેવ કરવાની વિન્ડો બંધ થઈ ગઈ, પણ “{name}” સેવ થયું કે નહીં તે નક્કી નથી. એક વાર જોઈ લો"),
+    "save_name_lost": ("The Save window did not take the name “{name}”. Type it there and press Save", "सेव वाली विंडो ने “{name}” नाम नहीं लिया। वहाँ नाम लिखकर सेव दबाइए",
+                       "સેવ કરવાની વિન્ડોએ “{name}” નામ લીધું નહીં. ત્યાં નામ લખીને સેવ દબાવો"),
     "no_save_window": ("This program did not open a Save window", "इस प्रोग्राम ने सेव करने की विंडो नहीं खोली", "આ પ્રોગ્રામે સેવ કરવાની વિન્ડો ખોલી નહીં"),
     "bin_emptied": ("The Recycle Bin is empty now", "रीसायकल बिन अब खाली है", "રિસાયકલ બિન હવે ખાલી છે"),
     "bin_was_empty": ("The Recycle Bin was already empty", "रीसायकल बिन पहले से खाली था", "રિસાયકલ બિન પહેલેથી ખાલી હતું"),
@@ -291,6 +297,8 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
                        "ક્લિપબોર્ડ બીજો પ્રોગ્રામ વાપરી રહ્યો છે. ફરી પ્રયત્ન કરો"),
     "unknown_key": ("There is no key called {name}", "कीबोर्ड पर {name} नाम का कोई बटन नहीं है", "{name} નામની કોઈ કી નથી"),
     "unknown_page": ("I don't know a settings page called {name}", "{name} नाम की सेटिंग नहीं मिली", "{name} નામનું સેટિંગ મળ્યું નહીં"),
+    "text_lost": ("“{text}” did not arrive in this program. Click where it should go and try again", "“{text}” इस प्रोग्राम में नहीं पहुँचा। जहाँ लिखना है वहाँ क्लिक करके फिर कोशिश कीजिए",
+                  "“{text}” આ પ્રોગ્રામમાં પહોંચ્યું નહીં. જ્યાં લખવું છે ત્યાં ક્લિક કરીને ફરી પ્રયત્ન કરો"),
     "not_a_box": ("{name} is not something to type in", "{name} में लिखा नहीं जा सकता", "{name}માં લખી શકાતું નથી"),
     "failed": ("That didn't work. The details are in the log", "यह नहीं हो पाया। जानकारी लॉग में है", "આ થઈ શક્યું નહીં. વિગતો લોગમાં છે"),
     # AI -------------------------------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ handles down to 32 bits, which works on some machines and crashes on others.
 from __future__ import annotations
 
 import ctypes
+import winreg
 from ctypes import wintypes as w
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -14,6 +15,7 @@ kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
 ole32 = ctypes.WinDLL("ole32", use_last_error=True)
+shlwapi = ctypes.WinDLL("shlwapi", use_last_error=True)
 
 ULONG_PTR = ctypes.c_size_t
 LRESULT = ctypes.c_ssize_t
@@ -147,6 +149,7 @@ _declare(shell32, "SHFileOperationW", ctypes.c_int, ctypes.POINTER(SHFILEOPSTRUC
 _declare(shell32, "SHGetKnownFolderPath", ctypes.HRESULT, ctypes.POINTER(GUID), w.DWORD, w.HANDLE,
          ctypes.POINTER(ctypes.c_void_p))
 _declare(ole32, "CoTaskMemFree", None, ctypes.c_void_p)
+_declare(shlwapi, "AssocQueryStringW", ctypes.c_long, w.DWORD, w.DWORD, w.LPCWSTR, w.LPCWSTR, w.LPWSTR, ctypes.POINTER(w.DWORD))
 _declare(dwmapi, "DwmGetWindowAttribute", ctypes.HRESULT, w.HWND, w.DWORD, ctypes.c_void_p, w.DWORD)
 
 SW_RESTORE, SW_MINIMIZE, SW_MAXIMIZE, SW_SHOWNORMAL = 9, 6, 3, 1
@@ -162,6 +165,21 @@ def use_real_pixels() -> None:
     Harmless when Qt has already done it.
     """
     user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+
+
+def opens_links(address: str) -> bool:
+    """Whether a program is there for this kind of link, such as "whatsapp:". Without one,
+    Windows puts up a box that says so and lets no other window come to the front."""
+    scheme = address.partition(":")[0]
+    try:
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, scheme) as key:
+            winreg.QueryValueEx(key, "URL Protocol")
+    except OSError:
+        return False
+    size = w.DWORD(1024)
+    name = ctypes.create_unicode_buffer(size.value)
+    # 0x1000: scheme is that of a link. 4: the name of the program.
+    return shlwapi.AssocQueryStringW(0x1000, 4, scheme, None, name, ctypes.byref(size)) == 0 and bool(name.value)
 
 
 def shell_open(target: str, arguments: str | None = None) -> bool:

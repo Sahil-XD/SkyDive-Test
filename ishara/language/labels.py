@@ -67,6 +67,7 @@ buy: buy, buy now | खरीदें, खरीदो | ખરીદો | khar
 add to cart: add to cart, add to bag | कार्ट में डालें, कार्ट में डालो | કાર્ટમાં ઉમેરો, કાર્ટમાં નાખો
 pay: pay, pay now | पे, भुगतान करें, पैसे दो | પે, ચૂકવો, પૈસા આપો | bhugtan
 name: name | नाम | નામ | naam, nam
+photo: photo, photos, picture, image | फोटो, फ़ोटो, तस्वीर, चित्र | ફોટો, ફોટા, તસવીર, ચિત્ર | tasveer, tasvir
 password: password | पासवर्ड | પાસવર્ડ
 email: email, e-mail, mail | ईमेल, मेल | ઈમેલ, ઇમેઇલ, મેલ
 message: message | मैसेज, संदेश | મેસેજ, સંદેશ | sandesh

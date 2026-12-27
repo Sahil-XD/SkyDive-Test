@@ -93,11 +93,11 @@ After writing, Ishara always reads the text back. If something is missing it und
 
 ## How it was measured
 
-**Understanding (76 %).** An AI that had not seen the rules wrote phrases with the correct answer beside each: English,
+**Understanding (77 %).** An AI that had not seen the rules wrote phrases with the correct answer beside each: English,
 Hindi, Gujarati, and both Indian languages in English letters, in the style of students, shopkeepers, teachers and
 grandparents. Half of them were studied to improve the rules. The other half was sealed: the author of the rules saw only
-its total. On those 425 sealed phrases Ishara first got 69 % right and now gets 76 %. Of the rest, it says for 54 that it
-did not understand, and for 46 it would do something else than was wanted. On two fresh batches, before any
+its total. On those 425 sealed phrases Ishara first got 69 % right and now gets 77 %. Of the rest, it says for 54 that it
+did not understand, and for 45 it would do something else than was wanted. On two fresh batches, before any
 improvement, it got 62 % and 61 %. So for sentences of a kind it has never met, expect about six or seven out of ten.
 `python tools/score_parser.py` repeats the measurement.
 
@@ -110,7 +110,7 @@ background noise, and 96 commands are few. With loud background noise the same r
 **Speed.** Measured on GitHub's machines with a script, from the finished sentence to the text in the window. Listening
 adds the pause that shows you have finished, 0.5 to 1 second.
 
-**Everything else.** `python -m pytest tests` runs about 160 tests of the logic on any computer in under a minute.
+**Everything else.** `python -m pytest tests` runs about 270 tests of the logic on any computer in under a minute.
 `python -m pytest tests/windows` drives real programs, on Windows only. Please do not use the computer meanwhile.
 
 ## Building it yourself

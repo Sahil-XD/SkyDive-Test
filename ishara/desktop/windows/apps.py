@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass
@@ -78,8 +79,8 @@ class Apps:
             apps = self._apps or self.refresh()
             if best := self._best(apps, known or wanted, exact_only=False):
                 return best
-            if known in _BUILT_IN:
-                return App(names.written(known), _BUILT_IN[known])
+            if known in _BUILT_IN and (not (target := _BUILT_IN[known]).endswith(":") or api.opens_links(target)):
+                return App(names.written(known), target)
             if attempt == 0 and time.monotonic() - self._read_at > 20:
                 self.refresh()  # perhaps it was installed a moment ago
             else:
@@ -117,6 +118,7 @@ def window_score(window: Window, wanted: str) -> float:
     program = window.app or program_path(window.pid)
     score = max(name_similarity(known or wanted, program), 0.95 * name_similarity(known or wanted, window.title))
     words, title = normalize(wanted).split(), normalize(window.title).split()
+    title += [os.path.splitext(word)[0] for word in title]  # "report.txt - Notepad" is "report"
     if words and all(word in title for word in words):
         score = max(score, 0.9)
     # Titles usually end with the program: "Report - Word"

@@ -45,6 +45,8 @@ class FakeWindow:
     focus: FakeControl | None = None
     asks_on_close: bool = False  # like a program with unsaved work
     scrolled: int = 0
+    kind: str = ""
+    belongs_to: int = 0  # for a dialog, the window it was opened from
 
 
 def _box(name: str = "Text editor", x: int = 100, y: int = 150, w: int = 900, h: int = 500, **more: Any) -> FakeControl:
@@ -76,6 +78,8 @@ class FakeDesktop(Desktop):
         self.ishara_in_front = False
         self.marked = ""  # selected text
         self.saves_with = "ctrl+shift+s"  # which shortcut opens a Save window
+        self.suggests = ""  # a file name that the program writes into it a little late
+        self.saved: list[str] = []
         self.garble: Callable[[str, int], str] = lambda text, attempt: text  # what a careless program makes of it
 
     # Building the imitation -------------------------------------------------------------------
@@ -138,9 +142,14 @@ class FakeDesktop(Desktop):
         self.done.append(f"sent: {box.text}")
         box.text = ""
 
-    def _save(self, name: FakeControl) -> None:
-        self.done.append(f"saved as {name.text}")
+    def _save(self, name: FakeControl, program: FakeWindow) -> None:
         self.open.pop(0)
+        if name.text in self.saved:
+            self.add(FakeWindow(program.app, "Confirm Save As", [_button("Yes", 400, 400), _button("No", 500, 400)], kind="#32770", belongs_to=program.handle))
+            return
+        self.done.append(f"saved as {name.text}")
+        self.saved.append(name.text)
+        program.title = f"{Path(name.text).name}.txt - {program.app.title()}"
 
     def add(self, window: FakeWindow) -> FakeWindow:
         self._next_handle += 1
@@ -160,7 +169,7 @@ class FakeDesktop(Desktop):
 
     @staticmethod
     def _describe(window: FakeWindow) -> Window:
-        return Window(window.handle, window.title, window.app, window.rect, window.state, window.handle)
+        return Window(window.handle, window.title, window.app, window.rect, window.state, window.belongs_to or window.handle, window.kind)
 
     def _control(self, number: int, control: FakeControl, window: FakeWindow | None) -> Control:
         return Control(number, control.role, control.name, control.rect, control.enabled, bool(window and window.focus is control),
@@ -315,6 +324,12 @@ class FakeDesktop(Desktop):
 
     # Controls ------------------------------------------------------------------------------------------------
 
+    def is_in_front(self, window: Window) -> bool:
+        return self.front is not None and self._describe(self.front).handle == window.handle
+
+    def can_open_link(self, address: str) -> bool:
+        return address.startswith("https:") or self._installed({"whatsapp": "WhatsApp"}.get(address.partition(":")[0], "Microsoft Store")) is not None
+
     def open_link(self, address: str, name: str) -> Opened:
         assert address.startswith(LINKS), address
         self.done.append(f"link {address}")
@@ -350,6 +365,8 @@ class FakeDesktop(Desktop):
 
     def write_text(self, control: Control, text: str) -> bool:
         control.handle.text = text
+        if self.suggests and control.name == "File name:":
+            control.handle.text, self.suggests = self.suggests, ""
         return True
 
     def scroll(self, direction: str, amount: int | None) -> None:
@@ -377,7 +394,8 @@ class FakeDesktop(Desktop):
             return
         if keys == self.saves_with and front.app in ("notepad", "word"):
             name = _box("File name:", 200, 500, 400, 30)
-            self.add(FakeWindow(front.app, "Save As", [name, _button("Save", 700, 540, lambda: self._save(name))])).focus = name
+            save = _button("Save", 700, 540, lambda: self._save(name, front))
+            self.add(FakeWindow(front.app, "Save As", [name, save], kind="#32770", belongs_to=front.handle)).focus = name
         elif keys == "ctrl+z" and box.earlier:
             box.text = box.earlier.pop()
         elif keys == "enter":

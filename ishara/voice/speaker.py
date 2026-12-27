@@ -60,24 +60,22 @@ class Speaker:
         import comtypes.client
 
         comtypes.CoInitialize()
-        try:
-            voice = comtypes.client.CreateObject("SAPI.SpVoice")
-            voices = self._find_voices()
-        except OSError as exc:
-            log.warning("no speech output: %s", exc)
-            self._ready.set()
-            return
+        voices = self._find_voices()
         self.languages = set(voices) | ({"gu"} if "hi" in voices else set())
         self._ready.set()
+        voice = None
         while (job := self._jobs.get()) is not None:
             if not self._jobs.empty():
                 continue  # only the latest is still worth saying
             self._hush.clear()
             text, language = job
             try:
+                voice = voice or comtypes.client.CreateObject("SAPI.SpVoice")
                 self._speak(voice, voices, text, language)
-            except OSError as exc:
+            except (OSError, comtypes.COMError) as exc:
+                # No loudspeaker, or a headset that has gone. Look again next time.
                 log.warning("could not speak: %s", exc)
+                voice = None
 
     def _speak(self, voice: Any, voices: dict[str, Any], text: str, language: str) -> None:
         if script_of(text) != "en":
@@ -101,6 +99,7 @@ class Speaker:
 
     @staticmethod
     def _find_voices() -> dict[str, Any]:
+        import comtypes
         import comtypes.client
 
         found: dict[str, tuple[int, Any]] = {}
@@ -116,7 +115,7 @@ class Speaker:
                         rank = min((wanted.index(c.lstrip("0")) for c in codes if c.lstrip("0") in wanted), default=None)
                         if rank is not None and (language not in found or rank < found[language][0]):
                             found[language] = (rank, token)
-            except OSError as exc:
+            except (OSError, comtypes.COMError) as exc:
                 log.info("voices in %s: %s", place, exc)
         return {language: token for language, (_, token) in found.items()}
 

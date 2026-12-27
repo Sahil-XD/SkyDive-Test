@@ -216,8 +216,9 @@ class _Lookup:
         wanted = name_forms(phrase)
         if not wanted.plain or len(wanted.joined) > 40:
             return None
-        if wanted.plain in self.exact:
-            return self.exact[wanted.plain]
+        for plain in (wanted.plain, wanted.plain.replace("-", " "), wanted.plain.replace("-", "")):  # वाई-फाई
+            if plain in self.exact:
+                return self.exact[plain]
         best, best_score = None, self.loose
         for forms, key in self.forms:
             # Slips happen inside a word far more than at its start, so a
@@ -243,6 +244,17 @@ _WRITTEN = {
     "whatsapp web": "WhatsApp Web", "youtube": "YouTube", "linkedin": "LinkedIn", "github": "GitHub", "irctc": "IRCTC", "digilocker": "DigiLocker",
     "chatgpt": "ChatGPT", "lj university": "LJ University", "wifi": "Wi-Fi", "vpn": "VPN",
 }  # fmt: skip
+
+
+# Programs that also work as a web page, for computers where they are not installed.
+_WEB_VERSIONS = {
+    "whatsapp": "https://web.whatsapp.com", "telegram": "https://web.telegram.org", "spotify": "https://open.spotify.com", "discord": "https://discord.com/app",
+    "microsoft teams": "https://teams.microsoft.com", "outlook": "https://outlook.live.com", "canva": "https://www.canva.com", "calendar": "https://calendar.google.com",
+}  # fmt: skip
+
+
+def web_version(name: str) -> str | None:
+    return _WEB_VERSIONS.get(find_app(name) or "")
 
 
 def written(name: str) -> str:

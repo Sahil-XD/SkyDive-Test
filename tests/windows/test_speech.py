@@ -9,6 +9,7 @@ test and are not a part of Ishara. To run it: pip install piper-tts
 from __future__ import annotations
 
 import os
+import threading
 import time
 
 import pytest
@@ -137,10 +138,13 @@ def test_voices_that_windows_has():
     assert speaker.wait_until_ready(15)
     print("\nlanguages that can be read aloud:", sorted(speaker.languages))
     assert "en" in speaker.languages
+    # A test machine has no loudspeaker. That must not silence Ishara for good.
     speaker.say("Opened Notepad", "en")
     end = time.monotonic() + 8
     while not speaking and time.monotonic() < end:
         time.sleep(0.05)
+    time.sleep(0.5)
+    assert any(t.name == "ishara-speaking" for t in threading.enumerate()), "the voice is gone for good"
     speaker.close()
     # Without a loudspeaker Windows refuses to speak, which must not break anything.
     assert speaking in ([], [True], [True, False])

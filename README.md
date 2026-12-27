@@ -21,9 +21,16 @@ without an account and without an AI key.
 | Learn | how do i change the wallpaper | स्क्रीनशॉट कैसे लें | ફોલ્ડર કેવી રીતે બનાવવું |
 | Take back | undo everything | वापस करो | પાછું કરો |
 | Remember | save this as a routine called morning | इसे सुबह नाम से याद रखो | સવાર રૂટિન ચલાવો |
+| Remind | remind me in 10 minutes to call mummy | दस मिनट बाद दवाई लेना याद दिलाना | પાંચ મિનિટનું ટાઇમર મૂકો |
+| Message | send good morning to papa on whatsapp | मम्मी को व्हाट्सएप पर नमस्ते भेजो | રાહુલને વોટ્સએપ પર કેમ છો મોકલો |
+| Ask | what is 25 times 48 | आज मौसम कैसा है | આ વાંચી સંભળાવો |
 
 Hindi and Gujarati typed in English letters work too: `whatsapp kholo`, `avaj vadharo`. The "What to say"
 page inside the app lists everything.
+
+Messages are only prepared: WhatsApp opens with the text written, and you choose the person and press Send. Reminders
+appear while Ishara is running, and one that came due in the meantime appears at the next start. For the weather, news
+and other questions it opens a web search.
 
 ## Start it
 
@@ -84,7 +91,7 @@ These are measurements, not promises. How they were made is described in
 
 | What | Result |
 |---|---|
-| Typed requests it had never seen, written by an AI in five styles | 76 % right (325 of 425). It did not understand 13 % and would have done something else for 11 % |
+| Typed requests it had never seen, written by an AI in five styles | 77 % right (326 of 425). It did not understand 13 % and would have done something else for 11 % |
 | Spoken commands, computer voices, all three languages listened for at once | English 86 %, Hindi 96 %, Gujarati 87 % right |
 | "Open Notepad and write…" from the sentence to the finished text, on Windows | under one second |
 | Clicking a button by name | about 0.05 seconds, without moving your mouse |

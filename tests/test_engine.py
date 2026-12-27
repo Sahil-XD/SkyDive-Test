@@ -541,6 +541,18 @@ def test_reminders_are_set_shown_undone_and_told(bench):
     assert "did not understand the time" in b.replies[-1]
 
 
+def test_a_file_can_be_meant_by_its_translation(bench, tmp_path):
+    from ishara.core.files import pick, search
+
+    for name in ("picture 1.png", "fees.pdf"):
+        (tmp_path / name).write_text("x")
+    assert pick([tmp_path], "तस्वीर").name == "picture 1.png"
+    (tmp_path / "फोटो.jpg").write_text("x")
+    assert [p.name for p in search([tmp_path], "ફોટો")] == ["फोटो.jpg"]  # what is called that comes first
+    (tmp_path / "फोटो.jpg").rename(tmp_path / "photo.jpg")
+    assert pick([tmp_path], "ફોટા").name == "photo.jpg"
+
+
 def test_a_timer_that_was_misheard_is_still_one(bench):
     b = bench()
     answered(b, "पांच मिनट का टाइम लगाओ")
@@ -578,6 +590,54 @@ def test_save_as_uses_the_programs_own_window(bench):
     assert done[-1] == f"saved as {b.computer.folder('desktop') / 'bill'}"
     b.computer.saves_with = "nothing"
     assert "did not open a Save window" in answered(b, "save this as project report")[0][-1]
+
+
+def test_the_name_survives_a_suggestion_that_comes_late(bench):
+    b = bench()
+    b.say("open notepad and type hello")
+    b.computer.suggests = "hello.txt"
+    said, done = answered(b, "save this as project report")
+    assert done[-1] == "saved as project report" and said == ["Saved as project report"]
+
+
+def test_saving_over_a_file_is_left_to_the_person(bench):
+    b = bench()
+    b.say("open notepad and type hello")
+    answered(b, "save this as project report")
+    said, done = answered(b, "save this as project report")
+    assert "asking something" in said[-1] and not any(d.startswith(("saved", "pressed Yes")) for d in done)
+
+
+@pytest.mark.parametrize("first, lost, right", [
+    ("one ", 1, "one two"),  # nothing arrived, so it is typed again
+    ("", 0, "two"), ("one ", 0, "one two"),
+])
+def test_text_that_gets_lost_is_typed_again_once(bench, first, lost, right):
+    b = bench()
+    b.say("open notepad", *([f"type {first}"] if first else []))
+    b.computer.garble = lambda text, attempt: "" if attempt < lost else text
+    said, _ = answered(b, "type two")
+    assert b.computer.front.focus.text.replace(" ", "") == right.replace(" ", "") and said == ["Typed “two”"]
+
+
+def test_text_that_never_arrives_is_not_called_typed(bench):
+    b = bench()
+    b.say("open notepad and type one")
+    b.computer.garble = lambda text, attempt: ""
+    assert "did not arrive" in answered(b, "type two")[0][-1]
+    # An empty box may simply not tell what is in it, so nothing is typed a second time.
+    b.say("open notepad")
+    before = len(b.computer.done)
+    b.say("type three")
+    assert sum(d.startswith("typed in") for d in b.computer.done[before:]) == 1
+
+
+def test_a_program_that_is_missing_opens_as_a_web_page(bench):
+    b = bench()
+    b.computer.installed = ("Notepad",)
+    said, done = answered(b, "whatsapp kholo")
+    assert "वेब पेज" in said[-1] and any("https://web.whatsapp.com" in d for d in done)
+    assert answered(b, "install zoom")[1] == ["link https://apps.microsoft.com/search?query=Zoom"]
 
 
 def test_the_newest_file_opens_and_half_downloads_do_not(bench):

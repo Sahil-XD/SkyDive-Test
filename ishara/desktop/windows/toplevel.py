@@ -122,6 +122,13 @@ def is_ordinary(handle: int) -> bool:
     return class_name(handle) not in _SHELL_CLASSES and process_id(handle) != os.getpid()
 
 
+def is_question(handle: int) -> bool:
+    """A box without a title that something has put up on its own, such as Windows' "We can't open
+    this link". It is not worth listing, but it gets the keys while it is there."""
+    return (bool(user32.IsWindowVisible(handle)) and not _is_cloaked(handle) and class_name(handle) not in _SHELL_CLASSES
+            and process_id(handle) != os.getpid() and bounds(handle).area > 20_000)
+
+
 def windows() -> list[Window]:
     return [describe(h) for h in all_handles() if is_ordinary(h)]
 
@@ -181,8 +188,12 @@ def activate(handle: int) -> None:
     for attempt in range(4):
         if foreground() == handle:
             return
-        if attempt:
+        if attempt == 1:
             _send([_key(0xFC), _key(0xFC, up=True)])  # a key code that no program uses
+        elif attempt:
+            # Some boxes forbid others to come forward until Alt is pressed. The other
+            # key in between keeps Alt from opening a menu.
+            _send([_key(0x12), _key(0xFC), _key(0xFC, up=True), _key(0x12, up=True)])
         user32.SetForegroundWindow(handle)
         user32.BringWindowToTop(handle)
         end = time.monotonic() + 0.25

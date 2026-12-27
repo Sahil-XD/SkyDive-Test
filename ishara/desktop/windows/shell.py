@@ -25,6 +25,8 @@ def run(act: Callable[..., T], *args: Any, timeout: float = 20.0) -> T:
         return _thread.submit(act, *args).result(timeout)
     except FutureTimeout:
         raise OSError("the Windows shell did not answer") from None
+    except comtypes.COMError as exc:  # which is not an OSError by itself
+        raise OSError(f"the Windows shell refused: {exc}") from exc
 
 
 def application() -> Any:

@@ -196,6 +196,10 @@ class Executor:
     # Apps and windows ----------------------------------------------------------------------
 
     def do_open_app(self, action: Action, context: Context) -> Outcome:
+        if (page := names.web_version(action["name"])) and not self.desktop.app_exists(action["name"]):
+            context.check(Action("open_url", {"url": page}), None)
+            self.desktop.open_url(page)
+            return Outcome("opened_page_instead", {"name": names.written(names.find_app(action["name"]) or action["name"])})
         front = self.desktop.active_window()
         opened = self.desktop.open_app(action["name"])
         if opened.was_open:
@@ -429,23 +433,33 @@ class Executor:
             return Outcome(key, {"text": HIDDEN, "name": target}, lasting=Action("type_text", {"text": HIDDEN}), private=True)
         self.desktop.type_text(text)
         after = self._wait_for_text(text, box, before, context)
-        for attempt in (1, 2):
-            if after is None or before is None or _arrived(text, after, before):
+        # A box with text in it that stays exactly as it was did not get ours. Of an empty one
+        # nobody knows: Google Docs looks empty to the end, and a second time would write it twice.
+        tells = box is not None and before is not None and box.role in ("text box", "document") and 0 < len(before.strip()) < 150_000
+        for attempt in (1, 2) if "\n" not in text else (1,):  # letter by letter, a new line would send a chat message
+            if after is None and tells:
+                after = self._wait_for_text(text, box, before, context, 1.5)
+            if before is None or (after is None and not tells) or (after is not None and _arrived(text, after, before)):
                 break
             # Some programs garble fast typing. Take it back and use another way.
-            log.info("the text did not arrive intact, trying another way")
-            self._undo_typing(window, box, before, after)()
+            log.info("the text did not arrive %s, trying another way", "at all" if after is None else "intact")
+            if after is not None:
+                self._undo_typing(window, box, before, after)()
             self.desktop.type_text(text, attempt)
             after = self._wait_for_text(text, box, before, context)
+            if after is not None and _times(text, after) - _times(text, before) > 1:  # the first one was only late
+                self.desktop.press_keys("ctrl+z")
+                after = self._wait_for_text(text, box, after, context)
+        if after is None and tells:
+            raise Problem("text_lost", text=shorten(text))
         return Outcome(key, {"text": shorten(text), "name": target}, self._undo_typing(window, box, before, after))
 
     def _make_sure_it_is_in_front(self, window: Window) -> None:
         """Text must never land in the wrong program."""
-        front = self.desktop.active_window()
-        if front is None or (front.handle != window.handle and front.pid != window.pid):
+        if not self.desktop.is_in_front(window):
             self.desktop.activate(window)
 
-    def _wait_for_text(self, text: str, box: Control | None, before: str | None, context: Context) -> str | None:
+    def _wait_for_text(self, text: str, box: Control | None, before: str | None, context: Context, patience: float = 0.8) -> str | None:
         """Read the box once the program has caught up with the typing.
 
         The next step must not overtake it: closing a window while letters are
@@ -455,7 +469,7 @@ class Executor:
             return None
         start = changed = time.monotonic()
         last = before
-        while time.monotonic() - start < 4 and time.monotonic() - changed < 0.8:
+        while time.monotonic() - start < 4 and time.monotonic() - changed < patience:
             now = self.desktop.read_text(box)
             if now is not None and now != last:
                 last, changed = now, time.monotonic()
@@ -496,29 +510,51 @@ class Executor:
     def do_save_as(self, action: Action, context: Context) -> Outcome:
         window = self._window(None)
         name = files.check_name(action["name"])
-        path = str(self.desktop.folder(action["where"]) / name) if action.get("where") else name
+        folder = self.desktop.folder(action["where"]) if action.get("where") else None
+        path = str(folder / name) if folder else name
+        self._make_sure_it_is_in_front(window)
         ways = ("f12", "ctrl+shift+s", "ctrl+s") if window.app in ("winword", "excel", "powerpnt") else ("ctrl+shift+s", "ctrl+s")
         box = next((found for keys in ways if (found := self._save_box(keys, context))), None)
         if box is None:
             raise Problem("no_save_window")
         dialog = self.desktop.active_window()
-        if not self.desktop.write_text(box, path):
-            self.desktop.focus(box)
-            self.desktop.press_keys("ctrl+a")
-            self.desktop.type_text(path)
+        if not self._fill(box, path, context):
+            raise Problem("save_name_lost", name=name)
+        had_the_name, begun = name.lower() in window.title.lower(), time.time() - 2
         button = next((c for c in self.desktop.snapshot().controls if c.role in ("button", "split button")
                        and (c.key == "1" or match.clean_name(c.name).lower() in ("save", "सहेजें", "સાચવો"))), None)
         if button is None or not self.desktop.press(button):
             self.desktop.press_keys("enter")
-        end = time.monotonic() + 4
-        while time.monotonic() < end:
+        pressed = time.monotonic()
+        while (waited := time.monotonic() - pressed) < 6:
             context.pause(0.1)
             now = self.desktop.active_window()
-            if now is None or dialog is None or now.handle != dialog.handle:
-                if now is not None and now.handle != window.handle and now.pid == window.pid and now.kind == "#32770":
-                    break  # another question, such as whether to replace the file
+            if now and dialog and now.handle == dialog.handle:
+                continue  # it is still there, busy or not content with the name
+            if now and now.handle != window.handle and now.pid == window.pid and now.kind == "#32770":
+                return Outcome("save_asks", answer=True)  # another question, such as whether to replace the file
+            title = next((w.title for w in self.desktop.windows() if w.handle == window.handle), "")
+            if (folder and files.is_new(folder, name, begun)) or (name.lower() in title.lower() and (not had_the_name or waited > 1.2)):
                 return Outcome("saved_as", {"name": name})
-        return Outcome("save_asks", answer=True)
+        now = self.desktop.active_window()
+        return Outcome("save_asks" if now and dialog and now.handle == dialog.handle else "save_unsure", {"name": name}, answer=True)
+
+    def _fill(self, box: Control, text: str, context: Context) -> bool:
+        """Write into a box until it stays. A window that has just opened may still be filling in a suggestion of its own."""
+        calm = 0
+        for _ in range(24):
+            if (self.desktop.read_text(box) or "").strip() == text:
+                calm += 1
+                if calm == 5:
+                    return True
+            else:
+                calm = 0
+                if not self.desktop.write_text(box, text):
+                    self.desktop.focus(box)
+                    self.desktop.press_keys("ctrl+a")
+                    self.desktop.type_text(text)
+            context.pause(0.08)
+        return False
 
     def _save_box(self, keys: str, context: Context) -> Control | None:
         """Press a shortcut and wait for the box in which the name of the file goes."""
@@ -537,7 +573,7 @@ class Executor:
         text = plain_text(action["text"]).strip()
         if len(text) > 1500:
             raise Problem("too_long")
-        address = LINKS[0] if self.desktop.app_exists("whatsapp") else LINKS[1]
+        address = LINKS[0] if self.desktop.can_open_link(LINKS[0]) else LINKS[1]
         self.desktop.open_link(address + quote(text), "WhatsApp")
         who = action.get("to")
         return Outcome("message_ready_for" if who else "message_ready", {"name": who}, answer=True)
@@ -673,7 +709,7 @@ class Executor:
         return Outcome(f"power_{command}", {"seconds": 20}, undo, answer=command in ("restart", "shutdown"))
 
     def do_get_app(self, action: Action, context: Context) -> Outcome:
-        self.desktop.open_link(LINKS[2] + quote(action["name"]), "Microsoft Store")
+        self.desktop.open_link((LINKS[2] if self.desktop.can_open_link(LINKS[2]) else LINKS[3]) + quote(action["name"]), "Microsoft Store")
         return Outcome("store_searched", {"name": action["name"]}, answer=True)
 
     def do_empty_bin(self, action: Action, context: Context) -> Outcome:
@@ -830,12 +866,17 @@ class Executor:
         return Outcome("waited")
 
 
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", "", text.translate(_QUOTES))
+
+
+def _times(text: str, whole: str) -> int:
+    return _plain(whole).count(_plain(text))
+
+
 def _arrived(text: str, after: str, before: str) -> bool:
     """True when the text is in the box. Programs may add indents or curl the quotes."""
-    def plain(value: str) -> str:
-        return re.sub(r"\s+", "", value.translate(_QUOTES))
-
-    typed, now, then = plain(text), plain(after), plain(before)
+    typed, now, then = _plain(text), _plain(after), _plain(before)
     if now.count(typed) > then.count(typed):
         return True
     # Word capitalises the start of a sentence by itself. That is not garbling.

@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from ..desktop.base import Problem
+from ..language.labels import translations
 from ..language.text import name_similarity, normalize
 
 _SKIP = {"node_modules", ".git", "__pycache__", ".venv", "venv", "appdata", "$recycle.bin", "system volume information"}
@@ -44,6 +45,14 @@ def newest(folder: Path) -> Path | None:
     return max(found, key=lambda f: max(f.stat().st_mtime, f.stat().st_ctime), default=None)
 
 
+def is_new(folder: Path, name: str, since: float) -> bool:
+    """Whether a file of this name, with any ending, was written since then."""
+    try:
+        return any(name.lower() in (f.name.lower(), f.stem.lower()) and f.stat().st_mtime >= since for f in folder.iterdir())
+    except OSError:
+        return False
+
+
 def _score(entry: os.DirEntry[str], wanted: str, ending: str) -> float:
     stem, extension = os.path.splitext(entry.name)
     if ending:
@@ -68,6 +77,8 @@ def search(places: Iterable[Path], wanted: str, folders: bool | None = None, dep
     waiting = deque((place, 0) for place in places)
     seen: set[str] = set()
     found: list[tuple[float, int, float, Path]] = []
+    by_meaning: list[tuple[float, int, float, Path]] = []  # "तस्वीर" for picture.png, if nothing is called that itself
+    meanings = translations(stem)[1:]
     while waiting and time.monotonic() < end:
         folder, level = waiting.popleft()
         if str(folder).lower() in seen:
@@ -86,12 +97,14 @@ def search(places: Iterable[Path], wanted: str, folders: bool | None = None, dep
                     waiting.append((Path(entry.path), level + 1))
                 if folders is not None and is_folder is not folders:
                     continue
-                score = _score(entry, stem, ending)
+                score, others = _score(entry, stem, ending), found
+                if score < _GOOD and meanings:
+                    score, others = max(_score(entry, meaning, ending) for meaning in meanings), by_meaning
                 if score >= _GOOD:
-                    found.append((score, -level, entry.stat().st_mtime, Path(entry.path)))
+                    others.append((score, -level, entry.stat().st_mtime, Path(entry.path)))
             except OSError:
                 continue
-    found.sort(key=lambda item: item[:3], reverse=True)
+    found = sorted(found or by_meaning, key=lambda item: item[:3], reverse=True)
     return [path for score, _, _, path in found if score >= found[0][0] - 0.04]
 
 

@@ -35,7 +35,7 @@ from ..core.routines import Routine, Routines
 from ..core.settings import Settings
 from ..core.wording import describe
 from ..language.grammar import RULES
-from ..language.replies import say_date, say_time
+from ..language.replies import reply, say_date, say_time
 from ..language.text import script_of
 from .dots import app_icon, mark
 from .strings import NAMES, tr
@@ -282,6 +282,7 @@ class Window(QWidget):
     def _sure(self, question: str, action: str) -> bool:
         box = QMessageBox(self)
         box.setWindowTitle("Ishara")
+        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(question)
         yes = box.addButton(action, QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(box.addButton(self.t("cancel"), QMessageBox.ButtonRole.RejectRole))
@@ -328,7 +329,7 @@ class Window(QWidget):
             self._routines_changed()
 
     def _delete(self, routine: Routine) -> None:
-        if self._sure(f"{routine.name}: {self.t('delete')}?", self.t("delete")):
+        if self._sure(reply("ask_routine_delete", self.language, name=routine.name), self.t("delete")):
             self.routines.remove(routine)
             self.refresh()
 
