@@ -228,7 +228,8 @@ class App(QObject):
         def failed(problem: AiProblem) -> None:
             self.trouble.emit(problem.key, problem.details)
 
-        return Online(service, self.keys.get(service), self.settings.listen_for, self.settings.language, offline, failed)
+        return Online(service, self.keys.get(service), self.settings.listen_for, self.settings.language, offline, failed,
+                      names=lambda: [r.name for r in self.routines.items])
 
     def _names_soon(self) -> tuple[str, ...]:
         """Names worth expecting. Reading the screen happens elsewhere, so a frozen program cannot make Ishara deaf."""
@@ -294,7 +295,7 @@ class App(QObject):
     def _on_sentence(self, heard: Heard) -> None:
         self.by_voice = True
         self.panel.appear()
-        self.engine.submit(heard.text)
+        self.engine.submit(heard.text, heard.sure if heard.understood else -1.0)
 
     def _on_ignored(self) -> None:
         """Talk that was not for Ishara. Take its words off the screen again."""
@@ -496,6 +497,8 @@ class App(QObject):
             self._load_speech()
         elif name == "hands_free" and self.listener:
             self.listener.set_hands_free(self.settings.hands_free)
+            if self.settings.hands_free and not models.ready():
+                self.trouble.emit("hands_free_needs_speech", {})  # "computer" is listened for on this computer only
         elif name == "hotkey":
             self._set_hotkey()
             if self._window:
@@ -504,12 +507,14 @@ class App(QObject):
             self.overlay.travel = _TRAVEL[self.settings.speed]
         elif name == "speak" and not self.settings.speak:
             self.speaker.stop()
+        elif name == "keep_history_days":
+            self.history.keep(self.settings.keep_history_days)
         elif name == "show_in_recordings":
             show_in_pictures(self.settings.show_in_recordings)
             keep_out_of_pictures(self.panel)
             keep_out_of_pictures(self.puck)
         elif name == "ai_provider":
-            self.settings.ai_model = ""
+            self.settings.ai_model = self.settings.ai_address = ""
             self.settings.save()
         if name.startswith("ai_") or name == "share_screen":
             self.engine.brain = self._make_brain()
@@ -569,6 +574,8 @@ class App(QObject):
         self.keys.set(service, key)
         if self._window:
             self._window.saved_keys = self.keys.services
+            if not key:
+                self._window.refresh()
         self.engine.brain = self._make_brain()
         if service == self.settings.speech_engine:
             self._load_speech()
@@ -578,7 +585,7 @@ class App(QObject):
         choice = CHOICES.get(s.ai_provider)
         if choice is None or (not choice.is_local and not choice.needs_address and not self.keys.get(choice.id)):
             return None
-        return make(choice.id, self.keys.get(choice.id), s.ai_model, s.ai_address)
+        return make(choice.id, self.keys.get(choice.id), s.ai_model, s.ai_address if choice.needs_address else "")
 
     def _make_brain(self) -> Brain | None:
         try:
@@ -601,7 +608,7 @@ class App(QObject):
                 self.tested.emit(reply(problem.key, language, **problem.details), False)
             except Exception as exc:
                 log.exception("the test failed")
-                self.tested.emit(reply("ai_error", language, provider="", text=str(exc)[:160]), False)
+                self.tested.emit(reply("ai_error", language, provider=CHOICES[self.settings.ai_provider].label, text=str(exc)[:160]), False)
 
         threading.Thread(target=work, name="ishara-test", daemon=True).start()
 

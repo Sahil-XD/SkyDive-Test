@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import re
-
 from ..core.match import clean_name, usable
+from ..core.private import hide_lone_numbers, is_private, mentions_a_code, redact
 from ..desktop.base import Control, Snapshot
 
 _MOST_LINES = 160
@@ -14,7 +13,7 @@ _LONGEST_NAME, _LONGEST_VALUE = 90, 240
 def describe(snapshot: Snapshot) -> str:
     """A list such as: [12] button "Save". Shorter and more exact than a picture."""
     window = snapshot.window
-    lines = [f'Window: "{redact(window.title)}" ({window.app})' if window else "Nothing is open. This is the desktop."]
+    lines = [f'Window: "{_harmless(window.title)}" ({window.app})' if window else "Nothing is open. This is the desktop."]
     said: set[tuple[str, str]] = set()
     count = left_out = 0
     for control in snapshot.controls:
@@ -33,20 +32,32 @@ def describe(snapshot: Snapshot) -> str:
         lines.append(line)
     if left_out:
         lines.append(f"({left_out} more not listed. Scroll to see further down.)")
+    if any(mentions_a_code(line) for line in lines):
+        # The code may stand in an element of its own. Keep the [numbers] of the controls.
+        lines = [line[:line.find("]") + 1] + hide_lone_numbers(line[line.find("]") + 1:]) for line in lines]
     return "\n".join(lines)
 
 
+def _harmless(text: str) -> str:
+    """Words from the screen, without what is private and without signs that could end the list
+    or look like an entry of it."""
+    return redact(" ".join(text.split())).translate(_SIGNS)
+
+
+_SIGNS = str.maketrans({"<": "‹", ">": "›", '"': "'", "[": "(", "]": ")"})
+
+
 def _line(control: Control) -> str | None:
-    name = redact(" ".join(clean_name(control.name).split()))[:_LONGEST_NAME]
+    name = _harmless(clean_name(control.name))[:_LONGEST_NAME]
     if not usable(control):
         return f"    {name}" if control.role in ("text", "status bar", "tooltip") and len(name) > 1 else None
     if not name and control.role not in ("text box", "document", "checkbox", "dropdown"):
         return None
     parts = [f'[{control.id}] {control.role} "{name}"']
-    if control.password:
-        parts.append("(password box)")
+    if is_private(control):
+        parts.append("(private box, not for you)")
     elif control.value and control.value != control.name:
-        parts.append(f'contains "{redact(" ".join(control.value.split()))[:_LONGEST_VALUE]}"')
+        parts.append(f'contains "{_harmless(control.value)[:_LONGEST_VALUE]}"')
     if control.state:
         parts.append(control.state)
     if control.focused:
@@ -54,28 +65,3 @@ def _line(control: Control) -> str | None:
     if not control.enabled:
         parts.append("disabled")
     return " ".join(parts)
-
-
-_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
-_AADHAAR = re.compile(r"\b[2-9]\d{3}[ -]\d{4}[ -]\d{4}\b(?![ -]?\d)")
-_CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
-# Not \b here: Python does not count Hindi and Gujarati vowel signs as letters.
-_CODE = re.compile(r"(?i)((?<!\w)(?:otp|one.?time|verification code|security code|cvv|pin|passcode|ओटीपी|ઓટીપી|पिन|પિન)(?!\w)\D{0,24})(\d{3,8})(?!\d)")
-
-
-def redact(text: str) -> str:
-    """Hide card, Aadhaar and PAN numbers and one-time codes."""
-    text = _CODE.sub(lambda m: m[1] + "•" * len(m[2]), text)
-    text = _PAN.sub("[PAN hidden]", text)
-    text = _AADHAAR.sub("[Aadhaar hidden]", text)
-    return _CARD.sub(lambda m: "[card hidden]" if _is_card(m.group()) else m.group(), text)
-
-
-def _is_card(text: str) -> bool:
-    """Card numbers contain a check digit, which ordinary long numbers fail."""
-    digits = [int(c) for c in text if c.isdigit()]
-    total = 0
-    for i, digit in enumerate(reversed(digits)):
-        doubled = digit * 2 if i % 2 else digit
-        total += doubled - 9 if doubled > 9 else doubled
-    return len(digits) >= 13 and total % 10 == 0

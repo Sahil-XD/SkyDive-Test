@@ -172,7 +172,7 @@ class Offline:
     def so_far(self) -> Heard | None:
         return choose(self._now, self.preferred, self._names, self._lately)
 
-    def finish(self) -> Heard | None:
+    def finish(self, meant: bool = True) -> Heard | None:
         self._now = []
         heard = choose(self._each(_Ear.finish), self.preferred, self._names, self._lately)
         if heard and heard.understood and heard.clear:

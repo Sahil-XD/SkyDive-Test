@@ -1,7 +1,8 @@
 """Speech recognition by an online service, for sentences this computer is unsure about.
 
 Commands are still recognised here first, which is faster and private. Only when
-that gives nothing clear is the recording of that one sentence sent out.
+that gives nothing clear is the recording of that one sentence sent out, and only
+if it was meant for Ishara: after the shortcut, a question, or the word "computer".
 """
 
 from __future__ import annotations
@@ -84,9 +85,10 @@ class Online:
     """An online service behind the recognisers on this computer, or alone if there are none."""
 
     def __init__(self, service: str, key: str, languages: Sequence[str], preferred: str = "", offline: Offline | None = None,
-                 on_problem: Callable[[AiProblem], None] = lambda problem: None, address: str = "") -> None:
+                 on_problem: Callable[[AiProblem], None] = lambda problem: None, address: str = "",
+                 names: Callable[[], Sequence[str]] = tuple) -> None:
         self.service, self.key, self.languages, self.preferred = service, key, list(languages), preferred
-        self.offline, self.on_problem = offline, on_problem
+        self.offline, self.on_problem, self.names = offline, on_problem, names
         self._extra: dict[str, Any] = {"address": address} if address else {}
         self._sound = bytearray()
         self._names: tuple[str, ...] = ()
@@ -110,12 +112,17 @@ class Online:
         # Without partial words, the text stays empty and only the pause decides.
         return self.offline.so_far() if self.offline else Heard("", self.preferred or self.languages[0], False, 0.0)
 
-    def finish(self) -> Heard | None:
+    def finish(self, meant: bool = True) -> Heard | None:
+        from .listener import without_wake_word
+
         here = self.offline.finish() if self.offline else None
+        if not meant and (here is None or without_wake_word(here.text) is None):
+            return here  # people talking to each other
         if here and here.understood and here.sure >= STILL_LISTENING and not here.free_text:
             return here
         try:
-            text = SERVICES[self.service](self.key, bytes(self._sound), self.languages, self._names[:_NAMES], **self._extra).strip()
+            # The names of routines help the service. Those on the screen are nobody else's business.
+            text = SERVICES[self.service](self.key, bytes(self._sound), self.languages, tuple(self.names())[:_NAMES], **self._extra).strip()
         except AiProblem as problem:
             self.on_problem(problem)
             return here

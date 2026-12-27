@@ -4,16 +4,16 @@ from __future__ import annotations
 
 TEXT: dict[str, tuple[str, str, str]] = {
     # Panel
-    "listening": ("Listening", "सुन रहे हैं", "સાંભળી રહ્યા છીએ"),
+    "listening": ("Listening", "सुन रहे हैं", "સાંભળું છું"),
     "say_something": ("Say something, like “open Notepad”", "कुछ बोलिए, जैसे “नोटपैड खोलो”", "કંઈક બોલો, જેમ કે “નોટપેડ ખોલો”"),
     "type_here": ("Type what you want done", "जो करवाना है वह लिखिए", "જે કરાવવું હોય તે લખો"),
-    "thinking": ("Thinking", "सोच रहे हैं", "વિચારી રહ્યા છીએ"),
+    "thinking": ("Thinking", "सोच रहे हैं", "વિચારું છું"),
     "working": ("Working", "काम चल रहा है", "કામ ચાલુ છે"),
     "paused": ("Paused", "रुका हुआ है", "થોભ્યું છે"),
     "yes": ("Yes", "हाँ", "હા"), "no": ("No", "नहीं", "ના"),
     "continue": ("Continue", "जारी रखें", "ચાલુ રાખો"), "stop": ("Stop", "रोकें", "રોકો"),
     "next": ("Next", "अगला", "આગળ"), "do_it": ("Do it for me", "आप कर दीजिए", "તમે કરી દો"),
-    "step_of": ("Step {step} of {total}", "{total} में से स्टेप {step}", "{total} માંથી સ્ટેપ {step}"),
+    "step_of": ("Step {step} of {total}", "{total} में से स्टेप {step}", "{total}માંથી સ્ટેપ {step}"),
     "step": ("Step {step}", "स्टेप {step}", "સ્ટેપ {step}"),
     "save": ("Save", "सेव करें", "સેવ કરો"), "cancel": ("Cancel", "रद्द करें", "રદ કરો"),
     "talk": ("Talk", "बोलिए", "બોલો"), "type": ("Type", "लिखिए", "લખો"), "hide": ("Hide", "छिपाएं", "છુપાવો"),
@@ -25,8 +25,8 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "history": ("History", "हिस्ट्री", "હિસ્ટ્રી"), "routines": ("Routines", "रूटीन", "રૂટિન"),
     "help": ("What to say", "क्या बोलें", "શું બોલવું"), "settings": ("Settings", "सेटिंग", "સેટિંગ"),
     "history_lead": ("Everything Ishara did, newest first. Undo takes back a single step.",
-                     "इशारा ने जो भी किया, सबसे नया ऊपर। वापस करें से एक स्टेप वापस होता है।",
-                     "ઇશારાએ જે કર્યું તે બધું, નવું સૌથી ઉપર. પાછું કરો થી એક સ્ટેપ પાછું થાય છે."),
+                     "इशारा ने जो भी किया, सबसे नया ऊपर। “वापस करें” दबाने से एक स्टेप वापस होता है।",
+                     "ઇશારાએ જે કર્યું તે બધું, નવું સૌથી ઉપર. “પાછું કરો” દબાવવાથી એક સ્ટેપ પાછું થાય છે."),
     "history_empty": ("Nothing yet. Press {hotkey} and say “open Notepad”.", "अभी कुछ नहीं है। {hotkey} दबाकर बोलिए “नोटपैड खोलो”।",
                       "હજી કંઈ નથી. {hotkey} દબાવીને બોલો “નોટપેડ ખોલો”."),
     "undo": ("Undo", "वापस करें", "પાછું કરો"), "undone": ("Undone", "वापस हुआ", "પાછું થયું"),
@@ -43,13 +43,13 @@ TEXT: dict[str, tuple[str, str, str]] = {
                        "હજી કોઈ રૂટિન નથી. ઇશારા પાસે કંઈક કરાવો, પછી બોલો “આને સવાર નામથી યાદ રાખો”."),
     "steps": ("{count} steps", "{count} स्टेप", "{count} સ્ટેપ"), "run": ("Run", "चलाएं", "ચલાવો"),
     "delete": ("Delete", "हटाएं", "કાઢી નાખો"), "rename": ("Rename", "नाम बदलें", "નામ બદલો"),
-    "remove_step": ("Remove this step", "यह स्टेप हटाएं", "આ સ્ટેપ કાઢો"),
+    "remove_step": ("Remove this step", "यह स्टेप हटाएं", "આ સ્ટેપ કાઢી નાખો"),
     "move_up": ("Move up", "ऊपर करें", "ઉપર કરો"), "move_down": ("Move down", "नीचे करें", "નીચે કરો"),
     "help_lead": ("These work without internet or AI. Click one to try it.", "ये बिना इंटरनेट और AI के चलते हैं। आज़माने के लिए क्लिक कीजिए।",
                   "આ ઇન્ટરનેટ અને AI વગર ચાલે છે. અજમાવવા ક્લિક કરો."),
     "help_risky": ("Say it to use it", "इस्तेमाल के लिए बोलिए", "વાપરવા માટે બોલો"),
     # Topics on the help page
-    "topic_open": ("Opening things", "चीज़ें खोलना", "વસ્તુઓ ખોલવી"), "topic_windows": ("Windows", "विंडो", "વિન્ડો"),
+    "topic_open": ("Opening things", "खोलना", "ખોલવું"), "topic_windows": ("Windows", "विंडो", "વિન્ડો"),
     "topic_browser": ("In the browser", "ब्राउज़र में", "બ્રાઉઝરમાં"), "topic_search": ("Searching", "खोजना", "શોધવું"),
     "topic_click": ("Clicking", "क्लिक करना", "ક્લિક કરવું"), "topic_scroll": ("Scrolling", "स्क्रोल करना", "સ્ક્રોલ કરવું"),
     "topic_type": ("Writing", "लिखना", "લખવું"), "topic_sound": ("Sound and screen", "आवाज़ और स्क्रीन", "અવાજ અને સ્ક્રીન"),
@@ -62,7 +62,7 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "languages_heard": ("Languages you speak", "आप कौन सी भाषाएं बोलते हैं", "તમે કઈ ભાષાઓ બોલો છો"),
     "microphone": ("Microphone", "माइक", "માઇક"), "default_microphone": ("The one Windows uses", "जो Windows इस्तेमाल करता है", "જે Windows વાપરે છે"),
     "speech_engine": ("Speech recognition", "आवाज़ पहचानना", "અવાજ ઓળખવો"),
-    "engine_offline": ("On this computer. Private, works without internet", "इसी कंप्यूटर पर। निजी, बिना इंटरनेट के चलता है", "આ કમ્પ્યુટર પર. ખાનગી, ઇન્ટરનેટ વગર ચાલે"),
+    "engine_offline": ("On this computer. Private, works without internet", "इसी कंप्यूटर पर। निजी, बिना इंटरनेट के चलता है", "આ જ કમ્પ્યુટર પર. ખાનગી, ઇન્ટરનેટ વગર ચાલે છે"),
     "engine_online": ("{name}, over the internet", "{name}, इंटरनेट से", "{name}, ઇન્ટરનેટથી"),
     "hands_free": ("Always listen, and act when I say “computer” first", "हमेशा सुनें, और पहले “कंप्यूटर” कहने पर काम करें",
                    "હંમેશાં સાંભળો, અને પહેલાં “કમ્પ્યુટર” કહું ત્યારે કામ કરો"),
@@ -73,27 +73,31 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "behaviour": ("How it works", "काम करने का तरीका", "કામ કરવાની રીત"), "speed": ("Speed", "रफ़्तार", "ઝડપ"),
     "slow": ("Slow, so I can follow", "धीमी, ताकि समझ आए", "ધીમી, જેથી સમજાય"), "normal": ("Normal", "सामान्य", "સામાન્ય"),
     "fast": ("Fast, without showing the pointer move", "तेज़, पॉइंटर की चाल दिखाए बिना", "ઝડપી, પોઇન્ટરની ચાલ બતાવ્યા વગર"),
-    "start_early": ("Start while I am still speaking", "मेरे बोलते-बोलते ही शुरू करें", "હું બોલતો હોઉં ત્યારે જ શરૂ કરો"),
+    "start_early": ("Start while I am still speaking", "मेरे बोलते-बोलते ही शुरू करें", "મારું બોલવાનું પૂરું થાય તે પહેલાં જ શરૂ કરો"),
     "pause_on_mouse": ("Pause when I move the mouse", "माउस हिलाने पर रुकें", "માઉસ હલાવું ત્યારે થોભો"),
     "careful": ("Ask before every step", "हर स्टेप से पहले पूछें", "દરેક સ્ટેપ પહેલાં પૂછો"),
-    "always_asks": ("It always asks before sending, buying, deleting or shutting down.", "भेजने, खरीदने, डिलीट करने या बंद करने से पहले हमेशा पूछता है।",
-                    "મોકલતા, ખરીદતા, ડિલીટ કરતા કે બંધ કરતા પહેલાં હંમેશાં પૂછે છે."),
+    "always_asks": ("It always asks before sending, buying, deleting or shutting down.", "भेजने, खरीदने, डिलीट करने या कंप्यूटर बंद करने से पहले हमेशा पूछा जाता है।",
+                    "મોકલતાં, ખરીદતાં, ડિલીટ કરતાં કે કમ્પ્યુટર બંધ કરતાં પહેલાં હંમેશાં પૂછે છે."),
     "hotkey": ("Shortcut to talk", "बोलने का शॉर्टकट", "બોલવાનો શોર્ટકટ"),
     "ai": ("AI for harder requests", "मुश्किल कामों के लिए AI", "અઘરા કામ માટે AI"),
-    "ai_lead": ("Optional. When Ishara's own rules don't understand a request, the request and the names on your screen go to the service you choose.",
-                "ज़रूरी नहीं। जब इशारा के अपने नियम कोई बात न समझें, तो वह बात और आपकी स्क्रीन पर लिखे नाम आपकी चुनी हुई सेवा को भेजे जाते हैं।",
-                "જરૂરી નથી. જ્યારે ઇશારાના પોતાના નિયમો કોઈ વાત ન સમજે, ત્યારે તે વાત અને તમારી સ્ક્રીન પરનાં નામ તમે પસંદ કરેલી સેવાને મોકલાય છે."),
+    "ai_lead": ("Optional. When Ishara's own rules don't understand a request, it goes to the service you choose, with the text of the window in front, including "
+                "messages and what is written in boxes. Passwords and codes are left out where Ishara recognises them.",
+                "ज़रूरी नहीं। जब इशारा के अपने नियम कोई बात न समझें, तो वह बात और सामने की विंडो में लिखा हुआ सब कुछ आपकी चुनी हुई सेवा को भेजा जाता है, मैसेज और बॉक्स में "
+                "लिखी बातें भी। पासवर्ड और कोड जहाँ पहचाने जाते हैं, वहाँ नहीं भेजे जाते।",
+                "જરૂરી નથી. જ્યારે ઇશારાના પોતાના નિયમો કોઈ વાત ન સમજે, ત્યારે તે વાત અને સામેની વિન્ડોમાં લખેલું બધું તમે પસંદ કરેલી સેવાને મોકલાય છે, મેસેજ અને બોક્સમાં "
+                "લખેલું પણ. પાસવર્ડ અને કોડ જ્યાં ઓળખાય છે ત્યાં મોકલાતા નથી."),
     "ai_none": ("None", "कोई नहीं", "કોઈ નહીં"), "service": ("Service", "सेवा", "સેવા"), "model": ("Model", "मॉडल", "મોડેલ"),
-    "key": ("Key", "की", "કી"), "address": ("Address", "पता", "સરનામું"), "get_key": ("Get a key", "की लीजिए", "કી મેળવો"),
+    "key": ("Key", "API key", "કી"), "address": ("Address", "पता", "એડ્રેસ"), "get_key": ("Get a key", "API key लें", "કી મેળવો"),
+    "remove_key": ("Remove the key", "API key हटाएं", "કી કાઢી નાખો"),
     "get_program": ("Download Ollama", "Ollama डाउनलोड करें", "Ollama ડાઉનલોડ કરો"),
-    "test": ("Test", "जाँचें", "તપાસો"), "testing": ("Testing", "जाँच रहे हैं", "તપાસી રહ્યા છીએ"),
+    "test": ("Test", "जाँचें", "તપાસો"), "testing": ("Testing", "जाँच रहे हैं", "તપાસું છું"),
     "test_good": ("It works. The answer took {seconds} seconds.", "चल रहा है। जवाब में {seconds} सेकंड लगे।", "ચાલે છે. જવાબમાં {seconds} સેકન્ડ લાગી."),
-    "share_screen": ("Pictures of the screen", "स्क्रीन की तस्वीरें", "સ્ક્રીનનાં ચિત્રો"),
+    "share_screen": ("Pictures of the screen", "स्क्रीन की तस्वीरें", "સ્ક્રીનના ફોટા"),
     "share_ask": ("Ask me each time", "हर बार पूछें", "દર વખતે પૂછો"), "share_never": ("Never send", "कभी न भेजें", "ક્યારેય ન મોકલો"),
     "share_always": ("Send when needed", "ज़रूरत होने पर भेजें", "જરૂર પડે ત્યારે મોકલો"),
-    "show_in_recordings": ("Show Ishara in screenshots and screen recordings", "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में इशारा दिखाएं",
-                           "સ્ક્રીનશોટ અને સ્ક્રીન રેકોર્ડિંગમાં ઇશારા બતાવો"),
-    "privacy": ("Privacy", "निजता", "ગોપનીયતા"), "keep_history": ("Keep history for", "हिस्ट्री कब तक रखें", "હિસ્ટ્રી ક્યાં સુધી રાખવી"),
+    "show_in_recordings": ("Show Ishara in screenshots and screen recordings", "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में इशारा को भी दिखाएं",
+                           "સ્ક્રીનશોટ અને સ્ક્રીન રેકોર્ડિંગમાં ઇશારાને પણ બતાવો"),
+    "privacy": ("Privacy", "निजता", "પ્રાઇવસી"), "keep_history": ("Keep history for", "हिस्ट्री कब तक रखें", "હિસ્ટ્રી ક્યાં સુધી રાખવી"),
     "days_0": ("Until Ishara closes", "इशारा बंद होने तक", "ઇશારા બંધ થાય ત્યાં સુધી"), "days_7": ("7 days", "7 दिन", "7 દિવસ"), "days_30": ("30 days", "30 दिन", "30 દિવસ"),
     "free": ("Free", "मुफ़्त", "મફત"),
     # First start
@@ -110,7 +114,7 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "quit": ("Quit Ishara", "इशारा बंद करें", "ઇશારા બંધ કરો"),
 }
 
-NAMES = {"en": "English", "hi": "हिन्दी", "gu": "ગુજરાતી"}
+NAMES = {"en": "English", "hi": "हिंदी", "gu": "ગુજરાતી"}
 
 
 def tr(key: str, language: str, **details: object) -> str:

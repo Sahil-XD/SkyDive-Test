@@ -20,7 +20,7 @@
 | 0:30 | Say "નોટપેડ ખોલો અને કેમ છો લખો" | "No internet, no account, no AI. It understood Gujarati on this laptop." |
 | 0:50 | Say the same in Hindi, then "undo everything" in English | "I did not tell it which language comes next. And everything it does can be looked up, and most of it taken back." |
 | 1:20 | Say "वॉलपेपर कैसे बदलें" and follow the rings | "It can also teach. It waits until I have done the step myself." |
-| 2:10 | In a prepared form or chat, say "send દબાવો" and stay silent for a moment, then say "ના" | "It never sends, buys or deletes without asking, and no answer means no. A web page cannot talk it out of that, because fixed rules decide it and not the AI." |
+| 2:10 | In a prepared form or chat, say "send દબાવો" and stay silent for a moment, then say "ના" | "It never sends, buys or deletes without asking, and no answer means no. Fixed rules decide that, and not the AI." |
 | 2:50 | Say "save this as a routine called morning", then "run morning routine" | "What I do every day becomes one sentence." |
 | 3:20 | Open the history page | "Every step is here." |
 | 3:40 | | "Next, I want to measure it with real speakers from Gujarat." |

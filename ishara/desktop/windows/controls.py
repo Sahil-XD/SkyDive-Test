@@ -39,6 +39,7 @@ _HAS_INVOKE, _HAS_TOGGLE, _HAS_SELECT, _HAS_EXPAND, _HAS_VALUE, _HAS_SCROLL = 30
 _PROPERTIES = (_NAME, _TYPE, _RECT, _ENABLED, _FOCUS, _ID, _PASSWORD, _OFFSCREEN, _HELP, _VALUE, _READONLY, _TOGGLE,
                _SELECTED, _EXPANDED, _HAS_INVOKE, _HAS_TOGGLE, _HAS_SELECT, _HAS_EXPAND, _HAS_VALUE, _HAS_SCROLL)
 
+_WHOLE_THINGS = {"button", "split button", "link", "menu item", "checkbox", "radio button", "tab", "list item", "tree item", "dropdown", "text box"}
 _MOST_CONTROLS = 1500  # a huge spreadsheet or web page is cut off here
 _LONGEST_VALUE = 2000
 
@@ -184,6 +185,22 @@ class Controls:
         except (comtypes.COMError, ValueError):
             return None
         return self._to_control(element, 0, None, "window") if element else None
+
+    def at(self, x: int, y: int) -> Control | None:
+        """The thing at a point of the screen. For the words on a button, the button."""
+        uia = self._uia
+        try:
+            element = uia.ElementFromPointBuildCache(self._module.tagPOINT(x, y), self._local.single)
+            found = self._to_control(element, 0, None, "window") if element else None
+            walker, above = uia.ControlViewWalker, found
+            for _ in range(4):
+                if above is None or above.role in _WHOLE_THINGS:
+                    break
+                element = walker.GetParentElementBuildCache(element, self._local.single)
+                above = self._to_control(element, 0, None, "window") if element else None
+        except (comtypes.COMError, ValueError):
+            return None
+        return above if above is not None and above.role in _WHOLE_THINGS else found
 
     def process_of(self, control: Control) -> int:
         try:

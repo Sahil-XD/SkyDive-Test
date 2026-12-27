@@ -6,6 +6,7 @@ unless the person starts typing in it, and it fades once there is nothing to say
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal
@@ -41,6 +42,14 @@ def _discard(widget: QWidget) -> None:
     widget.hide()
     widget.setParent(None)
     widget.deleteLater()
+
+
+def _plain_label(text: str = "") -> QLabel:
+    """Names of pages and files are shown here. Read as HTML, they could hide words or load pictures."""
+    made = QLabel()
+    made.setTextFormat(Qt.TextFormat.PlainText)
+    made.setText(text)
+    return made
 
 
 class _Icon(QPushButton):
@@ -95,6 +104,10 @@ def _button(text: str, strong: bool = False) -> QPushButton:
 
 
 class Panel(QWidget):
+    # Nobody can read a question faster than this. A click on Yes before then was
+    # meant for something else, such as the question before.
+    quickest_yes = 0.7
+
     talk = Signal()  # start or stop listening
     entered = Signal(str)
     answered = Signal(str)
@@ -112,6 +125,7 @@ class Panel(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowTitle("Ishara")
         self._steps: list[_Step] = []
+        self._asked_at = 0.0
         self._drag: QPoint | None = None
         self._moved_to: QPoint | None = None  # where the person has dragged it: middle of the bottom edge
         self._keep_open = False
@@ -120,7 +134,7 @@ class Panel(QWidget):
 
         self.dots = Dots(46)
         self.dots.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.heard = QLabel()
+        self.heard = _plain_label()
         self.heard.setFont(font(21, SEMIBOLD))
         self.heard.setWordWrap(True)
         self.heard.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -157,11 +171,11 @@ class Panel(QWidget):
         self.list = QVBoxLayout()
         self.list.setSpacing(1)
         self.list.setContentsMargins(12, 0, 8, 0)
-        self.note = QLabel()
+        self.note = _plain_label()
         self.note.setFont(font(17))
         self.note.setWordWrap(True)
         self.note.setContentsMargins(58, 0, 8, 0)
-        self.question = QLabel()
+        self.question = _plain_label()
         self.question.setFont(font(20, SEMIBOLD))
         self.question.setWordWrap(True)
         self.question.setStyleSheet(f"color: {MOON};")
@@ -252,6 +266,7 @@ class Panel(QWidget):
     # Questions -------------------------------------------------------------------------------------------------
 
     def ask(self, text: str, wants: str, options: list[str]) -> None:
+        self._asked_at = time.monotonic()
         self._clear_actions()
         self.question.setText(text)
         self.question.show()
@@ -303,6 +318,8 @@ class Panel(QWidget):
             self.actions.insertWidget(self.actions.count() - 1, button)
 
     def _choose(self, value: str) -> None:
+        if value == "yes" and time.monotonic() - self._asked_at < self.quickest_yes:
+            return
         if value == "continue":
             self.resume.emit()
         elif value == "stop":

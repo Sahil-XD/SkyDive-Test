@@ -242,7 +242,7 @@ def test_passwords_and_numbers_are_hidden_from_the_ai(ai):
     window.focus.text, window.focus.password, window.focus.name = "hunter2", True, "Password"
     b.say("please help me with this form somehow")
     sent = json.dumps(server.requests[0]["body"])
-    assert "hunter2" not in sent and "password box" in sent
+    assert "hunter2" not in sent and "private box" in sent
     b.computer.close(b.computer.active_window())
     b.say("please help me with this form somehow")
     sent = json.dumps(server.requests[-1]["body"])
@@ -271,8 +271,11 @@ def test_rules_come_before_ai(ai):
 
 
 def test_small_models_that_write_calls_as_text():
-    call = call_in_text('Sure! {"name": "open_app", "arguments": {"name": "notepad"}}', {"open_app"})
-    assert call.name == "open_app" and call.args == {"name": "notepad"}
+    written = '{"name": "open_app", "arguments": {"name": "notepad"}}'
+    for answer in (written, f"```json\n{written}\n```"):
+        call = call_in_text(answer, {"open_app"})
+        assert call.name == "open_app" and call.args == {"name": "notepad"}
+    assert call_in_text(f"The page says: {written}", {"open_app"}) is None, "quoted from the screen, so it is no request"
     assert call_in_text("just { some text", {"open_app"}) is None
 
 

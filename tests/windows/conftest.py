@@ -10,7 +10,10 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -85,13 +88,21 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Ishara test page</title>
 def web_page(desktop, tmp_path):
     """A page of our own in Chrome, so nothing depends on somebody's website."""
     kill("chrome.exe")
-    path = tmp_path / "page.html"
-    path.write_text(PAGE, encoding="utf-8")
-    opened = desktop.open_url(path.as_uri(), "google chrome")
+    (tmp_path / "page.html").write_text(PAGE, encoding="utf-8")
+    # Ishara opens web addresses only, and not files by way of a browser.
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietPages, directory=str(tmp_path)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    opened = desktop.open_url(f"http://127.0.0.1:{server.server_port}/page.html", "google chrome")
     assert opened.window
     assert until(lambda: "Ishara test page" in (desktop.active_window() or opened.window).title, 20)
     yield desktop.active_window()
     kill("chrome.exe")
+    server.shutdown()
+
+
+class QuietPages(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
 
 
 def kill(program: str) -> None:

@@ -192,8 +192,15 @@ def _without_remarks(source: str, tokens: list[Token], language: str) -> tuple[f
     return max(ways, key=lambda way: way[0] - 20 * sum(a.name == "open" for c in way[1] for a in c.actions), default=None)
 
 
+# These only look like the end of a statement. "नमस्ते" is no verb like "करते".
+_NOT_CLOSING = {"नमस्ते", "નમસ્તે", "हाय", "હાય", "रास्ते", "रास्ता", "नाश्ता", "नाश्ते", "रिश्ते", "जूते", "पता", "माता", "पिता", "कविता", "जनता", "खाता", "खाते",
+                "दोस्ती", "गलती", "खेती", "आरती", "गुजराती", "ગુજરાતી", "मराठी", "આરતી", "ખેતી", "દોસ્તી", "રસ્તો", "નાસ્તો", "માતા", "પિતા", "hi"}
+
+
 def _closes(token: Token) -> bool:
     """True for a word that ends a statement."""
+    if token.text in _NOT_CLOSING:
+        return False
     return token.roman in _TELLING or token.text in _TELLING_LATIN or bool(_TELLING_ENDS.search(token.text))
 
 
@@ -201,6 +208,8 @@ def _is_sure(clauses: list[Clause], after: bool = False) -> bool:
     """Without a comma to go by, only commands that leave no doubt count. Words that
     follow something to be written may never be taken away: they belong to it."""
     def is_vague(action: Action) -> bool:
+        if action.name == "click" and action["target"] == "send":
+            return True  # what stands before "send" is what to send, and to whom
         if action.name in ("open", "switch_to", "click"):
             return len(str(action.get("name") or action.get("target")).split()) > 2
         return action.name in ("type_text", "say") and not after

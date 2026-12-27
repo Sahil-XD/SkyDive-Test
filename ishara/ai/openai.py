@@ -1,4 +1,4 @@
-"""OpenAI, through its Responses API."""
+"""OpenAI, through its Responses API. Grok speaks the same format."""
 
 from __future__ import annotations
 
@@ -13,10 +13,8 @@ LABEL = "OpenAI"
 
 
 class OpenAI(Provider):
-    label = LABEL
-
-    def __init__(self, key: str, model: str, address: str = "https://api.openai.com/v1") -> None:
-        self.model, self.address = model, address.rstrip("/")
+    def __init__(self, key: str, model: str, address: str = "https://api.openai.com/v1", label: str = LABEL) -> None:
+        self.model, self.address, self.label = model, address.rstrip("/"), label
         self.headers = {"Authorization": f"Bearer {key}"}
 
     def start(self, system: str, tools: list[Tool]) -> Chat:
@@ -44,11 +42,11 @@ class _Chat(Chat):
             "model": p.model, "instructions": self.system, "input": self.items, "tools": self.tools,
             "store": False,  # keep nothing on their side
             "reasoning": {"effort": "low"}, "max_output_tokens": 8000,
-        }, LABEL, p.model)
+        }, p.label, p.model)
         if answer.get("status") == "incomplete":
-            raise AiProblem("ai_error", provider=LABEL, text="the answer was cut off")
+            raise AiProblem("ai_error", provider=p.label, text="the answer was cut off")
         if answer.get("error"):
-            raise AiProblem("ai_error", provider=LABEL, text=str(answer["error"].get("message", ""))[:200])
+            raise AiProblem("ai_error", provider=p.label, text=str(answer["error"].get("message", ""))[:200])
         output = answer.get("output", [])
         self.items += output  # including its reasoning, unchanged
         usage = answer.get("usage") or {}
@@ -60,7 +58,7 @@ class _Chat(Chat):
             elif item.get("type") == "message":
                 for part in item.get("content", []):
                     if part.get("type") == "refusal":
-                        raise AiProblem("ai_refused", provider=LABEL)
+                        raise AiProblem("ai_refused", provider=p.label)
                     reply.text += part.get("text", "")
         return reply
 
@@ -69,5 +67,5 @@ def _content(text: str, picture: Picture | None) -> list[dict[str, Any]]:
     content: list[dict[str, Any]] = [{"type": "input_text", "text": text}]
     if picture:
         data = base64.b64encode(picture.data).decode()
-        content.append({"type": "input_image", "image_url": f"data:{picture.mime};base64,{data}", "detail": "original"})
+        content.append({"type": "input_image", "image_url": f"data:{picture.mime};base64,{data}", "detail": "high"})
     return content

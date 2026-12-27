@@ -11,11 +11,12 @@ import logging
 import queue
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
-from ..desktop.base import Control, Desktop, Picture, Problem, Snapshot
+from ..desktop.base import Control, Desktop, Picture, Problem, Snapshot, Window
 from ..language import quick
 from ..language.numbers import parse_number
 from ..language.parser import Parsed, parse
@@ -24,16 +25,21 @@ from ..language.text import tokenize
 from . import match
 from .actions import Action, Risk
 from .events import Events
-from .executor import Blocked, Cancelled, Context, Declined, Executor, NeedsChoice, Outcome, describe
+from .executor import Blocked, Cancelled, Context, Declined, Executor, NeedsChoice, Outcome
 from .guard import AI, PERSON, ROUTINE, Situation, judge
 from .history import DECLINED, DONE, FAILED, UNDONE, Entry, History
+from .private import HIDDEN, SECRET_BOX, is_private
 from .routines import NOT_IN_ROUTINES, Routines
 from .settings import Settings
 from .teach import Teacher
+from .wording import describe
 
 log = logging.getLogger(__name__)
 
 _ANSWER_TIME = 45.0  # seconds before silence counts as "no"
+_CLEARLY = 0.6  # how sure the microphone must be of a yes
+# Steps that act on whatever is in front at that moment.
+_ON_THE_SCREEN = {"click", "click_at", "press_keys", "type_text", "clear_text"}
 
 
 class Brain(Protocol):
@@ -93,6 +99,9 @@ class Engine:
         self._said = ""
         self._origin = PERSON
         self._request = 0
+        self._allowed: set[str] = set()  # what an earlier yes in this request also covers
+        self._agreed = False  # the person has said yes to the current step
+        self._secret = False  # the current step is about a password or a code
         self._snapshot: Snapshot | None = None
         self.picture: Picture | None = None  # the last one the AI was given
         self.last_status, self.last_text = DONE, ""  # how the latest step went
@@ -102,12 +111,12 @@ class Engine:
 
     # --- Called from any thread ---------------------------------------------------------
 
-    def submit(self, text: str) -> None:
-        """A finished sentence, spoken or typed."""
+    def submit(self, text: str, sure: float | None = None) -> None:
+        """A finished sentence. sure says how well it was heard, and None that it was typed."""
         text = text.strip()
         if not text:
             return
-        if self._question and self._answer_with(text):
+        if self._question and self._answer_with(text, sure):
             return
         if quick.is_stop(text):
             self.stop()
@@ -273,7 +282,7 @@ class Engine:
             self.events.emit("asked")
             self.events.emit("state", name="working" if self._working else "idle")
 
-    def _answer_with(self, text: str) -> bool:
+    def _answer_with(self, text: str, sure: float | None = None) -> bool:
         """Use a sentence as the answer to the open question. False if it is a new request."""
         question = self._question
         if question is None or question.answer is not None:
@@ -285,6 +294,10 @@ class Engine:
             self.answer("no") if question.kind != "lesson" else self.stop()
             return True
         if question.kind == "yes_no" and quick.is_yes(text):
+            if sure is not None and not (sure >= _CLEARLY and quick.is_clear_yes(text)):
+                # Somebody else in the room, or a film, may have said it.
+                self._say("say_yes_clearly", "question")
+                return True
             self.answer("yes")
             return True
         if question.kind == "choice":
@@ -411,6 +424,7 @@ class Engine:
     def _begin(self, said: str, language: str, origin: str, request: int | None = None) -> None:
         self._said, self._origin, self.language = said, origin, language
         self._typed, self._snapshot, self.picture = "", None, None
+        self._allowed, self._agreed, self._secret = set(), False, False
         self._request = self.history.new_request() if request is None else request
         self._set_working(True)
 
@@ -418,7 +432,9 @@ class Engine:
              quiet: bool = False, before: int = 0) -> bool:
         """Run a list of steps. True when all of them worked."""
         self._begin(said, language, origin, request)
-        self.events.emit("request", text=said, language=language)
+        if any(a.name == "type_text" and SECRET_BOX.search(str(a.get("target") or "")) for a in actions):
+            self._said = HIDDEN  # the whole sentence would be stored with every one of its steps
+        self.events.emit("request", text=said if self._said != HIDDEN else HIDDEN, language=language)
         self.events.emit("steps", items=[describe(a, language) for a in actions])
         if not any(a.name in ("repeat", "undo", "save_routine", "record_routine") for a in actions) and actions:
             self._last_plan = (said, actions)
@@ -437,6 +453,7 @@ class Engine:
     def perform(self, action: Action, index: int = 0) -> Outcome | None:
         """Run one step, with every check, and write it down. None if it did not happen."""
         self.pause_for(0)
+        self._agreed = self._secret = False
         self.events.emit("step", index=index, status="running", text=describe(action, self.language))
         try:
             outcome = self._own(action) or self._external(action, self.context())
@@ -448,8 +465,10 @@ class Engine:
             self._say("declined" if exc.answered else "no_answer", "good")
             return None
         except Blocked as exc:
-            self._note(action, index, DECLINED, describe(action, self.language))
-            self._say(exc.reason, "problem")
+            reason = reply(exc.reason, self.language, **exc.details)
+            self._note(action, index, FAILED if exc.try_again else DECLINED, reason)
+            if not exc.try_again:
+                self.tell(reason, "problem")
             return None
         except Problem as exc:
             self._note(action, index, FAILED, reply(exc.key, self.language, **exc.details))
@@ -466,9 +485,11 @@ class Engine:
             self.events.emit("step", index=index, status="done", text=text)
         if action.name not in NOT_IN_ROUTINES:
             lasting = outcome.lasting or action
-            said = self._said
+            if self._origin == AI:
+                lasting = replace(lasting, by=AI)
             if outcome.private:
-                said, self._last_plan = "••••", None
+                self._said, self._last_plan = HIDDEN, None
+            said = self._said
             self.history.add(self._request, said, lasting, text, self._origin, DONE, outcome.undo)
             self.events.emit("history")
             if self._recording is not None and not outcome.private:
@@ -511,6 +532,10 @@ class Engine:
         return chosen
 
     def _note(self, action: Action, index: int, status: str, text: str) -> None:
+        if action.name == "type_text" and (self._secret or SECRET_BOX.search(str(action.get("target") or ""))):
+            # A password that was not typed after all must not be written down either.
+            action, self._said, self._last_plan = Action("type_text", {"text": HIDDEN}), HIDDEN, None
+            text = describe(action, self.language) if status == DECLINED else text
         self.last_status, self.last_text = status, text
         self.events.emit("step", index=index, status=status, text=text)
         if action.name not in NOT_IN_ROUTINES:
@@ -521,19 +546,56 @@ class Engine:
         """Every step on the computer comes through here before it happens."""
         window = self.desktop.active_window()
         count = len(self.desktop.windows()) if action.get("name") == "all" else 0
+        self._secret = self._secret or is_private(control)
+        around: list[Control] | None = None
+
+        def read_window() -> list[Control]:
+            nonlocal around
+            if around is None:
+                around = self.desktop.snapshot(window).controls if window else []
+            return around
+
         verdict = judge(action, Situation(self._origin, window, control, self._said, self._typed, count,
-                                          describe(action, self.language)), self.settings.careful)
-        if verdict.risk is Risk.SAFE:
+                                          describe(action, self.language), read_window, self._allowed), self.settings.careful)
+        if verdict.risk is Risk.SAFE or (verdict.reason == "ask_every_step" and self._agreed):
             return
         log.info("guard: %s %s for %s", verdict.risk.name, verdict.reason, action.name)
         if verdict.risk is Risk.BLOCK:
-            raise Blocked(verdict.reason)
+            raise Blocked(verdict.reason, verdict.details, verdict.try_again)
         if control and control.rect.area:
             self.events.emit("ring", rect=control.rect, label="")
         answer = self.ask(reply(verdict.reason, self.language, **verdict.details))
         self.events.emit("clear")
         if answer != "yes":
             raise Declined(answered=answer is not None)
+        self._agreed = True
+        if verdict.remember:
+            self._allowed.add(verdict.remember)
+        if action.name in _ON_THE_SCREEN:
+            self._make_sure_nothing_changed(action, window, control)
+
+    def _make_sure_nothing_changed(self, action: Action, window: Window | None, control: Control | None) -> None:
+        """The yes was for what was on the screen then. A dialog may have opened since."""
+        now = self.desktop.active_window()
+        if (now.handle if now else None) != (window.handle if window else None):
+            raise Problem("changed_meanwhile")
+        if control is None:
+            return
+        if action.name == "press_keys":
+            focused = self.desktop.focused_control()
+            if focused is None or (focused.role, focused.name) != (control.role, control.name):
+                raise Problem("changed_meanwhile")
+        elif self.desktop.still_there(control) is None:
+            raise Problem("changed_meanwhile")
+
+    @contextmanager
+    def acting_for(self, origin: str) -> Iterator[None]:
+        """Judge the steps inside as coming from somebody else than the person."""
+        before, self._origin = self._origin, origin
+        try:
+            yield
+        finally:
+            self._origin = before
 
     # --- Steps about Ishara itself ---------------------------------------------------------------------------------
 
@@ -621,7 +683,7 @@ class Engine:
     def _own_save_routine(self, action: Action) -> Outcome:
         count = action.get("count")
         entries = self.history.last_steps(count) if count else self.history.last_request()
-        steps = [e.action for e in entries if e.said != "••••"]
+        steps = [e.action for e in entries if e.said != HIDDEN]
         if not steps:
             raise Problem("routine_nothing")
         return self._save_routine(action["name"], steps)
@@ -651,14 +713,11 @@ class Engine:
             raise Problem("routine_not_found", name=action["name"])
         self._say("routine_running", name=routine.name)
         self.events.emit("steps", items=[describe(s, self.language) for s in routine.steps])
-        origin, self._origin = self._origin, ROUTINE
-        try:
-            for index, step in enumerate(routine.steps):
+        for index, step in enumerate(routine.steps):
+            with self.acting_for(AI if step.by == AI else ROUTINE):
                 if self.perform(step, index) is None:
                     raise Cancelled
-                self.pause_for(0.06)
-        finally:
-            self._origin = origin
+            self.pause_for(0.06)
         routine.times_run += 1
         self.routines.write()
         self.events.emit("routines")

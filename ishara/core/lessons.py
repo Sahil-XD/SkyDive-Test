@@ -41,8 +41,8 @@ class Lesson:
 
 
 _NAME_AND_ENTER = Step(("Type a name and press Enter", "नाम लिखिए और Enter दबाइए", "નામ લખો અને Enter દબાવો"))
-_CLICK_FILE = Step(("Click the file once, so that it is highlighted", "फाइल पर एक बार क्लिक कीजिए, ताकि वह चुन ली जाए",
-                    "ફાઇલ પર એક વાર ક્લિક કરો, જેથી તે પસંદ થાય"))
+_CLICK_FILE = Step(("Click the file once, so that it is highlighted", "फाइल पर एक बार क्लिक कीजिए, ताकि वह सिलेक्ट हो जाए",
+                    "ફાઇલ પર એક વાર ક્લિક કરો, જેથી તે સિલેક્ટ થાય"))
 _START = Step(("Click the Start button", "स्टार्ट बटन पर क्लिक कीजिए", "સ્ટાર્ટ બટન પર ક્લિક કરો"), ("#StartButton", "Start"), "taskbar")
 
 
@@ -53,11 +53,11 @@ def _settings(page: str) -> Action:
 LESSONS: list[Lesson] = [
     Lesson(("take a screenshot", "स्क्रीनशॉट लेना", "સ્ક્રીનશોટ લેવો"),
            ("screenshot snip स्क्रीनशॉट સ્ક્રીનશોટ",), (
-        Step(("Press the Windows key, Shift and S together", "Windows की, Shift और S एक साथ दबाइए", "Windows કી, Shift અને S એકસાથે દબાવો"),
+        Step(("Press the Windows key, Shift and S together", "Windows बटन, Shift और S एक साथ दबाइए", "Windows કી, Shift અને S એકસાથે દબાવો"),
              keys="win+shift+s"),
         Step(("Drag across the part you want. The picture is saved in Pictures, in the Screenshots folder",
-              "जितना हिस्सा चाहिए उस पर माउस खींचिए। तस्वीर Pictures के Screenshots फोल्डर में सेव होती है",
-              "જેટલો ભાગ જોઈએ તેના પર માઉસ ખેંચો. ચિત્ર Pictures ના Screenshots ફોલ્ડરમાં સેવ થાય છે")),
+              "जो हिस्सा चाहिए उस पर माउस खींचिए। तस्वीर Pictures के Screenshots फोल्डर में सेव होती है",
+              "જે ભાગ જોઈએ તેના પર માઉસ ખેંચો. સ્ક્રીનશોટ Picturesના Screenshots ફોલ્ડરમાં સેવ થાય છે")),
     )),
     Lesson(("change the wallpaper", "वॉलपेपर बदलना", "વોલપેપર બદલવું"),
            ("wallpaper background वॉलपेपर बैकग्राउंड વોલપેપર બેકગ્રાઉન્ડ",), (
@@ -65,7 +65,7 @@ LESSONS: list[Lesson] = [
              prepare=_settings("wallpaper"), just_show=True, if_needed=True),
         Step(("Click Browse photos", "Browse photos पर क्लिक कीजिए", "Browse photos પર ક્લિક કરો"), ("Browse photos", "Browse")),
         Step(("Click the picture you like, then click Choose picture", "जो तस्वीर पसंद हो उस पर क्लिक कीजिए, फिर Choose picture पर",
-              "ગમતા ચિત્ર પર ક્લિક કરો, પછી Choose picture પર"), ("Choose picture",), just_show=True),
+              "ગમતા ફોટા પર ક્લિક કરો, પછી Choose picture પર"), ("Choose picture",), just_show=True),
     )),
     Lesson(("make a folder", "फोल्डर बनाना", "ફોલ્ડર બનાવવું"),
            ("folder फोल्डर ફોલ્ડર", "create make new bana banav naya navu"), (
@@ -84,8 +84,8 @@ LESSONS: list[Lesson] = [
            ("delete restore recover recycle डिलीट ડિલીટ hata mita kadh wapas pachi", "file folder photo फाइल ફાઇલ फोल्डर ફોલ્ડર bin"), (
         Step(("Click the file once, then press the Delete key", "फाइल पर एक बार क्लिक कीजिए, फिर Delete दबाइए",
               "ફાઇલ પર એક વાર ક્લિક કરો, પછી Delete દબાવો")),
-        Step(("To get it back, double-click the Recycle Bin on the desktop", "वापस लाने के लिए डेस्कटॉप पर Recycle Bin पर डबल क्लिक कीजिए",
-              "પાછી લાવવા ડેસ્કટોપ પર Recycle Bin પર ડબલ ક્લિક કરો"), ("Recycle Bin",), "desktop", prepare=Action("show_desktop")),
+        Step(("To get it back, double-click the Recycle Bin on the desktop", "वापस लाने के लिए डेस्कटॉप के Recycle Bin पर डबल क्लिक कीजिए",
+              "પાછી લાવવા ડેસ્કટોપના Recycle Bin પર ડબલ ક્લિક કરો"), ("Recycle Bin",), "desktop", prepare=Action("show_desktop")),
         Step(("Right-click the file and choose Restore", "फाइल पर राइट क्लिक करके Restore चुनिए", "ફાઇલ પર રાઇટ ક્લિક કરીને Restore પસંદ કરો")),
     )),
     Lesson(("copy and paste", "कॉपी और पेस्ट करना", "કોપી અને પેસ્ટ કરવું"),
@@ -114,8 +114,8 @@ LESSONS: list[Lesson] = [
     )),
     Lesson(("make text bigger", "अक्षर बड़े करना", "અક્ષર મોટા કરવા"),
            ("text font letters akshar अक्षर અક્ષર फोंट ફોન્ટ टेक्स्ट ટેક્સ્ટ", "big size large increase bada bade mota badha vadhar"), (
-        Step(("Drag this slider to the right until the sample is easy to read", "इस स्लाइडर को दाईं तरफ खींचिए, जब तक नमूना आसानी से पढ़ने लायक न हो",
-              "આ સ્લાઇડરને જમણી બાજુ ખેંચો, જ્યાં સુધી નમૂનો સહેલાઈથી વંચાય"), ("Text size",), prepare=_settings("text size"), just_show=True),
+        Step(("Drag this slider to the right until the sample is easy to read", "इस स्लाइडर को दाईं तरफ तब तक खींचिए, जब तक नमूना आसानी से पढ़ने लायक न हो जाए",
+              "નમૂનો સહેલાઈથી વંચાય ત્યાં સુધી આ સ્લાઇડરને જમણી બાજુ ખેંચો"), ("Text size",), prepare=_settings("text size"), just_show=True),
         Step(("Click Apply", "Apply पर क्लिक कीजिए", "Apply પર ક્લિક કરો"), ("Apply",)),
     )),
     Lesson(("type in Gujarati or Hindi", "हिंदी या गुजराती में लिखना", "ગુજરાતી કે હિન્દીમાં લખવું"),
@@ -123,21 +123,21 @@ LESSONS: list[Lesson] = [
         Step(("Click Add a language", "Add a language पर क्लिक कीजिए", "Add a language પર ક્લિક કરો"), ("Add a language",),
              prepare=_settings("language")),
         Step(("Type Gujarati or Hindi in the search box, choose it, then click Next and Install",
-              "खोज वाले बॉक्स में Hindi या Gujarati लिखिए, उसे चुनिए, फिर Next और Install पर क्लिक कीजिए",
-              "શોધના બોક્સમાં Gujarati કે Hindi લખો, તેને પસંદ કરો, પછી Next અને Install પર ક્લિક કરો")),
-        Step(("From now on, press the Windows key and Space to change keyboards", "अब कीबोर्ड बदलने के लिए Windows की और Space दबाइए",
-              "હવે કીબોર્ડ બદલવા Windows કી અને Space દબાવો"), keys="win+space"),
+              "सर्च बॉक्स में Hindi या Gujarati लिखिए, उसे चुनिए, फिर Next और Install पर क्लिक कीजिए",
+              "સર્ચ બોક્સમાં Gujarati કે Hindi લખો, તેને પસંદ કરો, પછી Next અને Install પર ક્લિક કરો")),
+        Step(("From now on, press the Windows key and Space to change keyboards", "अब से कीबोर्ड बदलने के लिए Windows बटन और Space दबाइए",
+              "હવેથી કીબોર્ડ બદલવા Windows કી અને Space દબાવો"), keys="win+space"),
     )),
     Lesson(("uninstall an app", "ऐप हटाना", "એપ કાઢી નાખવી"),
            ("uninstall remove अनइंस्टॉल અનઇન્સ્ટોલ hata kadh nikal delete", "app software program game ऐप એપ सॉफ्टवेयर સોફ્ટવેર"), (
         Step(("Type the app's name here", "यहाँ ऐप का नाम लिखिए", "અહીં એપનું નામ લખો"), ("Search apps", "Search"), prepare=_settings("apps")),
         Step(("Click the three dots beside the app, then Uninstall", "ऐप के पास तीन बिंदुओं पर क्लिक कीजिए, फिर Uninstall पर",
-              "એપની બાજુના ત્રણ ટપકાં પર ક્લિક કરો, પછી Uninstall પર")),
+              "એપની બાજુનાં ત્રણ ટપકાં પર ક્લિક કરો, પછી Uninstall પર")),
     )),
     Lesson(("print", "प्रिंट करना", "પ્રિન્ટ કરવું"), ("print printout प्रिंट પ્રિન્ટ chap",), (
         Step(("Press Ctrl and P", "Ctrl और P दबाइए", "Ctrl અને P દબાવો"), keys="ctrl+p"),
-        Step(("Check that the right printer is chosen, then click Print", "देखिए कि सही प्रिंटर चुना है, फिर Print पर क्लिक कीजिए",
-              "જુઓ કે સાચું પ્રિન્ટર પસંદ છે, પછી Print પર ક્લિક કરો"), ("Print",), just_show=True),
+        Step(("Check that the right printer is chosen, then click Print", "देख लीजिए कि सही प्रिंटर चुना हुआ है, फिर Print पर क्लिक कीजिए",
+              "જોઈ લો કે સાચું પ્રિન્ટર પસંદ કરેલું છે, પછી Print પર ક્લિક કરો"), ("Print",), just_show=True),
     )),
     Lesson(("save a file", "फाइल सेव करना", "ફાઇલ સેવ કરવી"),
            ("save सेव સેવ sahej sachav", "file document work फाइल ફાઇલ डॉक्यूमेंट ડોક્યુમેન્ટ kaam"), (
@@ -161,22 +161,22 @@ LESSONS: list[Lesson] = [
     )),
     Lesson(("see two windows side by side", "दो विंडो साथ-साथ देखना", "બે વિન્ડો બાજુબાજુમાં જોવી"),
            ("split side half do two be saath दो બે एक साथ", "window windows screen विंडो વિન્ડો स्क्रीन સ્ક્રીન side"), (
-        Step(("Press the Windows key and the left arrow", "Windows की और बायाँ तीर दबाइए", "Windows કી અને ડાબું તીર દબાવો"), keys="win+left"),
+        Step(("Press the Windows key and the left arrow", "Windows बटन और बायाँ तीर दबाइए", "Windows કી અને ડાબું તીર દબાવો"), keys="win+left"),
         Step(("Click the window you want on the other half", "दूसरे हिस्से में जो विंडो चाहिए उस पर क्लिक कीजिए", "બીજા ભાગમાં જે વિન્ડો જોઈએ તેના પર ક્લિક કરો")),
     )),
     Lesson(("show the screen on a projector or TV", "प्रोजेक्टर या टीवी पर दिखाना", "પ્રોજેક્ટર કે ટીવી પર બતાવવું"),
            ("projector tv monitor hdmi प्रोजेक्टर પ્રોજેક્ટર टीवी ટીવી",), (
-        Step(("Plug in the cable, then press the Windows key and P", "केबल लगाइए, फिर Windows की और P दबाइए", "કેબલ લગાવો, પછી Windows કી અને P દબાવો"),
+        Step(("Plug in the cable, then press the Windows key and P", "केबल लगाइए, फिर Windows बटन और P दबाइए", "કેબલ લગાવો, પછી Windows કી અને P દબાવો"),
              keys="win+p"),
-        Step(("Choose Duplicate to show the same picture on both", "दोनों पर एक ही चीज़ दिखाने के लिए Duplicate चुनिए", "બંને પર એક જ ચિત્ર બતાવવા Duplicate પસંદ કરો")),
+        Step(("Choose Duplicate to show the same picture on both", "दोनों पर एक ही चीज़ दिखाने के लिए Duplicate चुनिए", "બંને પર એકસરખું બતાવવા Duplicate પસંદ કરો")),
     )),
     Lesson(("send an email with Gmail", "जीमेल से ईमेल भेजना", "જીમેલથી ઈમેલ મોકલવો"),
            ("email mail gmail ईमेल मेल जीमेल ઈમેલ ઇમેઇલ મેલ જીમેલ", "send write compose bhej mokal likh lakh"), (
         Step(("Click Compose", "Compose पर क्लिक कीजिए", "Compose પર ક્લિક કરો"), ("Compose",),
              prepare=Action("open_url", {"url": "https://mail.google.com"})),
-        Step(("Type the person's email address here", "यहाँ जिसे भेजना है उसका ईमेल पता लिखिए", "અહીં જેને મોકલવો હોય તેનું ઈમેલ સરનામું લખો"),
+        Step(("Type the person's email address here", "जिसे भेजना है उसका ईमेल पता यहाँ लिखिए", "જેને મોકલવો હોય તેનું ઈમેલ એડ્રેસ અહીં લખો"),
              ("To recipients", "To"), just_show=True),
-        Step(("Type what it is about here, then write your message below", "यहाँ विषय लिखिए, फिर नीचे अपना संदेश", "અહીં વિષય લખો, પછી નીચે તમારો સંદેશ"),
+        Step(("Type what it is about here, then write your message below", "ईमेल किस बारे में है वह यहाँ लिखिए, फिर नीचे अपना मैसेज", "ઈમેલ શેના વિશે છે તે અહીં લખો, પછી નીચે તમારો મેસેજ"),
              ("Subject",), just_show=True),
         Step(("Click Send when it is ready", "तैयार होने पर Send पर क्लिक कीजिए", "તૈયાર થાય એટલે Send પર ક્લિક કરો"), ("Send",), just_show=True),
     )),
@@ -194,9 +194,9 @@ LESSONS: list[Lesson] = [
     )),
     Lesson(("type by speaking", "बोलकर लिखना", "બોલીને લખવું"), ("voice speak speaking dictate bolkar bolke bolin बोलकर બોલીને वॉइस વૉઇસ",), (
         Step(("Click where you want to write", "जहाँ लिखना है वहाँ क्लिक कीजिए", "જ્યાં લખવું હોય ત્યાં ક્લિક કરો")),
-        Step(("Press the Windows key and H, then speak", "Windows की और H दबाइए, फिर बोलिए", "Windows કી અને H દબાવો, પછી બોલો"), keys="win+h"),
+        Step(("Press the Windows key and H, then speak", "Windows बटन और H दबाइए, फिर बोलिए", "Windows કી અને H દબાવો, પછી બોલો"), keys="win+h"),
     )),
-    Lesson(("change the volume", "आवाज़ बदलना", "અવાજ બદલવો"),
+    Lesson(("change the volume", "आवाज़ कम-ज़्यादा करना", "અવાજ વધારવો-ઘટાડવો"),
            ("volume sound awaaz आवाज અવાજ वॉल्यूम વોલ્યુમ avaj",), (
         Step(("Click the speaker near the clock", "घड़ी के पास वाले स्पीकर पर क्लिक कीजिए", "ઘડિયાળ પાસેના સ્પીકર પર ક્લિક કરો"), ("Volume",), "taskbar"),
         Step(("Drag the sound slider", "आवाज़ वाला स्लाइडर खींचिए", "અવાજનું સ્લાઇડર ખેંચો"), ("Sound output", "Volume", "Sound"), just_show=True),
@@ -215,7 +215,7 @@ LESSONS: list[Lesson] = [
            ("find search dhund khoj shodh ढूंढ खोज શોધ", "file document photo फाइल ફાઇલ डॉक्यूमेंट ડોક્યુમેન્ટ"), (
         _START,
         Step(("Type part of the file's name. Matching files appear above", "फाइल के नाम का कुछ हिस्सा लिखिए। मिलती-जुलती फाइलें ऊपर दिखेंगी",
-              "ફાઇલના નામનો થોડો ભાગ લખો. મળતી ફાઇલો ઉપર દેખાશે")),
+              "ફાઇલના નામનો થોડો ભાગ લખો. મળતી આવતી ફાઇલો ઉપર દેખાશે")),
     )),
 ]
 
@@ -263,9 +263,9 @@ def _lesson_for_command(task: str) -> Lesson | None:
     if action.name == "open_settings" and action["page"] in names.SETTINGS:
         page = names.written(action["page"])
         return Lesson((f"open {page} settings", f"{page} सेटिंग खोलना", f"{page} સેટિંગ ખોલવું"), (), (
-            Step(("Press the Windows key and I to open Settings", "सेटिंग खोलने के लिए Windows की और I दबाइए", "સેટિંગ ખોલવા Windows કી અને I દબાવો"),
+            Step(("Press the Windows key and I to open Settings", "सेटिंग खोलने के लिए Windows बटन और I दबाइए", "સેટિંગ ખોલવા Windows કી અને I દબાવો"),
                  keys="win+i"),
-            Step((f"Type {page} here and choose it from the list", f"यहाँ {page} लिखिए और सूची में से चुनिए", f"અહીં {page} લખો અને યાદીમાંથી પસંદ કરો"),
+            Step((f"Type {page} here and choose it from the list", f"यहाँ {page} लिखिए और लिस्ट में से चुनिए", f"અહીં {page} લખો અને યાદીમાંથી પસંદ કરો"),
                  ("Find a setting", "#SearchTextBox"), just_show=True),
         ))
     return None

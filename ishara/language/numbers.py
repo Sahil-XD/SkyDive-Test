@@ -75,7 +75,7 @@ for _value, _words in _ORDINALS.items():
                                 for form in attach(_stem, e)})
 
 
-def _word_value(token: Token, language: str) -> int | None:
+def word_value(token: Token, language: str) -> int | None:
     if token.text in _ONES:
         return _ONES.index(token.text)
     if token.text in _TENS:
@@ -107,18 +107,18 @@ def parse_number(tokens: Sequence[Token], language: str = "en") -> int | None:
         if "-" in text:  # twenty-five
             parts = [Token(p, roman(p), 0, 0) for p in text.split("-") if p]
             return parse_number(parts, language) if len(parts) > 1 else None
-        return _word_value(tokens[0], language)
+        return word_value(tokens[0], language)
 
     words = [t.text for t in tokens]
     if words == ["a", "hundred"]:
         return 100
     if len(words) == 2 and words[1] == "hundred":
-        first = _word_value(tokens[0], "en")
+        first = word_value(tokens[0], "en")
         return first * 100 if first and first < 10 else None
     if len(words) == 2 and words[0] in _TENS and words[1] in _ONES[1:10]:
         return _TENS[words[0]] + _ONES.index(words[1])
     if len(tokens) == 2 and tokens[1].roman in (roman("सौ"), roman("સો")):
-        first = _word_value(tokens[0], language)
+        first = word_value(tokens[0], language)
         return first * 100 if first and first < 10 else None
     return None
 

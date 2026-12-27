@@ -15,6 +15,7 @@ from ..language.text import normalize
 from . import match
 from .actions import Action
 from .executor import Cancelled, Declined, Outcome
+from .guard import AI
 from .lessons import Lesson, Step, find_lesson
 
 if TYPE_CHECKING:
@@ -36,7 +37,7 @@ class Teacher:
             return self._run(lesson)
         engine = self.engine
         if engine.brain and engine.brain.available and hasattr(engine.brain, "teach"):
-            with _Lesson(engine):
+            with _Lesson(engine), engine.acting_for(AI):
                 engine.brain.teach(task, engine.language, engine)
             return Outcome("teach_done", {"title": task}, answer=True)
         answer = engine.ask(reply("teach_unknown", engine.language))
@@ -135,11 +136,10 @@ class Teacher:
             engine.events.emit("clear")
 
     def _do(self, control: Control | None, keys: str) -> None:
-        desktop = self.engine.desktop
+        # Both go through the normal route, so the safety guard still has its say.
         if keys:
-            desktop.press_keys(keys)
+            self.engine.executor.run(Action("press_keys", {"keys": keys}), self.engine.context())
         elif control:
-            # Goes through the normal route, so the safety guard still has its say.
             self.engine.executor.click_control(
                 Action("click", {"target": match.clean_name(control.name) or "button"}), control, self.engine.context())
         self.engine.pause_for(0.6)

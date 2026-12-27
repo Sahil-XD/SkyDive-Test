@@ -6,7 +6,7 @@ import logging
 import os
 import time
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -86,11 +86,20 @@ class WindowsDesktop(Desktop):
         return True
 
     def focused_control(self) -> Control | None:
-        return self.controls.focused()
+        control = self.controls.focused()
+        if control and toplevel.class_name(toplevel.foreground()) in ("Progman", "WorkerW"):
+            control.area = "desktop"  # an icon there, although some program looks as if it were in front
+        return control
 
-    def picture(self, window: Window | None = None, longest: int = 1280) -> Picture:
-        from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
-        from PySide6.QtGui import QImage
+    def control_at(self, x: int, y: int) -> Control | None:
+        control = self.controls.at(x, y)
+        if control and self.controls.process_of(control) == os.getpid():
+            raise Problem("target_not_found", name=f"{x}, {y}")  # Ishara does not press its own buttons
+        return control
+
+    def picture(self, window: Window | None = None, longest: int = 1280, hide: Sequence[Rect] = ()) -> Picture:
+        from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QRect, Qt
+        from PySide6.QtGui import QColor, QImage, QPainter
 
         with mss.MSS() as grabber:
             area = grabber.monitors[1]
@@ -98,8 +107,19 @@ class WindowsDesktop(Desktop):
                 center = window.rect.center
                 area = next((m for m in grabber.monitors[1:] if Rect(m["left"], m["top"], m["width"], m["height"])
                              .contains(*center)), area)
+                # Only this window. What else is open is nobody's business.
+                left, top = max(area["left"], window.rect.x), max(area["top"], window.rect.y)
+                right = min(area["left"] + area["width"], window.rect.x + window.rect.width)
+                bottom = min(area["top"] + area["height"], window.rect.y + window.rect.height)
+                if right - left > 40 and bottom - top > 40:
+                    area = {"left": left, "top": top, "width": right - left, "height": bottom - top}
             shot = grabber.grab(area)
-        image = QImage(shot.raw, shot.width, shot.height, shot.width * 4, QImage.Format.Format_RGB32)
+        image = QImage(shot.raw, shot.width, shot.height, shot.width * 4, QImage.Format.Format_RGB32).copy()
+        if hide:
+            painter = QPainter(image)
+            for rect in hide:
+                painter.fillRect(QRect(rect.x - area["left"], rect.y - area["top"], rect.width, rect.height), QColor("#303030"))
+            painter.end()
         scale = max(1.0, max(shot.width, shot.height) / longest)
         if scale > 1:
             image = image.scaled(round(shot.width / scale), round(shot.height / scale),
@@ -220,7 +240,7 @@ class WindowsDesktop(Desktop):
         try:
             toplevel.activate(found.handle)
         except Problem:
-            log.warning("%s opened behind other windows", name)
+            log.warning("%s opened behind other windows", known)  # not the address or file name, which are private
         self.settle(2.5)
         if not user32.IsWindow(found.handle):  # that was only a splash screen
             found = self._window_that_opened(before, front_before, known, patience)
@@ -231,7 +251,7 @@ class WindowsDesktop(Desktop):
             try:
                 toplevel.activate(found.handle)
             except Problem:
-                log.warning("%s could not be brought to the front", name)
+                log.warning("%s could not be brought to the front", known)
         return toplevel.describe(found.handle)
 
     def _window_that_opened(self, before: dict[int, str], front_before: int, known: str, waited: float) -> Window | None:
@@ -293,6 +313,8 @@ class WindowsDesktop(Desktop):
     def open_url(self, url: str, browser: str | None = None) -> Opened:
         def start() -> bool:
             program = apps.BROWSER_PROGRAMS.get(browser or "")
+            if not url.startswith(("https://", "http://")) or '"' in url or " " in url:
+                raise Problem("blocked_address")  # the guard has refused it already. This is where it would do harm
             return bool(program and api.shell_open(program, f'"{url}"')) or api.shell_open(url)
 
         return Opened(url, self._start(url, start, browser or "browser", 10.0))
@@ -300,7 +322,7 @@ class WindowsDesktop(Desktop):
     def open_path(self, path: Path) -> Opened:
         if not path.exists():
             raise Problem("file_not_found", name=path.name)
-        return Opened(path.name, self._start(path.name, lambda: api.shell_open(str(path)), path.name))
+        return Opened(path.name, self._start(path.name, lambda: api.shell_open(str(path)), path.stem))
 
     def open_settings(self, address: str) -> Opened:
         existing = self.find_window("settings")

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import shutil
 import urllib.request
 import zipfile
@@ -34,11 +33,8 @@ MODELS = {
 
 
 def models_folder() -> Path:
-    """The recogniser cannot open a path with Hindi or Gujarati letters in it, which
-    a user name may well have. ProgramData is the same plain path for everyone."""
+    """In the person's own folder, where nobody else can put files for Ishara to read."""
     folder = data_folder() / "models"
-    if not str(folder).isascii() and (shared := os.environ.get("PROGRAMDATA")):
-        folder = Path(shared) / "Ishara" / "models"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 

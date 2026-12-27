@@ -6,6 +6,7 @@ import ctypes
 import time
 from ctypes import wintypes as w
 
+from ...core.shortcuts import canonical, plain_text
 from ..base import Problem
 from .api import INPUT, KEYBDINPUT, MOUSEINPUT, user32
 
@@ -48,7 +49,7 @@ def _code(name: str) -> int:
         scan = user32.VkKeyScanW(name)
         if scan != -1:
             return scan & 0xFF
-    raise Problem("unknown_key", key=name)
+    raise Problem("unknown_key", name=name)
 
 
 def press_keys(keys: str, count: int = 1, hold: float = 0.045) -> None:
@@ -57,10 +58,10 @@ def press_keys(keys: str, count: int = 1, hold: float = 0.045) -> None:
     A busy program looks at Ctrl only when it gets round to the letter. If Ctrl
     has been let go by then, Ctrl+V types a "v". So hold on as long as a person would.
     """
-    names = [k for k in keys.lower().replace("++", "+plus").split("+") if k]
-    codes = [_code("+" if name == "plus" else name) for name in names]
-    if not codes:
-        raise Problem("unknown_key", key=keys)
+    agreed = canonical(keys)
+    if agreed is None:
+        raise Problem("unknown_key", name=keys)
+    codes = [_code("+" if name == "plus" else name) for name in agreed.split("+")]
     release_modifiers()
     *modifiers, last = codes
     if modifiers:
@@ -132,7 +133,7 @@ def type_letters(text: str, pause: float = 0.012) -> None:
     which is why each letter is given a moment.
     """
     release_modifiers()
-    for char in text.replace("\r\n", "\n").replace("\r", "\n"):
+    for char in plain_text(text):
         if char in "\n\t":
             code = 0x0D if char == "\n" else 0x09
             _send([_key(code), _key(code, up=True)])

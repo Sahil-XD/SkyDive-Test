@@ -64,7 +64,7 @@ class _Chat(Chat):
             function = call.get("function", {})
             args, unreadable = web.read_arguments(function.get("arguments", ""))
             reply.calls.append(Call(call.get("id") or uuid.uuid4().hex, function.get("name", ""), args, unreadable))
-        if not reply.calls and (found := call_in_text(reply.text, self.names)):
+        if not reply.calls and p.is_local and (found := call_in_text(reply.text, self.names)):
             # Small local models sometimes write the call as ordinary text.
             reply.calls, reply.text = [found], ""
             message = {"role": "assistant", "content": None, "tool_calls": [
@@ -77,18 +77,18 @@ class _Chat(Chat):
 
 
 def call_in_text(text: str, names: set[str]) -> Call | None:
-    """Find {"name": ..., "arguments": ...} inside a text answer."""
-    for match in re.finditer(r"\{", text or ""):
-        try:
-            data, _ = json.JSONDecoder().raw_decode(text[match.start():])
-        except ValueError:
-            continue
-        if isinstance(data, dict):
-            name = data.get("name") or data.get("tool") or data.get("function")
-            args = data.get("arguments", data.get("args", data.get("parameters", {})))
-            if name in names and isinstance(args, dict):
-                return Call(uuid.uuid4().hex, name, args)
-    return None
+    """Read {"name": ..., "arguments": ...} when it is the whole answer.
+
+    Inside a sentence it may be quoted from a web page, and then it is no request."""
+    try:
+        data = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip()))
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    name = data.get("name") or data.get("tool") or data.get("function")
+    args = data.get("arguments", data.get("args", data.get("parameters", {})))
+    return Call(uuid.uuid4().hex, name, args) if name in names and isinstance(args, dict) else None
 
 
 def _content(text: str, picture: Picture | None) -> str | list[dict[str, Any]]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -22,16 +23,31 @@ def get(url: str, headers: dict[str, str], label: str, timeout: float = 15) -> A
     return send(url, headers, None, label, "", timeout)
 
 
+class _StayHere(urllib.request.HTTPRedirectHandler):
+    """A redirect would take the key along to another address."""
+
+    def redirect_request(self, *_: Any, **__: Any) -> None:
+        return None
+
+
+_opener = urllib.request.build_opener(_StayHere)
+
+
+def is_this_computer(address: str) -> bool:
+    return (urllib.parse.urlsplit(address).hostname or "").lower() in ("localhost", "127.0.0.1", "::1")
+
+
 def send(url: str, headers: dict[str, str], data: bytes | None, label: str, model: str = "", timeout: float = _TIMEOUT) -> Any:
+    if not url.startswith("https://") and not is_this_computer(url):
+        raise AiProblem("ai_not_private", provider=label)  # anybody on the same Wi-Fi could read the key and the screen
     request = urllib.request.Request(url, data, {"User-Agent": "Ishara", **headers})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as answer:
+        with _opener.open(request, timeout=timeout) as answer:
             return json.loads(answer.read())
     except urllib.error.HTTPError as exc:
         raise explain(exc.code, exc.read(), dict(exc.headers), label, model) from None
     except (urllib.error.URLError, TimeoutError, ssl.SSLError, ConnectionError, OSError) as exc:
-        local = "://localhost" in url or "://127.0.0.1" in url
-        raise AiProblem("ai_not_running" if local else "ai_offline", provider=label) from exc
+        raise AiProblem("ai_not_running" if is_this_computer(url) else "ai_offline", provider=label) from exc
     except ValueError as exc:
         raise AiProblem("ai_error", provider=label, text="the answer was not readable") from exc
 

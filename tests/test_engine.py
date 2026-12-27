@@ -130,7 +130,9 @@ def test_shutdown_can_still_be_undone(bench):
 def test_careful_mode_asks_before_every_step(bench):
     b = bench(careful=True)
     b.say("open chrome and click contact us", wait=False)
-    assert "Click contact us" in b.until_asked()
+    assert "Open Google Chrome" in b.until_asked()
+    b.say("yes", wait=False)
+    b.until(lambda: "Click contact us" in b.asked[-1])
     b.say("no")
     assert "pressed Contact us" not in b.computer.done
 
@@ -479,6 +481,6 @@ def test_close_means_isharas_window_while_it_is_in_front(bench):
 ])
 def test_known_names_are_written_properly(step, language, words):
     from ishara.core.actions import Action
-    from ishara.core.executor import describe
+    from ishara.core.wording import describe
 
     assert describe(Action(*step), language) == words

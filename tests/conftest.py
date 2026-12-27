@@ -45,6 +45,10 @@ class Bench:
         return next(e for e in reversed(self.events) if e.kind == kind)
 
     @property
+    def asked(self):
+        return [e.text for e in self.events if e.kind == "ask"]
+
+    @property
     def replies(self):
         return [e.text for e in self.events if e.kind == "say"]
 

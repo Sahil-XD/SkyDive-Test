@@ -69,7 +69,11 @@ def test_a_question_can_be_answered_with_a_button(app):
     app.until(lambda: app.panel.question.isVisibleTo(app.panel) and app.engine.is_waiting == "yes_no")
     buttons = {b.text(): b for b in app.panel.findChildren(QPushButton) if b.text()}
     assert len(buttons) == 2
-    buttons[next(iter(b for b in buttons if b in ("Yes", "हाँ", "હા")))].click()
+    yes = buttons[next(iter(b for b in buttons if b in ("Yes", "हाँ", "હા")))]
+    yes.click()  # too soon to have been read, as when the click before was a double one
+    assert app.engine.is_waiting == "yes_no"
+    app.panel.quickest_yes = 0
+    yes.click()
     app.until(lambda: app.engine_state == "idle" and not app.engine.is_waiting)
     assert any("sent" in line for line in app.desktop.done), app.desktop.done
 

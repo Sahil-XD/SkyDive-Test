@@ -61,17 +61,20 @@ holds for your own requests, for routines and for AI. It is checked by fixed rul
 ![Ishara asks in Gujarati before it presses Send](docs/images/asks-first.png)
 
 **AI if you want it.** For requests the rules do not cover ("write a leave application and put it in Word"), you
-can connect Gemini, Claude, OpenAI, Groq or OpenRouter with your own key, or a model on your own computer with
+can connect Gemini, Claude, OpenAI, Groq, Grok or OpenRouter with your own key, or a model on your own computer with
 Ollama. Without one, Ishara tells you what it did not understand.
 
 ## Privacy
 
-- Speech is recognised on your computer. If you choose an online service for it, only sentences your computer
-  is unsure about are sent there.
-- Nothing is sent to an AI unless you choose a service. Then your request and the names on your screen are sent.
-  Pictures of the screen are sent only if you allow it, each time by default.
-- Passwords are never read, stored or sent. Keys for AI services are encrypted by Windows.
-- History stays on your computer. You choose for how long.
+- Speech is recognised on your computer. If you choose an online service for it, sentences your computer is unsure
+  about and words to be written are sent there, and only when they were meant for Ishara: after the shortcut, a
+  question, or the word "computer".
+- Nothing is sent to an AI unless you choose a service. Then your request is sent with the text of the window in
+  front, including messages and what is written in boxes. Passwords, codes and card numbers are left out where Ishara
+  recognises them. Pictures are sent only if you allow it, by default for one window at a time.
+- Password boxes are never read. A password that you have Ishara type is not stored. Keys for AI services are encrypted
+  by Windows.
+- History stays on your computer in readable form. You choose for how long.
 - The microphone is open only while Ishara is listening, unless you turn on hands-free mode.
 
 ## How well it works

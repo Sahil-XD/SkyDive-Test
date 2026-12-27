@@ -323,6 +323,46 @@ def test_missing_hardware_is_explained_not_crashed(desktop):
         assert caught.value.key == "no_brightness"
 
 
+def test_the_thing_under_a_point_is_known(desktop, web_page):
+    button = until(lambda: named(desktop.snapshot(), "Save details", "button"), 10)
+    found = desktop.control_at(*button.rect.center)
+    assert found and (found.role, found.name) == ("button", "Save details")
+    empty = desktop.control_at(button.rect.x + 700, button.rect.y + 200)
+    assert empty is None or empty.role not in ("button", "link")
+
+
+def test_the_run_box_is_recognised_and_closed_to_the_ai(desktop):
+    from ishara.core.actions import Action
+    from ishara.core.guard import AI, PERSON, Situation, judge, runs_commands
+
+    desktop.press_keys("win+r")
+    try:
+        window = until(lambda: (w := desktop.active_window()) and w.app == "explorer" and w.kind == "#32770" and w, 8)
+        assert window, desktop.active_window()
+        focused = desktop.focused_control()
+        print("\nthe Run box:", window, focused)
+        assert runs_commands(window, focused, lambda: desktop.snapshot(window).controls)
+        step = Action("type_text", {"text": "calc"})
+        assert judge(step, Situation(AI, window, focused, around=lambda: desktop.snapshot(window).controls)).reason == "blocked_place"
+        assert judge(step, Situation(PERSON, window, focused, around=lambda: desktop.snapshot(window).controls)).reason == ""
+    finally:
+        desktop.press_keys("escape")
+
+
+def test_a_picture_shows_one_window_and_hides_what_is_private(desktop, notepad):
+    from PySide6.QtGui import QImage
+
+    from ishara.desktop.base import Rect
+
+    window = desktop.active_window()
+    secret = Rect(window.rect.x + 40, window.rect.y + 80, 100, 40)
+    picture = desktop.picture(window, hide=[secret])
+    assert abs(picture.width * picture.scale - window.rect.width) < 4 and (picture.left, picture.top) == (window.rect.x, window.rect.y)
+    image = QImage.fromData(picture.data)
+    color = image.pixelColor(round((90) / picture.scale), round((100) / picture.scale))
+    assert max(abs(color.red() - 0x30), abs(color.green() - 0x30), abs(color.blue() - 0x30)) < 12
+
+
 def test_picture_is_a_small_jpeg(desktop):
     picture = desktop.picture(longest=640)
     assert picture.data[:2] == b"\xff\xd8" and picture.width == 640

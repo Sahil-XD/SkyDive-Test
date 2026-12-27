@@ -53,6 +53,8 @@ class Action:
 
     name: str
     params: dict[str, Any] = field(default_factory=dict)
+    # "ai" for a step that the AI chose, so that it is judged as one even years later in a routine.
+    by: str = field(default="", compare=False)
 
     def __post_init__(self) -> None:
         if self.name not in CATALOG:
@@ -69,7 +71,7 @@ class Action:
         return self.params[key]
 
     def to_dict(self) -> dict[str, Any]:
-        return {"action": self.name, "params": dict(self.params)}
+        return {"action": self.name, "params": dict(self.params), **({"by": self.by} if self.by else {})}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Action:
@@ -77,7 +79,7 @@ class Action:
         name = data.get("action")
         if not isinstance(name, str) or name not in CATALOG:
             raise ValueError(f"unknown action: {name!r}")
-        return cls(name, clean_params(name, data.get("params") or {}))
+        return cls(name, clean_params(name, data.get("params") or {}), "ai" if data.get("by") == "ai" else "")
 
     def __str__(self) -> str:
         inside = ", ".join(f"{k}={v!r}" for k, v in self.params.items())

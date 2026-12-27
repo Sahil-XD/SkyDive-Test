@@ -9,7 +9,7 @@ All positions are real screen pixels, before any display scaling.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -59,6 +59,7 @@ class Window:
     rect: Rect
     state: str = "normal"  # normal, minimized or maximized
     pid: int = 0
+    kind: str = ""  # what Windows calls this sort of window, such as "#32770" for its own dialogs
 
 
 @dataclass
@@ -150,6 +151,10 @@ class Desktop(ABC):
         """The same control as it is now, or None if it is gone or has become something else."""
 
     @abstractmethod
+    def control_at(self, x: int, y: int) -> Control | None:
+        """What a click at this point would reach, whichever window it belongs to."""
+
+    @abstractmethod
     def reveal(self, matches: Callable[[Control], bool]) -> bool:
         """Scroll something into view that is further down the page. False if there is no such thing."""
 
@@ -157,7 +162,8 @@ class Desktop(ABC):
     def focused_control(self) -> Control | None: ...
 
     @abstractmethod
-    def picture(self, window: Window | None = None, longest: int = 1280) -> Picture: ...
+    def picture(self, window: Window | None = None, longest: int = 1280, hide: Sequence[Rect] = ()) -> Picture:
+        """What the window looks like, or the whole screen. The places to hide are painted over."""
 
     @abstractmethod
     def save_picture(self, path: Path) -> None:

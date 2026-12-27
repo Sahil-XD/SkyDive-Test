@@ -19,7 +19,14 @@ from pathlib import Path
 from . import APP_NAME, __version__
 from .core.settings import data_folder
 
-_CHANNEL = "ishara-is-running"
+_HELLO = b"ishara"
+
+
+def _channel() -> str:
+    """A name for this person's Ishara. Several people may be signed in to one computer."""
+    import hashlib
+
+    return "ishara-" + hashlib.sha256(str(data_folder()).encode()).hexdigest()[:16]
 
 
 def _start_log() -> None:
@@ -55,17 +62,23 @@ def _run(demo: bool) -> int:
 
     application = make_application(sys.argv)
     other = QLocalSocket()
-    other.connectToServer(_CHANNEL)
-    if other.waitForConnected(200):
-        other.write(b"show")  # it is running already, so bring that one forward
-        other.waitForBytesWritten(500)
-        return 0
-    QLocalServer.removeServer(_CHANNEL)  # left behind if it was ended by force
+    other.connectToServer(_channel())
+    if other.waitForConnected(200) and other.waitForReadyRead(1500) and bytes(other.readAll().data()).startswith(_HELLO):
+        return 0  # it is running already, and has just come forward
+    QLocalServer.removeServer(_channel())  # left behind if it was ended by force
     server = QLocalServer()
     server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
-    server.listen(_CHANNEL)
+    server.listen(_channel())
     app = App(make_desktop(demo))
-    server.newConnection.connect(lambda: (server.nextPendingConnection(), app.show_page("history")))
+
+    def somebody_calls() -> None:
+        if caller := server.nextPendingConnection():
+            caller.write(_HELLO)
+            caller.flush()
+            caller.disconnected.connect(caller.deleteLater)
+        app.show_page("history")
+
+    server.newConnection.connect(somebody_calls)
     app.start()
     return application.exec()
 

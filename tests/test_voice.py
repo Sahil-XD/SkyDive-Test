@@ -115,7 +115,7 @@ class PretendRecogniser:
         said = " ".join(self.sentences[0].split()[:self.words]) if self.sentences else ""
         return Heard(said, self.language, True, 1.5) if said else None
 
-    def finish(self):
+    def finish(self, meant=True):
         return Heard(self.sentences.pop(0), self.language, True, 1.5) if self.sentences and self.words else None
 
     def close(self):
@@ -199,7 +199,7 @@ def test_nothing_said_turns_it_off(listen):
 
 def test_talk_that_follows_a_command_is_left_alone(listen):
     class Unsure(PretendRecogniser):
-        def finish(self):
+        def finish(self, meant=True):
             heard = super().finish()
             return heard and (Heard(heard.text, "en", True, 0.3) if heard.text == "mute" else heard)
 
@@ -365,19 +365,38 @@ def service():
 ])
 def test_each_service_gets_the_recording(service, name, answer, path, header):
     service["answer"] = answer
-    recogniser = online.Online(name, "secret", ["en", "gu"], "gu", address=service["address"])
-    recogniser.begin(["Notepad"])
+    recogniser = online.Online(name, "secret", ["en", "gu"], "gu", address=service["address"], names=lambda: ["Study mode"])
+    recogniser.begin(["Study mode", "Chat with the bank"])
     recogniser.feed(loud())
     heard = recogniser.finish()
     assert (heard.text, heard.language, heard.understood) == ("નોટપેડ ખોલો", "gu", True)
     assert service["path"] == path and "secret" in service["headers"][header]
     assert b"RIFF" in service["body"] or b"UklGR" in service["body"], "a WAV file, plain or in base64"
-    assert b"Notepad" in service["body"]
+    assert b"Study mode" in service["body"] and b"the bank" not in service["body"]
+
+
+def test_talk_in_the_room_is_never_sent_out(service):
+    """Only what follows the shortcut, a question or the word "computer" may leave this computer."""
+    class Local(PretendRecogniser):
+        said = "report me kya aaya"
+
+        def finish(self, meant=True):
+            return Heard(self.said, "hi", False, -0.4)
+
+    service["answer"] = {"text": "something else"}
+    recogniser = online.Online("openai", "secret", ["hi"], offline=Local(), address=service["address"])
+    for said, meant, goes_out in (("report me kya aaya", False, False), ("computer kuch bhi", False, True), ("kuch bhi", True, True)):
+        service.pop("path", None)
+        Local.said = said
+        recogniser.begin()
+        recogniser.feed(loud())
+        recogniser.finish(meant)
+        assert ("path" in service) == goes_out, said
 
 
 def test_a_clear_command_is_never_sent_out(service):
     class Local(PretendRecogniser):
-        def finish(self):
+        def finish(self, meant=True):
             return Heard("open notepad", "en", True, 1.4)
 
     service["answer"] = {"text": "should not be asked"}

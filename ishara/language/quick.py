@@ -29,6 +29,13 @@ _YES = _forms(
     "હા, હા જી, જી, ઠીક છે, કરો, કરી દો, હા કરો, હા કરી દો, બરાબર, ચાલશે, ઓકે, ભલે, "
     "haan, ha, haa, han, haan ji, ji, ji haan, theek hai, thik hai, kar do, karo, haan karo, haan kar do, bilkul, sahi hai, "
     "ha karo, ha kari do, kari do, barabar, chalse, bhale, thik che, theek chhe")
+# "OK" and "right" turn up in any conversation. When only the microphone was
+# listening, and something is about to be sent or deleted, the word itself is needed.
+_CLEAR_YES = _forms(
+    "clear_yes",
+    "yes, yes please, yes do it, yes go ahead, yes send it, yes delete it, "
+    "हां, हाँ, जी हां, जी हाँ, हां जी, हां कर दो, हां करो, हाँ भेज दो, હા, હા જી, જી હા, હા કરો, હા કરી દો, હા મોકલી દો, "
+    "haan, haa, han, haan ji, ji haan, haan karo, haan kar do, ha karo, ha kari do")
 _NO = _forms(
     "no",
     "no, nope, nah, don't, do not, don't do it, no don't, never mind, nevermind, leave it, not now, no thanks, "
@@ -64,6 +71,10 @@ def is_stop(text: str) -> bool:
 
 def is_yes(text: str) -> bool:
     return _is(text, _YES)
+
+
+def is_clear_yes(text: str) -> bool:
+    return _is(text, _CLEAR_YES)
 
 
 def is_no(text: str) -> bool:

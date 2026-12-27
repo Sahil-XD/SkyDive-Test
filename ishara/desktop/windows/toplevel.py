@@ -19,6 +19,7 @@ _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd
 # ordinary windows, and text typed into them is searched for on the internet.
 _START_PROGRAMS = {"searchhost", "startmenuexperiencehost", "searchapp", "searchui", "shellexperiencehost"}
 START = "start menu"
+_SENSITIVE_PROGRAMS = {"systemsettings", "sechealthui"}
 # Menus and drop-down lists open as separate windows of their own.
 _POPUP_CLASSES = ("#32768", "Xaml_WindowedPopupClass", "ComboLBox", "DropDown", "Chrome_WidgetWin_1", "Popup",
                   "Microsoft.UI.Content.PopupWindowSiteBridge", "NUIDialog", "Net UI Tool Window")
@@ -103,8 +104,13 @@ def describe(handle: int) -> Window:
         app, name = START, name or "Start"
     if app == "applicationframehost":  # every Store app shares this program
         app = name.lower()
+        # The name depends on the language of Windows, so look inside for the ones that matter for safety.
+        inner = user32.FindWindowExW(handle, None, "Windows.UI.Core.CoreWindow", None)
+        program = os.path.splitext(os.path.basename(program_path(process_id(inner))))[0].lower() if inner else ""
+        if program in _SENSITIVE_PROGRAMS:
+            app = program
     state = "minimized" if user32.IsIconic(handle) else "maximized" if user32.IsZoomed(handle) else "normal"
-    return Window(handle, name, app, bounds(handle), state, pid)
+    return Window(handle, name, app, bounds(handle), state, pid, class_name(handle))
 
 
 def is_ordinary(handle: int) -> bool:

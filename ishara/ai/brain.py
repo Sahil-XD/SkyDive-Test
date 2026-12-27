@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Any
 from ..core.actions import CATALOG, Action, BadParams
 from ..core.executor import Cancelled
 from ..core.match import clean_name
+from ..core.private import SECRET_BOX, is_private, redact
+from ..core.shortcuts import canonical
 from ..desktop.base import Picture, Problem
 from ..language.replies import reply as message
 from .base import AiProblem, Call, Provider, Result, Tool
@@ -49,7 +51,10 @@ for or spoke.
 {_RULES}
 
 Ishara itself checks with the person before anything is sent, bought or deleted, so just call the tool. Use ask_person \
-only when you cannot tell what they want.
+only when you cannot tell what they want. Never ask for a password, PIN or code: they type those themselves.
+
+To go to an address use open_url, not the address bar. To write something use type_text, not the clipboard. The Run box, \
+terminals, the Start menu and security settings are closed to you.
 
 End with finish: one short sentence in the person's language saying what was done, or what stopped you. Say something \
 worked only if the screen shows it."""
@@ -104,7 +109,7 @@ class Brain:
     def __init__(self, provider: Provider | None = None, share_screen: str = "ask") -> None:
         self.provider, self.share_screen = provider, share_screen
         self._threads = ThreadPoolExecutor(2, "ishara-ai")
-        self._may_share = False
+        self._may_share: set[int] = set()
 
     @property
     def available(self) -> bool:
@@ -113,14 +118,14 @@ class Brain:
     # Doing something ------------------------------------------------------------------------------
 
     def carry_out(self, request: str, language: str, engine: Engine) -> None:
-        self._may_share = False
+        self._may_share = set()
         start = f"The person said ({_LANGUAGES[language]}): {request}"
         if done := engine.done_so_far():
             start += "\nAlready done from this request: " + "; ".join(done)
         self._converse(_DOING, self._tools(DOING_TOOLS + [_ASK]), start, engine, self._do)
 
     def teach(self, task: str, language: str, engine: Engine) -> None:
-        self._may_share = False
+        self._may_share = set()
         self._converse(_TEACHING, self._tools(_OPENING + [_SHOW]), f"The person ({_LANGUAGES[language]}) wants to learn: {task}",
                        engine, self._show)
 
@@ -194,8 +199,12 @@ class Brain:
         if call.name == "look":
             return self._look(call, engine)
         if call.name == "ask_person":
-            answer = engine.ask(str(call.args.get("question", "?")), "name", timeout=90)
-            return Result(call, f"They answered: {answer}") if answer else None
+            question = str(call.args.get("question", "?"))
+            if SECRET_BOX.search(question):
+                return Result(call, "Never ask for passwords, PINs or codes. Tell the person to type it themselves.", failed=True)
+            # It is said whose question this is. People trust Ishara more than a web page that may be behind it.
+            answer = engine.ask(message("ai_asks", engine.language, text=question), "name", timeout=90)
+            return Result(call, f"They answered: {redact(answer)}") if answer else None
         return self._step(call, engine, index)
 
     def _step(self, call: Call, engine: Engine, index: int) -> Result | None:
@@ -210,12 +219,15 @@ class Brain:
 
     def _look(self, call: Call, engine: Engine) -> Result:
         assert self.provider is not None
-        if not (self.provider.is_local or self._may_share or self.share_screen == "always"):
+        window = engine.desktop.active_window()
+        here = window.handle if window else 0
+        if not (self.provider.is_local or here in self._may_share or self.share_screen == "always"):
             answer = engine.ask(message("ask_share_screen", engine.language, provider=self.provider.label))
             if answer != "yes":
                 return Result(call, "They do not want to share a picture. Carry on with the list of controls.", failed=True)
-            self._may_share = True
-        picture: Picture = engine.desktop.picture(engine.desktop.active_window())
+            self._may_share.add(here)  # for this window. Another one may show something else
+        private = [c.rect for c in engine.look().controls if is_private(c) or (c.role in ("text", "text box") and redact(f"{c.name} {c.value}") != f"{c.name} {c.value}")]
+        picture: Picture = engine.desktop.picture(window, hide=private)
         note = f"The picture is {picture.width} by {picture.height} pixels. click_at takes pixels of this picture."
         engine.picture = picture
         return Result(call, note, picture=picture)
@@ -226,7 +238,9 @@ class Brain:
         if call.name != "show_step":
             return self._step(call, engine, index)
         text, target = str(call.args.get("instruction", "")), str(call.args.get("target") or "")
-        keys = str(call.args.get("keys") or "")
+        keys = canonical(str(call.args.get("keys") or "")) or ""
+        if SECRET_BOX.search(text) or keys in ("win", "win+r", "win+x") or "win+r" in text.lower().replace(" ", ""):
+            return Result(call, "Lessons may not ask for passwords or codes, or lead to the Run box.", failed=True)
         snapshot = engine.look()
         number = target.strip("[] ")
         control = snapshot.by_id(int(number)) if number.isdigit() else None

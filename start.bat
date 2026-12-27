@@ -19,7 +19,8 @@ if not exist .ishara-python\Scripts\pythonw.exe (
     echo During the installation, tick "Add python.exe to PATH". Then run this file again.
     goto stop
 )
-.ishara-python\Scripts\python -m pip install --quiet --disable-pip-version-check -e .
+rem Fixed versions with checksums, so that this is what was tested.
+.ishara-python\Scripts\python -m pip install --quiet --disable-pip-version-check --require-hashes -r packaging\requirements.txt
 if errorlevel 1 (
     echo.
     echo The setup did not work. The message above says why. Are you connected to the internet?

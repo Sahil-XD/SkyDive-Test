@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -191,6 +191,11 @@ class FakeDesktop(Desktop):
         now = self._control(control.id, control.handle, front)
         return now if now.name == control.name else None
 
+    def control_at(self, x: int, y: int) -> Control | None:
+        front = self.front
+        under = [self._control(i, c, front) for i, c in enumerate(front.controls, 1) if c.rect.contains(x, y)] if front else []
+        return min(under, key=lambda c: c.rect.area, default=None)
+
     def reveal(self, matches: Callable[[Control], bool]) -> bool:
         front = self.front
         for control in front.controls if front else []:
@@ -206,7 +211,8 @@ class FakeDesktop(Desktop):
             return None
         return self._control(front.controls.index(front.focus) + 1, front.focus, front)
 
-    def picture(self, window: Window | None = None, longest: int = 1280) -> Picture:
+    def picture(self, window: Window | None = None, longest: int = 1280, hide: Sequence[Rect] = ()) -> Picture:
+        self.hidden = list(hide)
         return Picture(b"\xff\xd8fake", "image/jpeg", 1024, 768)
 
     def save_picture(self, path: Path) -> None:

@@ -45,6 +45,8 @@ class History:
         self._next_request = 1
         if path and keep_days > 0:
             self._load()
+        elif path:
+            path.unlink(missing_ok=True)
         self._first_today = self._next_id  # what came before was done by an earlier start and cannot be undone now
 
     def new_request(self) -> int:
@@ -80,6 +82,14 @@ class History:
     def mark(self, entry: Entry, status: str) -> None:
         entry.status = status
         self._append(entry)
+
+    def keep(self, days: int) -> None:
+        """A new choice of how long. "Until Ishara closes" takes away what is on the disk at once."""
+        self.keep_days = days
+        if self.path and days <= 0:
+            self.path.unlink(missing_ok=True)
+        elif self.path:
+            self._rewrite()
 
     def clear(self) -> None:
         self.entries.clear()

@@ -22,6 +22,9 @@ from . import files, match
 from .actions import FOLDERS, Action
 from .events import Events
 from .guard import AI
+from .private import HIDDEN, is_private
+from .shortcuts import canonical, plain_text, shown
+from .wording import shorten
 
 log = logging.getLogger(__name__)
 
@@ -40,8 +43,8 @@ class Declined(Exception):
 class Blocked(Exception):
     """The guard does not allow this step at all."""
 
-    def __init__(self, reason: str) -> None:
-        self.reason = reason
+    def __init__(self, reason: str, details: dict[str, Any] | None = None, try_again: bool = False) -> None:
+        self.reason, self.details, self.try_again = reason, details or {}, try_again
 
 
 class NeedsChoice(Exception):
@@ -91,6 +94,11 @@ _STATE_WORDS = {"minimize": "minimized", "maximize": "maximized", "restore": "re
 _SPEEDS = {"slow": 0.75, "normal": 0.22, "fast": 0.0}  # seconds Ishara's pointer takes to travel
 
 
+# These look first at what exactly they are about to do, and then ask the guard.
+_CHECK_THEMSELVES = {"open", "open_file", "close_window", "click", "click_at", "type_text", "clear_text", "press_keys", "delete_file", "power"}
+_MOST_PRESSES = 50
+
+
 class Executor:
     def __init__(self, desktop: Desktop, events: Events, speed: Callable[[], str] = lambda: "normal") -> None:
         self.desktop, self.events, self._speed = desktop, events, speed
@@ -99,6 +107,8 @@ class Executor:
         method = getattr(self, f"do_{action.name}", None)
         if method is None:
             raise Problem("failed")
+        if action.name not in _CHECK_THEMSELVES:
+            context.check(action, None)
         return method(action, context)
 
     # Helpers ---------------------------------------------------------------------------
@@ -118,7 +128,9 @@ class Executor:
     def locate(self, phrase: str, ordinal: int | None, context: Context, patience: float = 2.5) -> Control:
         """Find a control on the screen, waiting a moment if it is still appearing."""
         if number := re.fullmatch(r"\[?(\d{1,4})\]?", phrase.strip()):
-            labels = context.labels or ({c.id: c for c in context.snapshot.controls} if context.snapshot else {})
+            # The AI means the numbers in its list, not the ones that the person sees on the screen.
+            labels = context.labels if context.origin != AI else {}
+            labels = labels or ({c.id: c for c in context.snapshot.controls} if context.snapshot else {})
             if (found := labels.get(int(number[1]))) is not None:
                 # It was read a moment ago. Make sure it is still there and still
                 # the same thing before anything happens to it.
@@ -208,7 +220,10 @@ class Executor:
         on_screen = match.find(self.desktop.snapshot(), name)
         exact = on_screen.control and match.score(on_screen.control, match.understand(name)) >= 0.93
         if self.desktop.app_exists(name) and not exact:
+            context.check(Action("open_app", {"name": name}), None)
             return self.do_open_app(Action("open_app", {"name": name}), context)
+        if (here := self.desktop.current_folder()) and (nearby := files.search([here], name, depth=1)):
+            return self._open_path(nearby[0], "open_folder" if nearby[0].is_dir() else "open_file", context)
         if on_screen.control or on_screen.choices:
             count = 2 if on_screen.control and on_screen.control.area == "desktop" else 1
             return self.do_click(Action("click", {"target": name, "count": count}), context)
@@ -218,7 +233,7 @@ class Executor:
         if found := files.search(self._places(), name):
             path = files.pick(self._places(), name)
             assert found
-            return self._open_path(path, "open_folder" if path.is_dir() else "open_file")
+            return self._open_path(path, "open_folder" if path.is_dir() else "open_file", context)
         raise Problem("app_not_found", name=name)
 
     def do_close_window(self, action: Action, context: Context) -> Outcome:
@@ -288,7 +303,6 @@ class Executor:
     # The web -----------------------------------------------------------------------------------
 
     def do_open_url(self, action: Action, context: Context) -> Outcome:
-        context.check(action, None)
         opened = self.desktop.open_url(action["url"], action.get("browser"))
         return Outcome("opened" if opened.window else "opening", {"name": names.written_address(action["url"])[:60]})
 
@@ -339,13 +353,14 @@ class Executor:
         x, y = action["x"], action["y"]
         if picture := context.picture:  # the AI counts pixels of a smaller picture
             x, y = round(x * picture.scale) + picture.left, round(y * picture.scale) + picture.top
-        snapshot = self.desktop.snapshot()
-        under = [c for c in snapshot.controls if match.usable(c) and c.rect.contains(x, y)]
-        control = min(under, key=lambda c: c.rect.area, default=None)
+        control = self.desktop.control_at(x, y)
         context.check(action, control)
         self._show(Rect(x - 4, y - 4, 8, 8), control.name if control else "", context)
         self.desktop.click(x, y, action.get("button", "left"), action.get("count", 1))
-        return Outcome("clicked_point")
+        # Another day something else will be at this spot, so a routine keeps the name.
+        name = match.clean_name(control.name) if control and match.usable(control) else ""
+        extra = {k: v for k, v in action.params.items() if k in ("button", "count")}
+        return Outcome("clicked_point", lasting=Action("click", {"target": name, **extra}) if name else None)
 
     def do_point_at(self, action: Action, context: Context) -> Outcome:
         control = self.locate(action["target"], action.get("ordinal"), context)
@@ -397,15 +412,17 @@ class Executor:
         window = self.desktop.active_window()
         if window is None:
             raise Problem("no_window")
-        text, target = action["text"], action.get("target")
+        text, target = plain_text(action["text"]), action.get("target")
+        action = Action("type_text", {**action.params, "text": text})
         box = self._text_box(target, context)
         context.check(action, box)
         before = self.desktop.read_text(box) if box else None
         self._make_sure_it_is_in_front(window)
-        self.desktop.type_text(text)
         key = "typed_into" if target else "typed"
-        if box and box.password:
-            return Outcome(key, {"text": "••••", "name": target}, lasting=Action("type_text", {"text": "••••"}), private=True)
+        if is_private(box):
+            self.desktop.type_text(text, 2)  # letter by letter, and not by way of the clipboard
+            return Outcome(key, {"text": HIDDEN, "name": target}, lasting=Action("type_text", {"text": HIDDEN}), private=True)
+        self.desktop.type_text(text)
         after = self._wait_for_text(text, box, before, context)
         for attempt in (1, 2):
             if after is None or before is None or _arrived(text, after, before):
@@ -415,7 +432,7 @@ class Executor:
             self._undo_typing(window, box, before, after)()
             self.desktop.type_text(text, attempt)
             after = self._wait_for_text(text, box, before, context)
-        return Outcome(key, {"text": _shorten(text), "name": target}, self._undo_typing(window, box, before, after))
+        return Outcome(key, {"text": shorten(text), "name": target}, self._undo_typing(window, box, before, after))
 
     def _make_sure_it_is_in_front(self, window: Window) -> None:
         """Text must never land in the wrong program."""
@@ -488,18 +505,21 @@ class Executor:
         return Outcome("cleared", undo=undo)
 
     def do_press_keys(self, action: Action, context: Context) -> Outcome:
-        keys, count = action["keys"].lower(), action.get("count", 1)
-        context.check(action, self.desktop.focused_control() if keys in _JUDGED_BY_FOCUS else None)
-        shown = " + ".join(k.capitalize() if len(k) > 1 else k.upper() for k in keys.replace("++", "+plus").split("+"))
-        self.events.emit("keys", text=shown + (f" × {count}" if count > 1 else ""))
+        keys, count = canonical(action["keys"]), max(1, min(action.get("count", 1), _MOST_PRESSES))
+        if keys is None:
+            raise Problem("unknown_key", name=action["keys"][:40])
+        context.check(Action("press_keys", {"keys": keys, "count": count}), self.desktop.focused_control())
+        self.events.emit("keys", text=shown(keys) + (f" × {count}" if count > 1 else ""))
         window = self.desktop.active_window()
-        self.desktop.press_keys(keys, count)
+        for _ in range(count):  # one at a time, so that "stop" gets through
+            context.pause(0)
+            self.desktop.press_keys(keys)
         undo = None
         if (opposite := _OPPOSITE.get(keys)) and window:
             def undo() -> None:
                 self.desktop.activate(window)
                 self.desktop.press_keys(opposite, count)
-        return Outcome("pressed", {"keys": shown}, undo)
+        return Outcome("pressed", {"keys": shown(keys)}, undo)
 
     # The computer itself ------------------------------------------------------------------------------------
 
@@ -591,7 +611,9 @@ class Executor:
 
     # Files --------------------------------------------------------------------------------------------------------
 
-    def _open_path(self, path: Path, action: str) -> Outcome:
+    def _open_path(self, path: Path, action: str, context: Context) -> Outcome:
+        # Only here is it known what the file really is. Some kinds start a program.
+        context.check(Action(action, {"name": path.name}), None)
         opened = self.desktop.open_path(path)
         return Outcome("opened" if opened.window else "opening", {"name": path.name}, self._close_again(opened.window),
                        Action(action, {"name": path.name}))
@@ -600,17 +622,13 @@ class Executor:
         name = action["name"]
         known = name if name in FOLDERS else names.find_folder(name)
         path = self.desktop.folder(known) if known else self._file(name, None, folders=True)
-        outcome = self._open_path(path, "open_folder")
+        outcome = self._open_path(path, "open_folder", context)
         if known:
             outcome.details, outcome.lasting = {"name": folder_name(known, context.language)}, None
         return outcome
 
     def do_open_file(self, action: Action, context: Context) -> Outcome:
-        path = self._file(action["name"], None, folders=False)
-        if path.suffix.lower() in (".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".scr", ".com", ".reg", ".lnk"):
-            # Opening one of these runs a program, which is more than looking at it.
-            context.check(Action("click", {"target": "run"}), Control(0, "button", "Run", Rect(0, 0, 1, 1)))
-        return self._open_path(path, "open_file")
+        return self._open_path(self._file(action["name"], None, folders=False), "open_file", context)
 
     def _target_folder(self, where: str | None) -> tuple[Path, str]:
         if where:
@@ -656,7 +674,8 @@ class Executor:
     def do_delete_file(self, action: Action, context: Context) -> Outcome:
         path = self._file(action["name"], action.get("where"))
         # Ask about the file that was found, not the words that were heard.
-        context.check(Action("delete_file", {"name": path.name}), None)
+        inside = sum(1 for _ in path.iterdir()) if path.is_dir() else 0
+        context.check(Action("delete_file", {"name": path.name, **({"count": inside} if inside else {})}), None)
         self.desktop.recycle(path)
 
         def undo() -> None:
@@ -680,7 +699,7 @@ class Executor:
             return Outcome("battery_charging" if battery[1] else "battery", {"level": battery[0]}, answer=True)
         if what == "clipboard":
             text = self.desktop.clipboard().strip()
-            return Outcome("clipboard", {"text": _shorten(text, 200)}, answer=True) if text else Outcome("clipboard_empty", answer=True)
+            return Outcome("clipboard", {"text": shorten(text, 200)}, answer=True) if text else Outcome("clipboard_empty", answer=True)
         window = self.desktop.active_window()
         if window is None:
             return Outcome("window_none", answer=True)
@@ -700,9 +719,6 @@ class Executor:
         return Outcome("waited")
 
 
-_JUDGED_BY_FOCUS = {"enter", "ctrl+enter", "alt+s", "delete", "ctrl+d", "space"}
-
-
 def _arrived(text: str, after: str, before: str) -> bool:
     """True when the text is in the box. Programs may add indents or curl the quotes."""
     def plain(value: str) -> str:
@@ -716,11 +732,6 @@ def _arrived(text: str, after: str, before: str) -> bool:
 
 
 _QUOTES = str.maketrans({"“": '"', "”": '"', "’": "'", "‘": "'", "–": "-", "—": "-"})
-
-
-def _shorten(text: str, longest: int = 60) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= longest else text[: longest - 1].rstrip() + "…"
 
 
 def _move_back(now: Path, before: Path) -> Callable[[], None]:
@@ -740,52 +751,4 @@ def _move_across_drives(source: Path, target: Path) -> None:
     shutil.move(str(source), str(target))
 
 
-def describe(action: Action, language: str) -> str:
-    """A step in a few words, before it has happened. Used in plans and questions."""
-    details = {k: v for k, v in action.params.items() if v is not None}
-    table = {
-        "open_app": ("Open {name}", "{name} खोलना", "{name} ખોલવું"),
-        "open": ("Open {name}", "{name} खोलना", "{name} ખોલવું"),
-        "open_folder": ("Open {name}", "{name} खोलना", "{name} ખોલવું"),
-        "open_file": ("Open {name}", "{name} खोलना", "{name} ખોલવું"),
-        "open_url": ("Open {url}", "{url} खोलना", "{url} ખોલવું"),
-        "open_settings": ("Open {page} settings", "{page} सेटिंग खोलना", "{page} સેટિંગ ખોલવું"),
-        "web_search": ("Search for “{query}”", "“{query}” खोजना", "“{query}” શોધવું"),
-        "close_window": ("Close the window", "विंडो बंद करना", "વિન્ડો બંધ કરવી"),
-        "switch_to": ("Switch to {name}", "{name} पर जाना", "{name} પર જવું"),
-        "click": ("Click {target}", "{target} दबाना", "{target} દબાવવું"),
-        "click_at": ("Click at {x}, {y}", "{x}, {y} पर क्लिक करना", "{x}, {y} પર ક્લિક કરવું"),
-        "type_text": ("Type “{text}”", "“{text}” लिखना", "“{text}” લખવું"),
-        "press_keys": ("Press {keys}", "{keys} दबाना", "{keys} દબાવવું"),
-        "clear_text": ("Clear the text", "टेक्स्ट मिटाना", "લખાણ ભૂંસવું"),
-        "scroll": ("Scroll {direction}", "स्क्रोल करना", "સ્ક્રોલ કરવું"),
-        "set_volume": ("Set volume to {level}%", "आवाज़ {level}% करना", "અવાજ {level}% કરવો"),
-        "change_volume": ("Change the volume", "आवाज़ बदलना", "અવાજ બદલવો"),
-        "set_brightness": ("Set brightness to {level}%", "ब्राइटनेस {level}% करना", "બ્રાઇટનેસ {level}% કરવી"),
-        "create_folder": ("Make the folder {name}", "{name} फोल्डर बनाना", "{name} ફોલ્ડર બનાવવું"),
-        "rename_file": ("Rename {name}", "{name} का नाम बदलना", "{name} નું નામ બદલવું"),
-        "move_file": ("Move {name}", "{name} को ले जाना", "{name} ખસેડવું"),
-        "delete_file": ("Delete {name}", "{name} डिलीट करना", "{name} ડિલીટ કરવું"),
-        "screenshot": ("Take a screenshot", "स्क्रीनशॉट लेना", "સ્ક્રીનશોટ લેવો"),
-        "window_state": ("Arrange the window", "विंडो ठीक करना", "વિન્ડો ગોઠવવી"),
-        "run_routine": ("Run “{name}”", "“{name}” चलाना", "“{name}” ચલાવવું"),
-        "wait": ("Wait", "रुकना", "રાહ જોવી"),
-        "power": ("{command}", "{command}", "{command}"),
-        "teach": ("Show how: {task}", "सिखाना: {task}", "શીખવવું: {task}"),
-    }
-    options = table.get(action.name)
-    if options is None:
-        return action.spec.help
-    if "text" in details:
-        details["text"] = _shorten(str(details["text"]), 40)
-    for key, shown in (("page", names.written), ("url", names.written_address), ("name", names.written)):
-        if key in details:
-            known = action.name == "open_folder" and key == "name"
-            details[key] = folder_name(str(details[key]), language) if known else shown(str(details[key]))
-    try:
-        return options[("en", "hi", "gu").index(language) if language in ("en", "hi", "gu") else 0].format(**details)
-    except KeyError:
-        return action.spec.help
-
-
-__all__ = ["Blocked", "Cancelled", "Context", "Declined", "Executor", "NeedsChoice", "Outcome", "describe", "reply"]
+__all__ = ["Blocked", "Cancelled", "Context", "Declined", "Executor", "NeedsChoice", "Outcome", "reply"]

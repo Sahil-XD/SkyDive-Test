@@ -305,8 +305,16 @@ _WEB_ENDINGS = set(["com", "org", "net", "in", "co", "io", "ai", "app", "dev", "
 _FILE_NAME = re.compile(r"\.([a-z][a-z0-9]{1,4})$", re.I)
 
 
+# Glued to the name after them, these would make the address of somebody else: opensbi.co.in.
+_NOT_IN_ADDRESSES = set(["open", "go", "to", "visit", "please", "launch", "start", "show", "me", "the", "my", "website", "site", "and", "then", "page", "now", "search", "for", "on", "in", "at", "type",
+                         "खोलो", "खोल", "वेबसाइट", "और", "ખોલો", "ખોલ", "વેબસાઇટ", "અને", "kholo", "aur", "ane"])
+
+
 def web_address(phrase: str) -> str | None:
     """A full web address for "github.com" or a spoken "github dot com", or None."""
+    name = re.split(r"\s+(?:dot|डॉट|ડોટ)\s+", phrase.strip(), maxsplit=1, flags=re.I)
+    if len(name) > 1 and _NOT_IN_ADDRESSES & set(name[0].lower().split()):
+        return None
     text = re.sub(r"\s+(?:dot|डॉट|ડોટ)\s+", ".", phrase.strip(), flags=re.I)
     spoken = text != phrase.strip()
     text = re.sub(r"\s*\.\s*", ".", re.sub(r"\.(?:कॉम|કોમ)$", ".com", text))

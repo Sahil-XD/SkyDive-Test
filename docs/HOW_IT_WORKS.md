@@ -56,9 +56,15 @@ wrong. One that is told which commands to expect is right far more often, but tu
 that is not meant for it. Ishara uses both and trusts them when they agree. That is also how it tells the languages
 apart: Hindi heard by the Gujarati recognisers makes those two disagree.
 
-**Safety that cannot be talked out of it.** The rules in `ishara/core/guard.py` see every step before it happens, no
-matter who wanted it. They look at what the button is called (also in Hindi and Gujarati), what kind of window it is in
-and what was typed. A web page can fool a model, but it cannot change these rules.
+**Safety that does not depend on the AI.** The rules in `ishara/core/guard.py` see every step before it happens, no
+matter who wanted it. They look at what the button is called (also in Hindi and Gujarati), what a dialog asks, what kind
+of window it is in and what was typed. A web page can fool a model, but it cannot change these rules. For the AI there are
+more of them. Terminals, the Run box, the Start menu and security settings are closed to it. It may press only a short list
+of shortcuts. It asks before it opens an unknown address, starts anything that is not a document, or writes on a web page.
+After a yes, Ishara looks again whether the same window is still in front.
+
+This is not a promise that nothing can go wrong. A review of an earlier version, by an AI that was told to break it, found
+31 weaknesses. They have been repaired, and `tests/test_guard.py` watches that most of them stay so. There will be others.
 
 **Starting early, and taking it back.** While you are still speaking, harmless steps such as opening a program begin as
 soon as they are certain. If the finished sentence means something else, they are undone.
@@ -110,7 +116,8 @@ adds the pause that shows you have finished, 0.5 to 1 second.
 ## Building it yourself
 
 ```
-pip install -e . pyinstaller
+pip install --require-hashes -r packaging/requirements-build.txt
+pip install --no-deps .
 pyinstaller --noconfirm packaging/ishara.spec
 dist\Ishara\Ishara.exe --selftest
 ```

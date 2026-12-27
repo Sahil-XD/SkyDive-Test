@@ -30,10 +30,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..ai.providers import CHOICES
-from ..core.executor import describe
 from ..core.history import DECLINED, DONE, FAILED, UNDONE, Entry, History
 from ..core.routines import Routine, Routines
 from ..core.settings import Settings
+from ..core.wording import describe
 from ..language.grammar import RULES
 from ..language.replies import say_date, say_time
 from ..language.text import script_of
@@ -51,7 +51,9 @@ _NOT_BY_CLICK = {"power", "delete_file", "close_window", "dictation", "press_key
 
 
 def label(text: str, name: str = "", wrap: bool = True) -> QLabel:
-    made = QLabel(text)
+    made = QLabel()
+    made.setTextFormat(Qt.TextFormat.PlainText)  # titles of web pages end up here, and as HTML they could load pictures
+    made.setText(text)
     made.setObjectName(name)
     made.setWordWrap(wrap)
     return made
@@ -506,6 +508,8 @@ class Window(QWidget):
         box.editingFinished.connect(lambda: box.text().strip() and self.key_entered.emit(provider, box.text().strip()))
         line.addWidget(words)
         line.addWidget(box, 1)
+        if provider in self.saved_keys:
+            line.addWidget(button(self.t("remove_key"), lambda: self.key_entered.emit(provider, ""), "plain"))
         line.addWidget(button(self.t(action), lambda: _browse(page_with_keys), "plain"))
         body.addLayout(line)
 
