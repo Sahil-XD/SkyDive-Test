@@ -55,6 +55,11 @@ jobs:
           Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
           reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Edge /v HideFirstRunExperience /t REG_DWORD /d 1 /f
+          # The Windows 11 machine keeps opening a window that offers to install Linux.
+          # It takes the front away from the program being tested, so run nothing instead.
+          reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe" /v Debugger /t REG_SZ /d C:\Windows\System32\systray.exe /f
+          Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          exit 0
       - name: Drive real programs
         run: python -m pytest tests/windows -v -s --timeout 180 --durations=8
       - uses: actions/upload-artifact@v5

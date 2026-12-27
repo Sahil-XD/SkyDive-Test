@@ -11,6 +11,7 @@ before an English verb, or after a Hindi or Gujarati verb.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -24,13 +25,21 @@ from .words import GROUPS
 _VERBS = [GROUPS[name] for name in ["open", "goto", "close", "switch", "minimize", "maximize", "restore", "click", "double", "rightclick", "press", "type", "scroll", "search", "play", "take", "make", "delete", "rename", "move", "clear", "save", "send", "enable", "disable", "more", "less", "stop", "set"]]
 _AND, _THEN, _FILLER, _SOFT = GROUPS["and"], GROUPS["then"], GROUPS["filler"], GROUPS["soft"]
 # Conditions change what is being asked. Words around them are never skipped.
-_CONDITION = Words("if, when, unless, until, before, after, except, don't, do not, never",
-                   ["अगर", "यदि", "जब", "जब तक", "मत", "नहीं", "से पहले", "જો", "જ્યારે", "નહીં", "પહેલાં", "ન", "ના", "agar", "jab", "mat", "nahi", "jo", "jyare"])
+_IF = Words("if, when, unless, until, before, after, except", ["अगर", "यदि", "जब", "जब तक", "से पहले", "के बाद", "જો", "જ્યારે", "પહેલાં", "પછી જ", "agar", "jab", "jo", "jyare"])
+_FORBID = Words("don't, do not, never", ["मत", "ન", "mat"])
+
+# How people tell something, as opposed to asking for it. Hindi and Gujarati end
+# such sentences with "is", "was", "went" or "will". English begins them with a person or thing.
+_TELLING = {roman(w) for w in ["है", "हैं", "हूं", "हो", "था", "थी", "थे", "गया", "गई", "गए", "गये", "रहा", "रही", "रहे", "चुका", "चुकी", "चाहिए", "लगा", "लगी", "लगे", "पड़ा", "दिया", "दिए", "लिया", "लिए", "किया", "आया", "आई", "मिला", "બેઠો", "કર્યું", "કર્યો", "દીધું", "લીધું", "આવ્યું", "આવ્યો", "લાગ્યું", "छे", "છે", "છું", "છો", "હતું", "હતો", "હતી", "હતા", "ગયું", "ગયો", "ગઈ", "ગયા", "નથી", "નહીં", "રહ્યું", "રહ્યો", "રહી", "જોઈએ", "hai", "hain", "hoon", "tha", "thi", "the", "gaya", "gayi", "gaye", "raha", "rahi", "rahe", "che", "chhe", "chu", "chhu", "nathi", "hatu", "hato", "hati", "gayu", "gayo", "gai", "rahyu", "rahyo"]}
+_TELLING_ENDS = re.compile(r"(?:[\u0900-\u097f]{2,}(?:ता|ती|ते|गा|गी|गे)|[\u0a80-\u0aff]{2,}(?:શે|શું|તું|તો|તી|્યું|્યો))$")
+_TELLING_VERBS = {"is", "are", "am", "was", "were", "has", "have", "had", "can't", "cannot", "don't", "didn't", "doesn't", "isn't", "feel", "need", "will", "looks",
+                  "got", "forgot", "keeps", "i'm", "it's", "he's", "she's", "there's", "that's", "we're", "i've", "hurts", "hurt", "wants", "want"}
+_PRONOUNS = {roman(w) for w in ["मैं", "में", "हम", "मुझे", "वो", "वह", "ये", "यह", "हूं", "હું", "અમે", "મને", "એ", "તે", "main", "mein", "mai", "hum", "hu", "ame"]}
 
 # Longer than any command people speak. Beyond it, only typing makes sense.
 _MOST_WORDS = 40
 
-_INDEX = Index([*GROUPS.values(), _CONDITION, *(g for r in RULES for p in r.patterns for g in p.all_groups())])
+_INDEX = Index([*GROUPS.values(), _IF, _FORBID, *(g for r in RULES for p in r.patterns for g in p.all_groups())])
 
 
 @dataclass
@@ -75,10 +84,13 @@ def parse(text: str, language: str = "en") -> Parsed:
         found = _split(source, reading, language)
         if found and (best is None or found[0] > best[0]):
             best = found
+    if best is None or any(t.is_break for t in tokens):
+        # "The kids are asleep, play the first part" is not a search for all of that.
+        plain = _without_remarks(source, tokens, language)
+        if plain and (best is None or not _text_goes_on(best[1], tokens)):
+            best = plain
     if best is None and (repaired := _repair(tokens)):
         best = _split(source, repaired, language)
-    if best is None:
-        best = _without_remark(source, tokens, language)
     if best is None:
         result.clauses, result.rest = _known_start(source, tokens, language)
     else:
@@ -88,23 +100,77 @@ def parse(text: str, language: str = "en") -> Parsed:
     return result
 
 
-def _without_remark(source: str, tokens: list[Token], language: str) -> tuple[float, list[Clause]] | None:
-    """ "I can't see properly, make the screen brighter": the reason is not a request.
+def _is_remark(tokens: list[Token]) -> bool:
+    """True for words that only tell something, such as "the client is waiting".
 
-    Only words set apart by a comma are skipped, and never a condition such as
-    "if it rains, shut down".
+    Instructions are never remarks, and neither are conditions: in "if it rains,
+    shut down" and "don't save, close it" every word counts.
     """
-    condition = _CONDITION in _INDEX.scan(tokens)
-    for at, token in enumerate(tokens):
-        if not token.is_break:
-            continue
-        spots = _INDEX.scan(tokens[:at])
-        remark = any(at in spots.get(group, {}).get(0, {}) for group in (GROUPS["remark"], _FILLER))  # "na na, ..."
-        if (remark or not condition) and (found := _split(source, tokens[at + 1:], language)):
+    hits = _INDEX.scan(tokens)
+    if _IF in hits or _FORBID in hits:
+        return False
+    if any(len(tokens) in sizes for group in (GROUPS["remark"], _FILLER) for sizes in [hits.get(group, {}).get(0, {})]):
+        return True
+    words = [t.text for t in tokens]
+    if len(words) < 2:
+        return False
+    if any(0 in hits.get(group, {}) for group in _VERBS):
+        return False  # it begins with what looks like an instruction
+    asks = {"how", "what", "where", "which", "why"} | {roman(w) for w in ["क्या", "कैसे", "कितना", "कितनी", "कितने", "कहां", "कहाँ", "कौन", "શું", "કેવી", "કેટલા", "કેટલી", "ક્યાં", "કોણ", "kya", "kaise", "kitna", "kitne", "kahan", "shu", "kevi", "ketla", "kya"]}
+    if any(t.text in asks or t.roman in asks for t in tokens):
+        return False
+    if any(w in _TELLING_VERBS for w in words[:5]):
+        return True
+    ends = [t for t in tokens[-3:]]
+    while len(ends) > 1 and (ends[-1].roman in _PRONOUNS or _FILLER in _INDEX.scan(ends[-1:])) and ends[-1].roman not in _TELLING:
+        ends.pop()
+    return ends[-1].roman in _TELLING or bool(_TELLING_ENDS.search(ends[-1].text))
+
+
+def _segments(tokens: list[Token]) -> list[list[Token]]:
+    found: list[list[Token]] = [[]]
+    for token in tokens:
+        if token.is_break:
+            found.append([])
+        else:
+            found[-1].append(token)
+    return [part for part in found if part]
+
+
+def _text_goes_on(clauses: list[Clause], tokens: list[Token]) -> bool:
+    """True when text to write or search for comes last and has a pause in it, as in
+    "type sorry, I am late". There the comma belongs to the text."""
+    return any(clause.ends_in_text and any(t.is_break for t in tokens[clause.start:clause.end]) for clause in clauses)
+
+
+def _without_remarks(source: str, tokens: list[Token], language: str) -> tuple[float, list[Clause]] | None:
+    """ "I can't see properly, make the screen brighter": the reason is not a request."""
+    parts = _segments(tokens)
+    if len(parts) > 1:
+        keep = [part for part in parts if not _is_remark(part)]
+        if keep and len(keep) < len(parts):
+            joined: list[Token] = []
+            for part in keep:
+                if joined:
+                    joined.append(Token(",", ",", part[0].start, part[0].start))
+                joined += part
+            if found := _split(source, joined, language):
+                return found
+        return None
+    # Speech has no commas. Then a remark must be told apart by how it ends.
+    for at in range(len(tokens) - 2, 0, -1):
+        if len(tokens) - at >= 2 and _is_remark(tokens[at:]) and (found := _split(source, tokens[:at], language)) and _is_sure(found[1]):
             return found
-        if not condition and (found := _split(source, tokens[:at], language)):
+    for at in range(2, len(tokens)):
+        if _is_remark(tokens[:at]) and tokens[at - 1].roman in _TELLING and (found := _split(source, tokens[at:], language)) and _is_sure(found[1]):
             return found
     return None
+
+
+def _is_sure(clauses: list[Clause]) -> bool:
+    """Without a comma to go by, only commands that leave no doubt count. Words may never
+    be taken away from something to be written."""
+    return all(clause.score >= 5 and not any(action.name in ("open", "type_text", "say") for action in clause.actions) for clause in clauses)
 
 
 _IT = {roman(w) for w in ["it", "that", "them", "इसे", "उसे", "इसको", "उसको", "ये", "यह", "वो", "આને", "તેને", "એને", "એ", "તે", "ise", "use", "isko", "usko", "ene", "tene", "aane"]}
@@ -122,6 +188,9 @@ def _connect(clauses: list[Clause]) -> None:
                     clauses[index - 1].actions[-1] = Action("create_folder", {**before.params, "name": action["new_name"]})
                     clause.actions[i:i + 1] = []
                     continue
+            if action.name == "teach" and index and clauses[index - 1].actions[-1:] and clauses[index - 1].actions[-1].name == "teach":
+                clause.actions[i:i + 1] = []  # "how do video calls work, teach me slowly" is one lesson
+                continue
             if action.name in ("open", "open_folder", "open_file", "delete_file", "move_file", "rename_file") and made and (
                     " ".join(roman(w) for w in str(action["name"]).split()) in _IT):
                 name = "open_folder" if action.name == "open" and clauses[index - 1].rule.name.startswith("create_folder") else (
@@ -260,6 +329,9 @@ def _trim(tokens: list[Token], leading: bool, trailing: bool) -> list[Token]:
     changed = True
     while changed and tokens:
         changed = False
+        if (leading and tokens[0].is_break) or (trailing and tokens[-1].is_break):
+            tokens, changed = tokens[tokens[0].is_break:len(tokens) - tokens[-1].is_break], True
+            continue
         spots = _INDEX.scan(tokens).get(_FILLER, {})
         if leading and 0 in spots and max(spots[0]) < len(tokens):
             tokens, changed = tokens[max(spots[0]):], True
@@ -316,6 +388,10 @@ def _match_clause(source: str, tokens: list[Token], start: int, end: int, langua
                     score -= 5  # English puts the verb first, so "terms of use" is no request to use
                 if joins and pattern.has_text and not pattern.ends_in_text:
                     score -= 9 * len(joins)  # "kholo ane ghadiyal" is hardly something to search for
+                if pattern.has_text and not pattern.ends_in_text and rule.name != "teach":
+                    inner = _INDEX.scan(tokenize(str(next(iter(match.slots.values()), "")))[1])
+                    if GROUPS["open"] in inner or GROUPS["close"] in inner:
+                        score -= 12  # nor is "chrome kholkar"
                 if best is not None and score <= best.score:
                     continue
                 if pattern.ends_in_text:

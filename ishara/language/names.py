@@ -48,7 +48,7 @@ calendar: calendar, कैलेंडर, કેલેન્ડર
 microsoft store: store, microsoft store, app store, play store, स्टोर, સ્ટોર
 settings: settings, windows settings, सेटिंग्स, सेटिंग, સેટિંગ્સ, સેટિંગ, setting
 control panel: control panel, कंट्रोल पैनल, કંટ્રોલ પેનલ
-whatsapp: whatsapp, whats app, व्हाट्सएप, व्हाट्सऐप, वाट्सएप, વોટ્સએપ, વ્હોટ્સએપ, વોટસએપ
+whatsapp: whatsapp, whats app, wp, व्हाट्सएप, व्हाट्सऐप, वाट्सएप, વોટ્સએપ, વ્હોટ્સએપ, વોટસએપ
 telegram: telegram, टेलीग्राम, ટેલિગ્રામ
 zoom: zoom, zoom meeting, ज़ूम, ઝૂમ
 microsoft teams: teams, microsoft teams, टीम्स, ટીમ્સ
@@ -66,7 +66,7 @@ obs studio: obs, obs studio
 """)
 
 _SITES = """
-youtube: https://www.youtube.com: youtube, you tube, यूट्यूब, यू ट्यूब, યુટ્યુબ, યૂટ્યૂબ, યુ ટ્યુબ
+youtube: https://www.youtube.com: youtube, you tube, yt, यूट्यूब, यू ट्यूब, યુટ્યુબ, યૂટ્યૂબ, યુ ટ્યુબ
 google: https://www.google.com: google, गूगल, ગૂગલ, ગુગલ
 gmail: https://mail.google.com: gmail, g mail, जीमेल, જીમેલ, જીમેઇલ, my email, my mail, email, mail, ईमेल, ઈમેલ, ઇમેઇલ
 google maps: https://maps.google.com: google maps, maps, map, मैप, मैप्स, नक्शा, મેપ, મેપ્સ, નકશો
@@ -75,9 +75,9 @@ google docs: https://docs.google.com: google docs, गूगल डॉक्स,
 google classroom: https://classroom.google.com: google classroom, classroom, गूगल क्लासरूम, ગૂગલ ક્લાસરૂમ
 google meet: https://meet.google.com: google meet, गूगल मीट, ગૂગલ મીટ
 google translate: https://translate.google.com: google translate, translate, गूगल ट्रांसलेट, ગૂગલ ટ્રાન્સલેટ
-whatsapp web: https://web.whatsapp.com: whatsapp web, व्हाट्सएप वेब, વોટ્સએપ વેબ
-facebook: https://www.facebook.com: facebook, फेसबुक, ફેસબુક
-instagram: https://www.instagram.com: instagram, insta, इंस्टाग्राम, ઇન્સ્ટાગ્રામ, ઈન્સ્ટાગ્રામ
+whatsapp web: https://web.whatsapp.com: whatsapp web, wp web, व्हाट्सएप वेब, વોટ્સએપ વેબ
+facebook: https://www.facebook.com: facebook, fb, फेसबुक, ફેસબુક
+instagram: https://www.instagram.com: instagram, insta, ig, इंस्टाग्राम, ઇન્સ્ટાગ્રામ, ઈન્સ્ટાગ્રામ
 twitter: https://x.com: twitter, ट्विटर, ટ્વિટર
 linkedin: https://www.linkedin.com: linkedin, linked in, लिंक्डइन, લિંક્ડઇન
 github: https://github.com: github, git hub, गिटहब, ગિટહબ
@@ -275,18 +275,28 @@ def search_url(query: str, site: str | None = None) -> str:
     return SEARCH[site or "google"].format(quote_plus(query))
 
 
-_ADDRESS = re.compile(r"^(https?://)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$", re.I)
-_FILE_ENDINGS = ("txt", "pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "jpg", "jpeg", "png", "mp3", "mp4",
-                 "zip", "csv", "py", "exe", "html")
+_ADDRESS = re.compile(r"^(https?://)?((?:[a-z0-9-]+\.)+[a-z]{2,})(:\d+)?([/?#]\S*)?$", re.I)
+# Without these, "minutes.docx" and "setup.msi" would be taken for websites.
+_WEB_ENDINGS = set(["com", "org", "net", "in", "co", "io", "ai", "app", "dev", "edu", "gov", "ac", "info", "me", "tv", "uk", "us", "eu", "au", "ca", "de", "fr", "jp", "xyz", "online", "site", "shop", "store", "tech", "blog", "live", "news", "cloud", "page", "link", "to", "gg", "ly"])
+_FILE_NAME = re.compile(r"\.([a-z][a-z0-9]{1,4})$", re.I)
 
 
 def web_address(phrase: str) -> str | None:
     """A full web address for "github.com" or a spoken "github dot com", or None."""
     text = re.sub(r"\s+(?:dot|डॉट|ડોટ)\s+", ".", phrase.strip(), flags=re.I)
-    text = re.sub(r"\.(?:कॉम|કોમ)$", ".com", text).replace(" ", "")
-    if not _ADDRESS.match(text) or text.rsplit(".", 1)[-1].lower() in _FILE_ENDINGS:
+    spoken = text != phrase.strip()
+    text = re.sub(r"\s*\.\s*", ".", re.sub(r"\.(?:कॉम|કોમ)$", ".com", text))
+    if spoken and len(text.split()) <= 3:
+        text = text.replace(" ", "")  # "stack overflow dot com"
+    found = _ADDRESS.match(text)
+    if not found or not (found[1] or found[2].rsplit(".", 1)[-1].lower() in _WEB_ENDINGS):
         return None
-    return text if text.lower().startswith("http") else "https://" + text
+    return text if found[1] else "https://" + text
+
+
+def is_file_name(name: str) -> bool:
+    """True for "report.pdf", which is not a website even though it has a dot."""
+    return bool(_FILE_NAME.search(name.strip())) and web_address(name) is None
 
 
 @lru_cache(maxsize=1024)

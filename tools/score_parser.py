@@ -24,7 +24,8 @@ from ishara.language import names
 from ishara.language.parser import parse
 from ishara.language.text import name_similarity, normalize
 
-DATA = Path(__file__).resolve().parent.parent / "tests/data/blind_phrases.jsonl"
+DATA = Path(__file__).resolve().parent.parent / "tests/data"
+FILES = ("blind_phrases.jsonl", "blind_phrases_2.jsonl")  # written in two rounds, by the same kind of author
 OPENING = {"open", "open_app", "open_url", "open_folder", "open_file", "switch_to"}
 LANGUAGE = {"en": "en", "hi": "hi", "hinglish": "hi", "gu": "gu", "gujlish": "gu"}
 
@@ -39,6 +40,10 @@ def is_exam(row: dict) -> bool:
     if row["id"] in DISCUSSED:
         return False
     return hashlib.sha256(f"ishara-{row['id']}".encode()).digest()[0] % 2 == 0
+
+
+def all_rows() -> list[dict]:
+    return [json.loads(line) for file in FILES for line in (DATA / file).read_text(encoding="utf-8").splitlines()]
 
 
 def alike(a: str, b: str) -> bool:
@@ -107,7 +112,7 @@ def main() -> None:
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--mistakes", action="store_true")
     chosen = options.parse_args()
-    rows = [json.loads(line) for line in DATA.read_text(encoding="utf-8").splitlines()]
+    rows = all_rows()
     for title, half in (("practice", [r for r in rows if not is_exam(r)]), ("exam", [r for r in rows if is_exam(r)])):
         total, right = Counter(), Counter()
         for row in half:

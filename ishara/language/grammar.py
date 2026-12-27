@@ -57,18 +57,35 @@ def rule(*patterns: str, examples: Sequence[str] = (), priority: int = 0, after_
 # --- Turning the words in a slot into a value -------------------------------------------
 
 _LEADING = re.compile(
-    r"^(?:the|a|an|my|this|that|our|mera|meri|mere|मेरा|मेरी|मेरे|મારું|મારો|મારી|yeh|ye|यह|ये|આ|ek|एक|એક|अपना|अपनी)\s+",
+    r"^(?:the|a|an|my|this|that|our|vo|wo|वो|वह|उस|પેલું|પેલી|પેલો|એ|mera|meri|mere|मेरा|मेरी|मेरे|મારું|મારો|મારી|yeh|ye|यह|ये|આ|ek|एक|એક|अपना|अपनी)\s+",
     re.I)
 _APP_WORDS = re.compile(
     r"\s+(?:app|application|software|program|ऐप|एप|एप्लीकेशन|एप्लिकेशन|એપ|એપ્લિકેશન|सॉफ्टवेयर|સોફ્ટવેર)$", re.I)
 
 
+# "chhoti wali file", "સવાર વાળું રૂટિન": the last word only means "the one that is".
+_TRAILING = re.compile(r"(?:(?<=\S)|\s+)(?:वाला|वाली|वाले|વાળું|વાળો|વાળી|વાળા)$|\s+(?:wala|wali|wale|vala|vali|vale|valu|valo)$", re.I)
+
+
 def tidy(name: str) -> str:
     """Drop words that surround a name without being part of it."""
     name = name.strip(" \"'")
-    while (shorter := _LEADING.sub("", name)) != name:
+    while (shorter := _TRAILING.sub("", _LEADING.sub("", name))) != name:
         name = shorter
     return name
+
+
+# Gujarati writes "of", "in" and "to" as part of the word: વાઇફાઇનું, ડાઉનલોડ્સમાં.
+_CASE_ENDING = re.compile(r"(?<=..)(?:નું|નો|ની|ના|નાં|ને|માં|પર|થી|એ)$|(?<=[a-z]{3})(?:nu|ni|no|na|ne|ma)$")
+
+
+def _known(find: Callable[[str], Any], name: str) -> Any:
+    """Look a name up, and if nobody has heard of it, once more without its ending."""
+    return find(name) or (find(shorter) if (shorter := _CASE_ENDING.sub("", name)) != name else None)
+
+
+# "After closing everything" is a condition. A name that seems to contain one is a misreading.
+_NOT_IN_NAMES = {"after", "before", "if", "when", "until", "unless", "अगर", "यदि", "जब", "જો", "જ્યારે", "agar"}
 
 
 def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> Any:
@@ -80,13 +97,16 @@ def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> A
         return None
     if kind == "number":
         return parse_number(tokens, language)
+    if kind == "filename":
+        name = tidy(raw)
+        return name if names.is_file_name(name) and len(tokens) <= 8 else None
     if kind == "ordinal":
         return parse_ordinal(tokens[0]) if len(tokens) == 1 else None
     if kind == "keys":
         return names.parse_keys(tokens)
     if kind == "howverb":
         return raw if _asks_how(tokens) else None
-    if len(tokens) > 8:
+    if len(tokens) > 8 or any(t.text in _NOT_IN_NAMES for t in tokens):
         return None
     if kind == "title":  # a name being given, so every word of it counts
         return raw.strip(" \"'") or None
@@ -94,11 +114,11 @@ def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> A
     if kind == "name":
         return name or None
     if kind == "folder":
-        return names.find_folder(name)
+        return _known(names.find_folder, name)
     if kind == "site":
-        return names.find_search_site(name)
+        return _known(names.find_search_site, name)
     if kind == "page":
-        return names.find_settings_page(name)
+        return _known(names.find_settings_page, name)
     if kind == "known":
         return name if _is_known(name) else None
     if kind == "field":
@@ -153,6 +173,8 @@ def open_target(name: str) -> Action:
     plain = _APP_WORDS.sub("", name)
     if address := names.web_address(name):
         return Action("open_url", {"url": address})
+    if names.is_file_name(name):
+        return Action("open_file", {"name": name})
     if app := names.find_app(plain):
         if app == "settings":
             return Action("open_settings", {"page": "home"})
@@ -180,7 +202,7 @@ def open_in_new_tab(x: str) -> list[Action]:
     return [open_target(x)]  # a browser opens every address in a new tab
 
 
-@rule("<use> {x:known}", "{x:known} (<on>) <use>", "{x:known}", examples=["i want to use excel", "मुझे वर्ड में काम करना है", "મારે એક્સેલમાં કામ કરવું છે"], priority=-1)
+@rule("<use> {x:known}", "{x:known} (<on>) <use>", "{x:known}", "{x:known} (<ko>) <takeout>", "<takeout> {x:known}", examples=["i want to use excel", "मुझे वर्ड में काम करना है", "મારે એક્સેલમાં કામ કરવું છે"], priority=-1)
 def use_known(x: str) -> list[Action]:
     return [open_target(x)]
 
@@ -245,7 +267,7 @@ def close_everything() -> list[Action]:
     return [Action("close_window", {"name": "all"})]
 
 
-@rule("<switch> {x}", "(go) back to {x}", "{x} <switch>", "{x} (<on>) <go>",
+@rule("<switch> {x}", "(go) back to {x}", "{x} <switch>", "{x} (<on>) <go>", "[bring|get] {x} <front>",
       examples=["switch to chrome", "क्रोम पर जाओ", "ક્રોમ પર જાઓ"], priority=-1)
 def switch_window(x: str) -> list[Action]:
     app = names.find_app(_APP_WORDS.sub("", x))
@@ -300,6 +322,14 @@ def snap_right(x: str = "") -> list[Action]:
     return _half("right", x)
 
 
+@rule("(<arrange>) {x} (<ko>) (<on>|<to>) <left> (of) (the) (<screen>) (<arrange>) (<comma>) (<and>) (<arrange>) {y} (<ko>) (<on>|<to>) <right> (of) (the) (<screen>) (<arrange>)",
+      "(<arrange>) {y} (<ko>) (<on>|<to>) <right> (of) (the) (<screen>) (<arrange>) (<comma>) (<and>) (<arrange>) {x} (<ko>) (<on>|<to>) <left> (of) (the) (<screen>) (<arrange>)",
+      examples=["put word on the left and chrome on the right", "वर्ड बाईं तरफ और क्रोम दाईं तरफ रखो", "નોટપેડ ડાબી બાજુ અને ક્રોમ જમણી બાજુ ગોઠવો"], priority=4)
+def side_by_side(x: str, y: str) -> list[Action]:
+    this = {normalize(w) for w in ("window", "this window", "is window", "इस विंडो", "यह विंडो", "विंडो", "આ વિન્ડો", "વિન્ડો", "this", "ise", "इसे")}
+    return [*_half("left", None if normalize(x) in this else x), *_half("right", None if normalize(y) in this else y)]
+
+
 @rule("<look> (me) <desktop>", "<goto> <desktop>", "<switch> <desktop>", "<desktop> [<look>|<switch>|<open>]",
       "<desktop> (<on>) <go>", "<desktop>", "<minimize> <everything>", "<everything> (<ko>) <minimize>",
       examples=["show desktop", "minimize all windows", "डेस्कटॉप दिखाओ", "ડેસ્કટોપ બતાવો"], priority=4)
@@ -323,7 +353,7 @@ def new_tab() -> list[Action]:
     return [Action("press_keys", {"keys": "ctrl+t"})]
 
 
-@rule("<close> (<a>) <tab>", "<tab> (<ko>) <close>", examples=["close this tab", "टैब बंद करो", "ટેબ બંધ કરો"], priority=3)
+@rule("[<close>|<delete>] (<a>) <tab>", "<tab> (<ko>) [<close>|<delete>]", examples=["close this tab", "टैब बंद करो", "ટેબ બંધ કરો"], priority=3)
 def close_tab() -> list[Action]:
     return [Action("press_keys", {"keys": "ctrl+w"})]
 
@@ -397,14 +427,18 @@ def tidy_query(query: str) -> str:
     query = re.sub(r"^(?:for|about|ke baare me|के बारे में|koi|कोई|કોઈ|some|any|mujhe|मुझे|મને|મારે|मेरे लिए)\s+(?:(?:अच्छा|achha|acha|good|સારું|સારો) (?:सा |sa |ek )?)?", "",
                    query.strip(), flags=re.I)
     query = re.sub(r"\s+(?:ko|को|ને|के बारे में|ke bare me|ke baare mein|વિશે|vishe|के लिए|ke liye|માટે|ka|ke|ki|का|के|की)$", "", query, flags=re.I)
-    return query.strip(" \"'")
+    query = query.strip(" \"',")
+    return "" if normalize(query) in _SMALL else query
+
+
+_SMALL = {"", "पर", "में", "है", "हैं", "को", "के", "का", "की", "पे", "પર", "માં", "છે", "ને", "નું", "ની", "નો", "it", "this", "that", "me", "for", "on", "in", "the", "box", "bar", "par", "pe", "hai", "che"}
 
 
 @rule("<search> {q:text}", "{q:text} <search>", "<search> (the) [web|internet|net|online] (for|about) {q:text}",
       "[internet|online|web|net|इंटरनेट|ઇન્ટરનેટ] (<on>) {q:text} <search>",
       examples=["search for cricket score", "मौसम सर्च करो", "હવામાન શોધો"])
-def search_web(q: str) -> list[Action]:
-    return [Action("web_search", {"query": tidy_query(q)})]
+def search_web(q: str) -> list[Action] | None:
+    return [Action("web_search", {"query": query})] if (query := tidy_query(q)) else None
 
 
 @rule("<search> {q:text} [<on>|from] {site:site}", "<search> {site:site} (for|about) {q:text}",
@@ -413,8 +447,10 @@ def search_web(q: str) -> list[Action]:
       "{site:site} (<on>) (<ko>) <search> {q:text}", "<on> {site:site} [<search>|<play>|<look>] {q:text}",
       examples=["search for lofi music on youtube", "यूट्यूब पर अरिजीत सिंह के गाने चलाओ", "ગૂગલ પર હવામાન શોધો",
                 "youtube par cricket highlights search karo"], priority=3)
-def search_site(q: str, site: str) -> list[Action]:
+def search_site(q: str, site: str) -> list[Action] | None:
     params = {"query": tidy_query(q)}
+    if not params["query"]:
+        return None
     if site != "google":
         params["site"] = site
     return [Action("web_search", params)]
@@ -466,6 +502,11 @@ def click_nth(x: str, n: int) -> list[Action]:
     return _click(x, ordinal=n)
 
 
+@rule("<click> (at|on) (the) (point|position|spot) {a:number} (,|and|by) {b:number}", examples=["click at 640 360"], priority=5)
+def click_point(a: int, b: int) -> list[Action]:
+    return [Action("click_at", {"x": a, "y": b})]
+
+
 @rule("<double> (<a>) {n:ordinal} {x}", "{n:ordinal} {x} (<on>) (<ko>) <double>", examples=["तीसरी फोटो पर डबल क्लिक करो"], priority=4)
 def double_click_nth(x: str, n: int) -> list[Action]:
     return _click(x, count=2, ordinal=n)
@@ -503,7 +544,7 @@ def hide_numbers() -> list[Action]:
     return [Action("hide_numbers")]
 
 
-@rule("[where is|where's|point to|point at|highlight|locate] {x}", "{x} (<ka>) (<button>) [कहां है|कहाँ है|किधर है|कहां गया|kahan hai|kaha hai|kidhar hai|kidar hai|ક્યાં છે|ક્યાં ગયું|kya che|kyan chhe|kyan che]",
+@rule("[where is|where's|point to|point at|highlight|locate] {x}", "{x} (<ka>) (वाला|वाली|વાળું|wala) (<button>) [कहां है|कहाँ है|किधर है|कहां गया|kahan hai|kaha hai|kidhar hai|kidar hai|ક્યાં છે|ક્યાં ગયું|kya che|kyan chhe|kyan che]",
       examples=["where is the save button", "सेव बटन कहां है", "સેવ બટન ક્યાં છે"], priority=3)
 def where_is(x: str) -> list[Action]:
     return [Action("point_at", {"target": x})]
@@ -516,6 +557,16 @@ _SCROLL_EXAMPLES = {
     "down": ["scroll down", "नीचे स्क्रोल करो", "નીચે જાઓ"], "up": ["scroll up", "ऊपर जाओ", "ઉપર સ્ક્રોલ કરો"],
     "left": ["scroll left"], "right": ["scroll right"],
 }
+
+
+@rule("<scroll> <up> (by) {n:number} (times|lines|steps)", examples=["scroll up 5"], priority=3)
+def scroll_up_by(n: int) -> list[Action]:
+    return [Action("scroll", {"direction": "up", "amount": max(1, min(n, 100))})]
+
+
+@rule("<scroll> <down> (by) {n:number} (times|lines|steps)", examples=["scroll down 10"], priority=3)
+def scroll_down_by(n: int) -> list[Action]:
+    return [Action("scroll", {"direction": "down", "amount": max(1, min(n, 100))})]
 
 
 def _add_scroll(direction: str) -> None:
@@ -531,6 +582,7 @@ def _add_scroll(direction: str) -> None:
          f"<scroll> <page> <{direction}>", f"<scroll> <{direction}> <page>", *alone,
          examples=_SCROLL_EXAMPLES[direction], priority=1)(build)
     rule(f"<scroll> (<page>) <{direction}> <little>", f"<scroll> (<page>) <little> <{direction}>", f"(<page> (<ko>|<on>)) <little> <{direction}> (<scroll>)",
+         f"(<page> (<ko>|<on>)) <{direction}> <scroll> <little>",
          examples=["scroll down a little", "थोड़ा नीचे करो", "થોડું નીચે જાઓ"] if direction == "down" else [],
          priority=2)(build_little)
 
@@ -539,12 +591,12 @@ for _direction in ("down", "up", "left", "right"):
     _add_scroll(_direction)
 
 
-@rule("[<scroll>|<goto>] <top> (of) (<page>)", "(<page> (<ko>|<on>|<ka>)) <top> (<scroll>|<on> <scroll>)", examples=["scroll to the top", "सबसे ऊपर जाओ", "સૌથી ઉપર જાઓ"], priority=4)
+@rule("[<scroll>|<goto>] <top> (of) (<page>)", "(<page> (<ko>|<on>|<ka>)) <top> (तक|સુધી|tak|sudhi) (<scroll>|<on> <scroll>)", examples=["scroll to the top", "सबसे ऊपर जाओ", "સૌથી ઉપર જાઓ"], priority=4)
 def scroll_top() -> list[Action]:
     return [Action("scroll", {"direction": "top"})]
 
 
-@rule("[<scroll>|<goto>] <bottom> (of) (<page>)", "(<page> (<ko>|<on>|<ka>)) <bottom> (<scroll>|<on> <scroll>)", examples=["scroll to the bottom", "सबसे नीचे जाओ", "છેક નીચે જાઓ"], priority=4)
+@rule("[<scroll>|<goto>] <bottom> (of) (<page>)", "(<page> (<ko>|<on>|<ka>)) <bottom> (तक|સુધી|tak|sudhi) (<scroll>|<on> <scroll>)", examples=["scroll to the bottom", "सबसे नीचे जाओ", "છેક નીચે જાઓ"], priority=4)
 def scroll_bottom() -> list[Action]:
     return [Action("scroll", {"direction": "bottom"})]
 
@@ -581,11 +633,11 @@ def needs_writing(text: str) -> bool:
     return bool(_COMPOSE.search(text))
 
 
-@rule("<type> {text:text}", "{text:text} <type>",
+@rule("<type> {text:text}", "{text:text} <type>", "<inside> <type> {text:text}",
       examples=["type hello world", "नमस्ते दुनिया लिखो", "કેમ છો લખો", "namaste likho"], after_text=True)
 def type_text(text: str) -> list[Action] | None:
     text = _WHERE.sub("", text)
-    if not text or needs_writing(text):
+    if not text or needs_writing(text) or _WHERE.match(text + " "):
         return None
     return [Action("type_text", {"text": text})]
 
@@ -603,6 +655,12 @@ def type_into(text: str, x: str) -> list[Action] | None:
       priority=2, after_text=True)
 def press_keys(k: str) -> list[Action]:
     return [Action("press_keys", {"keys": k})]
+
+
+@rule("{k:keys}", examples=["enter"], priority=-2, after_text=True)
+def just_a_key(k: str) -> list[Action] | None:
+    """ "paste, enter". Other keys are words of their own, so they need "press"."""
+    return [Action("press_keys", {"keys": k})] if k in ("enter", "escape", "backspace") or "+" in k else None
 
 
 @rule("<press> {k:keys} {n:number} times", "{k:keys} (<ko>) {n:number} [बार|વાર|વખત|baar|bar|var|vaar|vakhat] <press>",
@@ -629,7 +687,8 @@ _shortcut("paste", "ctrl+v", f"{_IT} <paste> {_IT}",
           examples=["paste here", "पेस्ट करो", "પેસ્ટ કરો"])
 _shortcut("select_all", "ctrl+a", "select [all|everything] (text|of it)", "<everything> (<ko>) [select|सिलेक्ट|સિલેક્ટ|पसंद|પસંદ] (<do>)",
           examples=["select all", "सब सिलेक्ट करो", "બધું સિલેક્ટ કરો"], priority=5)
-_shortcut("print_page", "ctrl+p", "print (<a>) (it|page|document)", "([<page>|<file>|इसका|इसकी|इस|આની|આનું|આનો|iska|aani|aanu] (<ka>)) [print|प्रिंट|પ્રિન્ટ|print out|प्रिंटआउट] (<do>|<take>)",
+_shortcut("print_page", "ctrl+p", "print (<a>) (it|page|document|sheet|file)", "([<page>|<file>|इसका|इसकी|इस|આની|આનું|આનો|iska|aani|aanu] (<ka>)) <print> (<do>|<take>|<takeout>)",
+          "<take> (<a>) <print> (of) (<a>) (it|page|document|sheet|file)", "(<a>) [sheet|शीट|શીટ|bill|बिल|બિલ|photo|फोटो|ફોટો|chitthi|चिट्ठी|ચિઠ્ઠી] (<ka>) <print> (<do>|<take>|<takeout>)",
           examples=["print this page", "प्रिंट करो", "પ્રિન્ટ કરો"])
 _shortcut("new_line", "enter", "[new line|next line|new paragraph]", "[नई लाइन|નવી લાઇન|nayi line|navi line|अगली लाइन]",
           examples=["new line", "नई लाइन", "નવી લાઇન"], priority=5)
@@ -639,6 +698,11 @@ _shortcut("new_file", "ctrl+n", "new [file|document|note]", "[नई|નવી|n
           examples=["new document", "नई फाइल बनाओ", "નવી ફાઇલ બનાવો"], priority=4)
 _shortcut("start_menu", "win", "(<open>) (the) start menu (<open>)", "[स्टार्ट|સ્ટાર્ટ] [मेन्यू|मेनू|મેનુ|મેનૂ] (<open>)",
           examples=["open start menu", "स्टार्ट मेनू खोलो", "સ્ટાર્ટ મેનુ ખોલો"], priority=4)
+
+
+@rule("<clear> (the) {x} [box|field|bar]", "{x} (<ka>) <box> (<ko>) <clear>", examples=["clear the search box"], priority=4)
+def clear_box(x: str) -> list[Action] | None:
+    return None if x.split()[-1] in ("text", "the") else [Action("clear_text", {"target": f"{x} box"})]
 
 
 @rule("<clear> (<a>) (text|box|field|all|everything|it)", "[<everything>|<written>|<box>|इसे|આને] (<ko>) <clear>",
@@ -678,7 +742,7 @@ topic("sound")
 
 
 @rule("(<set>) <volume> (to|at|<on>) {n:number} (<percent>)", "(<computer> (<ka>)) <volume> (<ko>) {n:number} (<percent>) (<to>) <set>",
-      "{n:number} (<percent>) <volume> (<set>)",
+      "{n:number} (<percent>) <volume> (<set>)", "<volume> (<ko>) {n:number} (<percent>) (<on>|<to>) <set>",
       examples=["set volume to 50", "आवाज़ पचास करो", "અવાજ પચાસ કરો", "volume 30 percent"], priority=3)
 def set_volume(n: int) -> list[Action]:
     return [Action("set_volume", {"level": max(0, min(100, n))})]
@@ -708,7 +772,7 @@ def volume_down_little() -> list[Action]:
     return [Action("change_volume", {"by": -5})]
 
 
-@rule("(<set>) (the) <volume> (to) <full>", "(<computer> (<ka>)) <volume> (<ko>) <full> (<set>)", "<full> <volume> (<set>)",
+@rule("(<set>) (the) <volume> (to) <full>", "(<computer> (<ka>)) <volume> (<ko>) <full> (<set>)", "<full> <volume> (<on>) (<set>)",
       examples=["full volume", "आवाज़ फुल करो", "અવાજ ફુલ કરો"], priority=4)
 def volume_full() -> list[Action]:
     return [Action("set_volume", {"level": 100})]
@@ -732,7 +796,7 @@ def unmute() -> list[Action]:
     return [Action("mute", {"on": False})]
 
 
-@rule("(<set>) <brightness> (to|at|<on>) {n:number} (<percent>)", "<brightness> (<ko>) {n:number} (<percent>) (<to>) <set>",
+@rule("(<set>) <brightness> (to|at|<on>) {n:number} (<percent>)", "<brightness> (<ko>) {n:number} (<percent>) (<on>|<to>) <set>",
       examples=["set brightness to 70", "ब्राइटनेस सत्तर करो", "બ્રાઇટનેસ સિત્તેર કરો"], priority=3)
 def set_brightness(n: int) -> list[Action]:
     return [Action("set_brightness", {"level": max(0, min(100, n))})]
@@ -744,7 +808,7 @@ def brightness_up() -> list[Action]:
     return [Action("change_brightness", {"by": 20})]
 
 
-@rule("<less> (the) <brightness>", "<brightness> (<ko>) (<little>|<lot>) <less>", "[turn|make] (the) <brightness> <less>", "make (it|<screen>) (<little>) [dimmer|darker]", "dim <screen>",
+@rule("<less> (the) <brightness>", "<brightness> (<ko>) (<little>|<lot>) <less>", "[turn|make] (the) <brightness> <less>", "make (it|<screen>) (<little>) [dimmer|darker]", "dim <screen>", "<screen> (<ko>) (<little>) [<dim>|<less>]", "<brightness> (<ko>) <little> <less>",
       examples=["reduce brightness", "ब्राइटनेस कम करो", "બ્રાઇટનેસ ઓછી કરો"], priority=3)
 def brightness_down() -> list[Action]:
     return [Action("change_brightness", {"by": -20})]
@@ -768,7 +832,7 @@ def play_pause() -> list[Action]:
     return [Action("media", {"command": "play_pause"})]
 
 
-@rule("(<play>) (the) <next> <song> (<play>)", "skip (<a>) (<song>)", "<song> [change|बदलो|બદલો|badlo] (<do>)",
+@rule("(<play>) (the) <next> <song> (<play>)", "skip (<a>) (<song>)", "[दूसरा|दूसरी|બીજું|બીજો|બીજા|બીજી|biju|bijo|dusra|dusri|कोई दूसरा|કોઈ બીજું] (<song>) <play>", "play [another|a different] <song>", "<song> [change|बदलो|બદલો|badlo] (<do>)",
       examples=["next song", "अगला गाना चलाओ", "આગલું ગીત વગાડો"], priority=5)
 def next_track() -> list[Action]:
     return [Action("media", {"command": "next"})]
@@ -807,13 +871,13 @@ def lock() -> list[Action]:
     return [Action("power", {"command": "lock"})]
 
 
-@rule("[sleep|go to sleep]", "put <computer> to sleep", "sleep <computer>", "<computer> (<ko>) [sleep|स्लीप|સ્લીપ] (mode|मोड|મોડ) (<on>) (<do>|<move>)", "[स्लीप|સ્લીપ] <do>",
+@rule("[sleep|go to sleep]", "<computer> (<ko>) (<little>|थोड़ी देर|થોડી વાર) (के लिए|માટે) <tosleep>", "put <computer> to sleep", "sleep <computer>", "<computer> (<ko>) [sleep|स्लीप|સ્લીપ] (mode|मोड|મોડ) (<on>) (<do>|<move>)", "[स्लीप|સ્લીપ] <do>",
       examples=["put the computer to sleep", "कंप्यूटर स्लीप करो", "કમ્પ્યુટર સ્લીપ કરો"], priority=5)
 def sleep() -> list[Action]:
     return [Action("power", {"command": "sleep"})]
 
 
-@rule("[restart|reboot] (<computer>|<do>)", "<computer> (<ko>) [restart|reboot|रीस्टार्ट|રીસ્ટાર્ટ|रिस्टार्ट|फिर से चालू|ફરી ચાલુ|dobara chalu] (<do>)", "[रीस्टार्ट|રીસ્ટાર્ટ] <do>",
+@rule("<restart> (<computer>)", "<computer> (<ko>) <restart> (<do>)", "[restart|reboot] (<computer>|<do>)", "<computer> (<ko>) [restart|reboot|रीस्टार्ट|રીસ્ટાર્ટ|रिस्टार्ट|फिर से चालू|ફરી ચાલુ|dobara chalu] (<do>)", "[रीस्टार्ट|રીસ્ટાર્ટ] <do>",
       examples=["restart the computer", "कंप्यूटर रीस्टार्ट करो", "કમ્પ્યુટર રીસ્ટાર્ટ કરો"], priority=5)
 def restart() -> list[Action]:
     return [Action("power", {"command": "restart"})]
@@ -835,11 +899,11 @@ def sign_out() -> list[Action]:
 topic("ask")
 
 _TIME = "[time|समय|टाइम|સમય|ટાઇમ|ટાઈમ|samay]"
-_LEFT = "(है|हैं|hai|છે|che|chhe|बची है|बाकी है|बची हुई है|bachi hai|baki hai|baaki hai|બાકી છે|બચી છે|baki che|left)"
+_LEFT = "(है|हैं|hai|છે|che|chhe|शेष है|शेष|बची है|बाकी है|बची हुई है|bachi hai|baki hai|baaki hai|બાકી છે|બચી છે|baki che|left)"
 
 
-@rule("[what is|what's|tell me|show|check] (me) (the) (current) time (now|please)", "what's (the) time", "what time (is it) (now)", f"(अभी|હમણાં) {_TIME} [क्या|શું|kya|kitna|कितना] (हुआ|થયો|hua|हो रहा) (है|છે|hai|che)",
-      f"{_TIME} [बताओ|બતાવો|batao|કહો|bolo]", "[कितने बजे|kitne baje|कितना बजा|કેટલા વાગ્યા|ketla vagya] (हैं|है|છે|hain|hai|che)", "time",
+@rule(f"{_TIME} <tell>", "[कितने बज गए|कितने बज गये|કેટલા વાગી ગયા|ketla vagi gaya|kitne baj gaye] (हैं|છે)", "[what is|what's|tell me|show|check] (me) (the) (current) time (now) (please)", "what's (the) time", "what time (is it) (now)", f"(अभी|હમણાં) {_TIME} [क्या|શું|kya|kitna|कितना] (हुआ|થયો|hua|हो रहा) (है|છે|hai|che)",
+      "[कितने बजे|kitne baje|कितना बजा|કેટલા વાગ્યા|ketla vagya] (हैं|है|છે|hain|hai|che)", "time",
       examples=["what time is it", "कितने बजे हैं", "કેટલા વાગ્યા છે"], priority=5)
 def tell_time() -> list[Action]:
     return [Action("tell", {"what": "time"})]
@@ -861,7 +925,8 @@ def tell_battery() -> list[Action]:
     return [Action("tell", {"what": "battery"})]
 
 
-@rule("[what is|what's|read|describe|tell me what is|tell me what's] (on) (the|my|this) screen", "<screen> (<on>) [क्या|શું|kya|shu] (है|છે|hai|che)",
+@rule("(<screen> (<on>)) (ये|यह|इसमें|यहां|આ|આમાં|અહીં|ye|aa) [क्या|શું|kya|shu|su] [आया|आ गया|लिखा|लिखा हुआ|दिख रहा|આવ્યું|લખ્યું|લખેલું|દેખાય|aaya|likha|avyu|lakhyu] (है|છે|hai|che)",
+      "[what is|what's|read|describe|tell me what is|tell me what's] (on) (the|my|this) screen", "<screen> (<on>) [क्या|શું|kya|shu] (है|છે|hai|che)",
       "<screen> [पढ़ो|વાંચો|padho|vancho]", "what can i [click|press] (here)",
       examples=["what is on my screen", "स्क्रीन पर क्या है", "સ્ક્રીન પર શું છે"], priority=5)
 def tell_screen() -> list[Action]:
@@ -874,7 +939,9 @@ def tell_window() -> list[Action]:
     return [Action("tell", {"what": "window"})]
 
 
-@rule("[what did i copy|what is copied|what have i copied|what's copied]", "[read|show] (me) (the|my) clipboard",
+@rule("[clipboard|क्लिपबोर्ड|ક્લિપબોર્ડ] (<on>) [क्या|શું|kya|shu|su] (copy|कॉपी|કોપી|saved) (किया|કર્યું|हुआ) (है|છે|hai|che)",
+      "[क्या|શું|kya|shu|su] [copy|कॉपी|કોપી] (किया|કર્યું|हुआ) (है|છે|hai|che)",
+      "[what did i copy|what is copied|what have i copied|what's copied]", "[read|show] (me) (the|my) clipboard",
       "(मैंने|મેં|maine|me|mene) (अभी|હમણાં) [क्या|શું|kya|shu] [copy|कॉपी|કોપી] [किया|કર્યું|kiya|karyu|कर रखा] (है|था|છે|હતું|hai|tha|che|hatu)",
       examples=["what did i copy", "मैंने क्या कॉपी किया है", "મેં શું કોપી કર્યું છે"], priority=5)
 def tell_clipboard() -> list[Action]:
@@ -895,6 +962,11 @@ def create_folder(x: str) -> list[Action]:
       "{f:folder} (<on>) {x:title} <named> (<a>) <folder> <make>", "{x:title} <named> (<a>) <folder> {f:folder} (<on>) <make>",
       examples=["create a folder called notes on the desktop", "डेस्कटॉप पर काम नाम का फोल्डर बनाओ", "ડેસ્કટોપ પર કામ નામનું ફોલ્ડર બનાવો"], priority=4)
 def create_folder_in(x: str, f: str) -> list[Action]:
+    return [Action("create_folder", {"name": x, "where": f})]
+
+
+@rule("{f:folder} (<on>) (<a>) (<new>) <folder> <make> {x:title} <named>", examples=["desktop par folder banao college naam se"], priority=4)
+def create_folder_there(f: str, x: str) -> list[Action]:
     return [Action("create_folder", {"name": x, "where": f})]
 
 
@@ -923,6 +995,22 @@ def move(x: str, f: str) -> list[Action]:
     return [Action("move_file", {"name": x, "to": f})]
 
 
+@rule("<move> (<a>) (<file>|<folder>) {x} from {g:folder} [to|into] {f:folder}", "{g:folder} <from> {x} (<file>|<folder>) (<ko>) {f:folder} (<on>|<to>) <move>",
+      examples=["move resume from downloads to documents"], priority=5)
+def move_from(x: str, g: str, f: str) -> list[Action]:
+    return [Action("move_file", {"name": x, "where": g, "to": f})]
+
+
+@rule("<move> [it|this|that|them] <to> {f:folder}", "(इसे|उसे|આને|તેને|ise|use|ene) {f:folder} (<on>|<to>) <move>", examples=["move it to documents"], priority=2)
+def move_it(f: str) -> list[Action]:
+    return [Action("move_file", {"name": "it", "to": f})]
+
+
+@rule("<delete> {x:filename}", "{x:filename} (<ko>) <delete>", examples=["delete old.txt"], priority=4)
+def delete_named_file(x: str) -> list[Action]:
+    return [Action("delete_file", {"name": x})]
+
+
 @rule("<delete> (<a>) [<file>|<folder>] (<named>) {x}", "<delete> {x} [<file>|<folder>]", "{x} (<named>) (<ka>) [<file>|<folder>] (<ko>) <delete>",
       examples=["delete the file old notes", "पुराना फोल्डर डिलीट करो", "જૂની ફાઇલ ડિલીટ કરો"], priority=2)
 def delete_file(x: str) -> list[Action]:
@@ -939,7 +1027,7 @@ def delete_file_in(x: str, f: str) -> list[Action]:
 topic("teach")
 
 
-@rule("<howto> {task:text}", "(<me>) {task:text} <howafter>", "how [to|do i|can i|do you] {task:text}", "(<me>) {task:text} <how> {rest:howverb}",
+@rule("(<me>) {task:text} <how> {rest:howverb} (<comma>) (<me>) (धीरे धीरे|ધીમે ધીમે) <teachme>", "<howto> {task:text}", "(<me>) {task:text} <howafter>", "how [to|do i|can i|do you] {task:text}", "(<me>) {task:text} <how> {rest:howverb}",
       examples=["teach me how to change the wallpaper", "स्क्रीनशॉट कैसे लें", "ફોલ્ડર કેવી રીતે બનાવવું", "wifi connect kaise kare"], priority=6)
 def teach(task: str, rest: str = "") -> list[Action]:
     task = re.sub(r"^(?:to|how to|कि|કે|ki|ke|i|main|मैं|હું|hu|hun|mujhe|मुझे|મારે)\s+", "", f"{task} {rest}".strip(), flags=re.I)
@@ -979,7 +1067,7 @@ def repeat() -> list[Action]:
 @rule("[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) <routine> (<named>) {x:title}", "[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) {x:title} <routine>",
       "[remember|store] [this|that|it|these|those] as {x:title}", "[<save>|<make>] (<a>) <routine> (as|<named>) {x:title}",
       "[इसे|यह|આને|આ|ise|isko] {x:title} (<named>) (<routine>) [याद रखो|યાદ રાખો|yaad rakho|yad rakho|yaad rakhjo]", "{x:title} (<named>) (<ka>) <routine> [<make>|<save>]",
-      "[इसे|यह|આને|આ|ise|isko] {x:title} (<named>) (<ka>) <routine> (<on>|<ko>) (<ka>) [<make>|<save>|<arrange>]", "[इसे|यह|આને|આ|ise|isko] {x:title} <named> <save>",
+      "[इसे|यह|આને|આ|ise|isko] {x:title} (<named>) (<ka>) <routine> (<on>|<ko>) (<ka>) [<make>|<save>|<arrange>]", "[इन|आ|આ|these|in] (चरणों|<step>|સ્ટેપને) (<ko>) {x:title} <named> [<save>|याद रखो|યાદ રાખો]", "[इसे|यह|આને|આ|ise|isko] {x:title} <named> <save>",
       examples=["save this as a routine called study mode", "इसे पढ़ाई नाम से याद रखो", "સવાર નામનું રૂટિન બનાવો"], priority=5)
 def save_routine(x: str) -> list[Action]:
     return [Action("save_routine", {"name": x})]
@@ -1018,7 +1106,8 @@ def stop_recording() -> list[Action]:
 topic("ishara")
 
 
-@rule("[<look>|<open>] (me) (the|my) [history|हिस्ट्री|હિસ્ટ્રી]", "[history|हिस्ट्री|હિસ્ટ્રી|इतिहास|ઇતિહાસ] (<look>|<open>)", "what did you do", "[तुमने क्या किया|tumne kya kiya|તમે શું કર્યું]",
+@rule("(अब तक|आज|આજે|અત્યાર સુધી|aaj|aaje|today) (तुमने|आपने|તમે|તેં|tumne|aapne|tame) (जो) [क्या क्या|क्या|શું શું|શું|kya kya|kya|su su|shu shu|su|shu|कार्य|काम] [किया|किए|કર્યું|kiya|karyu] (है|हैं|છે|hai|che) (<comma>) (उसकी|उनकी|इसकी|એની|તેની|uski|eni) (<history>) (<look>|<tell>)",
+      "[<look>|<open>] (me) (the|my) [history|हिस्ट्री|હિસ્ટ્રી]", "[history|हिस्ट्री|હિસ્ટ્રી|इतिहास|ઇતિહાસ] (<look>|<open>)", "what did you do", "[तुमने क्या किया|tumne kya kiya|તમે શું કર્યું]",
       examples=["show history", "हिस्ट्री दिखाओ", "હિસ્ટ્રી બતાવો"], priority=5)
 def show_history() -> list[Action]:
     return [Action("show_panel", {"page": "history"})]
@@ -1030,7 +1119,7 @@ def show_routines() -> list[Action]:
     return [Action("show_panel", {"page": "routines"})]
 
 
-@rule("[<open>|<look>] (the|your) ishara (<settings>)", "[ishara|इशारा|ઇશારા] (<ka>) <settings> (<open>)", "<open> your <settings>",
+@rule("[<open>|<look>] (the|your) ishara (<settings>)", "[ishara|इशारा|ઇશારા|ઇશારાનું|ઇશારાના|ઇશારાની|ઇશારાનાં|ઈશારાનું|isharana|isharani] (<ka>) <settings> (<open>)", "<open> your <settings>",
       examples=["open ishara settings", "इशारा की सेटिंग खोलो"], priority=6)
 def show_settings() -> list[Action]:
     return [Action("show_panel", {"page": "settings"})]
@@ -1044,13 +1133,41 @@ def show_help() -> list[Action]:
 
 
 @rule("[speak|talk|reply|answer|listen] (to me) in {l:language}", "[change|switch|set] (the|your) language to {l:language}", "[speak|switch to|use] {l:language}",
-      "{l:language} (<on>) [बोलो|बात करो|બોલો|વાત કરો|bolo|baat karo|जवाब दो|જવાબ આપો|vaat karo]", "[भाषा|ભાષા|bhasha|language] {l:language} (<do>|<set>)",
+      "{l:language} (<on>) <talk>", "[भाषा|ભાષા|bhasha|language] {l:language} (<do>|<set>)",
       examples=["speak in hindi", "गुजराती में बोलो", "હિન્દીમાં બોલો"], priority=6)
 def set_language(l: str) -> list[Action]:  # noqa: E741
     return [Action("set_language", {"language": l})]
 
 
-@rule("wait ({n:number}) [second|seconds]", "{n:number} [second|seconds|सेकंड|સેકન્ડ] [रुको|રાહ જુઓ|ruko|wait|रुक जाओ] (<do>)",
+@rule("say {text:text}", "speak out {text:text}", "(<loudly>) [बोलो|बोल|બોલો|બોલ|bolo|bol] {text:text}", "{text:text} [बोलो|बोल दो|બોલો|બોલી દો|bolo]",
+      examples=["say good morning", "नमस्ते बोलो", "કેમ છો બોલો"], priority=-3)
+def say(text: str) -> list[Action]:
+    return [Action("say", {"text": text})]
+
+
+@rule("[next slide|go to the next slide|next slide please]", "<next> <slide> (<on>|<ko>) (<go>|<open>|<scroll>|<look>)", "<slide> (<ko>) [आगे|આગળ|aage|aagal] (<do>|<go>|<scroll>)",
+      examples=["next slide", "अगली स्लाइड", "આગલી સ્લાઇડ"], priority=6)
+def next_slide() -> list[Action]:
+    return [Action("press_keys", {"keys": "right"})]
+
+
+@rule("[previous slide|last slide|go back one slide]", "<previous> <slide> (<on>|<ko>) (<go>|<open>|<scroll>|<look>)", "<slide> (<ko>) [पीछे|પાછળ|piche|pachal] (<do>|<go>|<scroll>)",
+      examples=["previous slide", "पिछली स्लाइड", "પાછલી સ્લાઇડ"], priority=6)
+def previous_slide() -> list[Action]:
+    return [Action("press_keys", {"keys": "left"})]
+
+
+@rule("[<enable>|<play>|<open>|begin|present] (<a>) <slideshow>", "<slideshow> (<ko>) [<enable>|<play>]", examples=["start the slideshow", "स्लाइडशो शुरू करो", "સ્લાઇડશો શરૂ કરો"], priority=6)
+def start_slideshow() -> list[Action]:
+    return [Action("press_keys", {"keys": "f5"})]
+
+
+@rule("[<stop>|<disable>|<close>|end] (<a>) <slideshow>", "<slideshow> (<ko>) [<stop>|<disable>|<close>]", examples=["end the slideshow", "स्लाइडशो बंद करो", "સ્લાઇડશો બંધ કરો"], priority=7)
+def end_slideshow() -> list[Action]:
+    return [Action("press_keys", {"keys": "escape"})]
+
+
+@rule("wait ({n:number}) [second|seconds]", "{n:number} [second|seconds|सेकंड|સેકન્ડ] (तक|સુધી|के लिए|માટે) [प्रतीक्षा|इंतज़ार|इंतजार|રાહ જુઓ|થોભો|ઊભા રહો] (<do>)", "{n:number} [second|seconds|सेकंड|સેકન્ડ] [रुको|રાહ જુઓ|ruko|wait|रुक जाओ] (<do>)",
       examples=["wait 3 seconds", "तीन सेकंड रुको"], priority=5)
 def wait(n: int = 2) -> list[Action]:
     return [Action("wait", {"seconds": float(max(1, min(n, 10)))})]

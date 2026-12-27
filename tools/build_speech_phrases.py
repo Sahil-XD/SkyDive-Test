@@ -10,7 +10,6 @@ spelling, and only phrases that the command parser understands.
 
 from __future__ import annotations
 
-import json
 import random
 import re
 import struct
@@ -28,7 +27,7 @@ from ishara.language.patterns import Maybe, Pattern, Slot, Words
 from ishara.language.text import normalize, script_of
 from ishara.voice.models import MODELS
 from ishara.voice.phrases import RESPELLED
-from tools.score_parser import is_exam
+from tools.score_parser import all_rows, is_exam
 
 LANGUAGES = ("en", "hi", "gu")
 PER_RULE, PER_TEMPLATE = 26, 10
@@ -340,13 +339,7 @@ class Builder:
 
 def corpus() -> list[str]:
     found = [example for rule in grammar.RULES for example in rule.examples]
-    for file in ("blind_phrases.jsonl", "practice_phrases.jsonl"):
-        path = ROOT / "tests/data" / file
-        for line in path.read_text(encoding="utf-8").splitlines():
-            row = json.loads(line)
-            if file == "practice_phrases.jsonl" or not is_exam(row):
-                found.append(row["text"])
-    return found
+    return found + [row["text"] for row in all_rows() if not is_exam(row)]
 
 
 def main() -> None:

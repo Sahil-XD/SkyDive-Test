@@ -151,7 +151,10 @@ _SHORT = {"kr": "kar", "kro": "karo", "krdo": "kardo", "krna": "karna", "krke": 
           "kru": "karu", "krte": "karte", "krta": "karta", "nhi": "nahi", "mt": "mat", "yr": "yaar", "mje": "mujhe",
           "muje": "mujhe", "kse": "kaise", "bnd": "band", "bnao": "banao", "vol": "volume", "mein": "me", "nahin": "nahi",
           "hain": "hai", "yahan": "yaha", "kahan": "kaha", "wahan": "vaha", "yahaan": "yaha", "kahaan": "kaha", "haan": "ha",
-          "han": "ha", "hoon": "hu", "hun": "hu", "karein": "kare", "karen": "kare"}
+          "han": "ha", "hoon": "hu", "hun": "hu", "karein": "kare", "karen": "kare",
+          "sb": "sab", "sbse": "sabse", "tk": "tak", "h": "hai", "k": "ke", "rha": "raha", "rhi": "rahi", "rhe": "rahe", "bna": "bana",
+          "chla": "chala", "chlao": "chalao", "lga": "laga", "lgao": "lagao", "hta": "hata", "htao": "hatao", "khl": "khol", "khlo": "kholo",
+          "bjao": "bajao", "jldi": "jaldi", "dkhao": "dikhao", "dikha": "dikha", "mjhe": "mujhe", "aur": "aur", "ek": "ek"}
 _CONTRACTIONS = {"whats": "what's", "wheres": "where's", "hows": "how's", "dont": "don't", "cant": "can't", "im": "i'm",
                  "lets": "let's", "plz": "please", "pls": "please"}
 
