@@ -146,6 +146,10 @@ class Desktop(ABC):
         """Read the "taskbar" or the "desktop"."""
 
     @abstractmethod
+    def still_there(self, control: Control) -> Control | None:
+        """The same control as it is now, or None if it is gone or has become something else."""
+
+    @abstractmethod
     def reveal(self, matches: Callable[[Control], bool]) -> bool:
         """Scroll something into view that is further down the page. False if there is no such thing."""
 

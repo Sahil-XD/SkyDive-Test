@@ -154,6 +154,16 @@ class Controls:
             log.debug("skipped a control: %s", exc)
             return None
 
+    def refresh(self, control: Control) -> Control | None:
+        """Read one control again. None if it is gone or its name has changed."""
+        self._uia  # noqa: B018 - connects this thread if it is new
+        try:
+            element = control.handle.BuildUpdatedCache(self._local.single)
+        except (comtypes.COMError, AttributeError, ValueError):
+            return None
+        now = self._to_control(element, control.id, control.parent, control.area)
+        return now if now and now.name == control.name and now.role == control.role and now.rect.area else None
+
     def reveal(self, handle: int, matches: Callable[[Control], bool]) -> bool:
         """Find something that is out of sight and ask the program to scroll to it."""
         for control in self.read_window(handle, "window", hidden=True):

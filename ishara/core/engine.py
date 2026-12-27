@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from ..desktop.base import Control, Desktop, Problem, Snapshot
+from ..desktop.base import Control, Desktop, Picture, Problem, Snapshot
 from ..language import quick
 from ..language.numbers import parse_number
 from ..language.parser import Parsed, parse
@@ -94,6 +94,8 @@ class Engine:
         self._origin = PERSON
         self._request = 0
         self._snapshot: Snapshot | None = None
+        self.picture: Picture | None = None  # the last one the AI was given
+        self.last_status, self.last_text = DONE, ""  # how the latest step went
 
         self._thread = threading.Thread(target=self._work, name="ishara-engine", daemon=True)
         self._thread.start()
@@ -356,7 +358,15 @@ class Engine:
         assert self.brain is not None
         self._begin(text, language, AI, early.request if early else None)
         self.events.emit("request", text=text, language=language)
-        self.brain.carry_out(text, language, self)
+        self.events.emit("steps", items=[])
+        try:
+            self.brain.carry_out(text, language, self)
+        except Problem as exc:
+            self._say(exc.key, "problem", **exc.details)
+
+    def done_so_far(self) -> list[str]:
+        """Steps already taken for this request, before the AI was asked."""
+        return [e.text for e in self.history.entries if e.request == self._request and e.status == DONE]
 
     # --- Starting before the sentence is finished ------------------------------------------------------
 
@@ -400,7 +410,7 @@ class Engine:
 
     def _begin(self, said: str, language: str, origin: str, request: int | None = None) -> None:
         self._said, self._origin, self.language = said, origin, language
-        self._typed, self._snapshot = "", None
+        self._typed, self._snapshot, self.picture = "", None, None
         self._request = self.history.new_request() if request is None else request
         self._set_working(True)
 
@@ -451,6 +461,7 @@ class Engine:
             self._say("failed", "problem")
             return None
         text = reply(outcome.message, self.language, **outcome.details)
+        self.last_status, self.last_text = DONE, text
         self.events.emit("step", index=index, status="done", text=text)
         if action.name not in NOT_IN_ROUTINES:
             lasting = outcome.lasting or action
@@ -467,7 +478,8 @@ class Engine:
         return outcome
 
     def context(self) -> Context:
-        return Context(self.language, self._origin, self._said, self._check, self.pause_for, self._labels, self._snapshot)
+        return Context(self.language, self._origin, self._said, self._check, self.pause_for, self._labels, self._snapshot,
+                       self.picture)
 
     def _external(self, action: Action, context: Context) -> Outcome:
         """A step on the computer. When several things fit, ask which one is meant."""
@@ -498,6 +510,7 @@ class Engine:
         return chosen
 
     def _note(self, action: Action, index: int, status: str, text: str) -> None:
+        self.last_status, self.last_text = status, text
         self.events.emit("step", index=index, status=status, text=text)
         if action.name not in NOT_IN_ROUTINES:
             self.history.add(self._request, self._said, action, text, self._origin, status)

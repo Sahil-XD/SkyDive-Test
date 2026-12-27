@@ -182,6 +182,13 @@ class FakeDesktop(Desktop):
             control.area = area
         return Snapshot(None, controls)
 
+    def still_there(self, control: Control) -> Control | None:
+        front = self.front
+        if front is None or control.handle not in front.controls:
+            return None
+        now = self._control(control.id, control.handle, front)
+        return now if now.name == control.name else None
+
     def reveal(self, matches: Callable[[Control], bool]) -> bool:
         front = self.front
         for control in front.controls if front else []:

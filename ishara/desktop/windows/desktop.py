@@ -73,6 +73,9 @@ class WindowsDesktop(Desktop):
                         break
         return Snapshot(None, self.controls.read_window(handle, area) if handle else [])
 
+    def still_there(self, control: Control) -> Control | None:
+        return self.controls.refresh(control)
+
     def reveal(self, matches: Callable[[Control], bool]) -> bool:
         window = self.active_window()
         if window is None or not self.controls.reveal(window.handle, matches):
@@ -273,7 +276,18 @@ class WindowsDesktop(Desktop):
     # Controls ------------------------------------------------------------------------------
 
     def press(self, control: Control) -> bool:
-        return self.controls.press(control)
+        if not self.controls.press(control):
+            return False
+        if control.role != "menu item" or control.area != "window" or control.state == "expanded" or "expand" not in control.can:
+            return True
+        # Older programs accept the request to open a menu and then do nothing.
+        window, end = self.active_window(), time.monotonic() + 0.5
+        while window and time.monotonic() < end:
+            now = self.still_there(control)
+            if toplevel.popups_of(window) or (now and now.state == "expanded"):
+                return True
+            time.sleep(0.03)
+        return False
 
     def click(self, x: int, y: int, button: str = "left", count: int = 1) -> None:
         if self.on_pointer:

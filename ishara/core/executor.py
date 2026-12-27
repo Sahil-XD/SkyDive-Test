@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from ..desktop.base import Control, Desktop, Problem, Rect, Snapshot, Window
+from ..desktop.base import Control, Desktop, Picture, Problem, Rect, Snapshot, Window
 from ..language import names
 from ..language.replies import folder_name, reply, say_date, say_time
 from . import files, match
@@ -74,6 +74,7 @@ class Context:
     pause: Callable[[float], None]  # waits, but wakes up for "stop"
     labels: dict[int, Control] = field(default_factory=dict)  # the numbers on the screen
     snapshot: Snapshot | None = None  # what the AI was looking at
+    picture: Picture | None = None
 
 
 # Shortcuts that take back other shortcuts.
@@ -117,7 +118,12 @@ class Executor:
         if number := re.fullmatch(r"\[?(\d{1,4})\]?", phrase.strip()):
             labels = context.labels or ({c.id: c for c in context.snapshot.controls} if context.snapshot else {})
             if (found := labels.get(int(number[1]))) is not None:
-                return found
+                # It was read a moment ago. Make sure it is still there and still
+                # the same thing before anything happens to it.
+                now = self.desktop.still_there(found)
+                if now is None:
+                    raise Problem("number_not_found", name=number[1])
+                return now
             if phrase.startswith("[") and context.origin == AI:
                 raise Problem("number_not_found", name=number[1])
             phrase = number[1]  # the "5" key of the calculator
@@ -326,7 +332,9 @@ class Executor:
 
     def do_click_at(self, action: Action, context: Context) -> Outcome:
         x, y = action["x"], action["y"]
-        snapshot = context.snapshot or self.desktop.snapshot()
+        if picture := context.picture:  # the AI counts pixels of a smaller picture
+            x, y = round(x * picture.scale) + picture.left, round(y * picture.scale) + picture.top
+        snapshot = self.desktop.snapshot()
         under = [c for c in snapshot.controls if match.usable(c) and c.rect.contains(x, y)]
         control = min(under, key=lambda c: c.rect.area, default=None)
         context.check(action, control)
