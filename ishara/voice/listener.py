@@ -180,7 +180,7 @@ class Listener:
             elif heard and not settled and voice.quiet_for >= _SETTLED and time.monotonic() - since >= _SETTLED:
                 settled = True
                 self._tell_partial(heard, True)
-            if voice.quiet_for >= self._pause_after(heard) or voice.waited > _LONGEST:
+            if (voice.quiet_for >= self._pause_after(heard) and not voice.stirring) or voice.waited > _LONGEST:
                 self._finish(voice)
                 return
             if heard is None and voice.quiet_for > 1.5:

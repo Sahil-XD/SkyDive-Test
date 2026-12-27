@@ -106,14 +106,22 @@ def _selftest() -> int:
     """Used on the packaged program, where a missing file shows only when it is needed."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     problems = []
+    report = (data_folder() / "selftest.txt").open("w", encoding="utf-8")  # the packaged program has no console
+
+    def print(text: str) -> None:
+        for out in (report, sys.stdout):
+            with contextlib.suppress(OSError, UnicodeError):
+                out.write(text + "\n")
+                out.flush()
 
     def check(name: str, act: object) -> None:
         try:
             result = act()  # type: ignore[operator]
-            print(f"good  {name}{f': {result}' if result is not None else ''}", flush=True)
+            print(f"good  {name}{f': {result}' if result is not None else ''}")
         except Exception as exc:
             problems.append(name)
-            print(f"BAD   {name}: {type(exc).__name__}: {exc}", flush=True)
+            logging.exception("%s", name)
+            print(f"BAD   {name}: {type(exc).__name__}: {exc}")
 
     def fonts() -> str:
         from PySide6.QtGui import QFontDatabase
@@ -184,7 +192,8 @@ def _selftest() -> int:
                       ("AI services", services), ("computer", windows),
                       *((("secrets", secret), ("voices", voices)) if sys.platform == "win32" else ())):
         check(name, act)
-    print("everything works" if not problems else f"problems with: {', '.join(problems)}", flush=True)
+    print("everything works" if not problems else f"problems with: {', '.join(problems)}")
+    report.close()
     return 1 if problems else 0
 
 

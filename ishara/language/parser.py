@@ -237,7 +237,8 @@ def _readings(tokens: list[Token]) -> list[list[Token]]:
     known = _INDEX.scan(tokens)
     whole_words = {at for spots in known.values() for at in spots}
     for at, token in enumerate(tokens):
-        ending = next((e for e in _ENDINGS if token.text.endswith(e) and len(token.text) > len(e) + 1), None)
+        # What is left must be a word: જૂની is "old", not "of જૂ".
+        ending = next((e for e in _ENDINGS if token.text.endswith(e) and sum(c.isalpha() for c in token.text[: -len(e)]) >= 2), None)
         if ending is None or at in whole_words:
             divided.append(token)
             continue

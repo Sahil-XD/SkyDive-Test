@@ -68,3 +68,71 @@ jobs:
           name: desktop-${{ matrix.os }}
           path: test-output
           retention-days: 7
+
+  package:
+    name: Build Ishara.exe
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install --quiet . "pyinstaller>=6.22"
+      - name: Build
+        run: pyinstaller --noconfirm --log-level WARN packaging/ishara.spec
+      - name: Check that everything is inside
+        shell: pwsh
+        run: |
+          $env:ISHARA_HOME = "$env:RUNNER_TEMP\ishara-check"
+          $check = Start-Process dist\Ishara\Ishara.exe -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content "$env:ISHARA_HOME\selftest.txt"
+          if ($check.ExitCode -ne 0) { Get-Content "$env:ISHARA_HOME\ishara.log"; exit 1 }
+          "{0:N0} MB" -f ((Get-ChildItem dist -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Ishara-windows
+          path: dist
+          retention-days: 30
+
+  tour:
+    name: Use Ishara.exe (${{ matrix.os }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - uses: actions/download-artifact@v5
+        with:
+          name: Ishara-windows
+          path: dist
+      - run: python -m pip install --quiet comtypes "mss>=10.2" "PySide6-Essentials<6.13"
+      - name: Quieten the machine
+        shell: pwsh
+        run: |
+          Get-Process WWAHost, UserOOBEBroker, wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
+          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Edge /v HideFirstRunExperience /t REG_DWORD /d 1 /f
+          reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe" /v Debugger /t REG_SZ /d C:\Windows\System32\systray.exe /f
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          exit 0
+      - name: Use it like a person would
+        run: python tools/tour.py test-output/tour --exe dist/Ishara/Ishara.exe
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: tour-${{ matrix.os }}
+          path: test-output
+          retention-days: 7

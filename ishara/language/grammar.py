@@ -712,7 +712,8 @@ def clear_text() -> list[Action]:
     return [Action("clear_text")]
 
 
-@rule("<delete> (it|this|that|selection|text|selected)", "[इसे|यह|આને|આ|isko|ise|ye] <delete>",
+@rule("<delete> (it|this|that|selection|text|selected)", "[इसे|यह|આને|આ|isko|ise|ye] <delete>", "<delete> [the|this|that] [file|folder|photo|picture|mail|email|message]",
+      "(इस|यह|ये|આ|is|ye|aa) [<file>|<folder>|फोटो|ફોટો|photo|मेल|મેલ|मैसेज|મેસેજ] (<ko>) <delete>",
       examples=["delete this", "इसे डिलीट करो", "આને ડિલીટ કરો"], priority=3)
 def delete_selection() -> list[Action]:
     return [Action("press_keys", {"keys": "delete"})]

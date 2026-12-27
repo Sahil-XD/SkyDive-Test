@@ -27,6 +27,11 @@ class Voice:
         self.waited = 0.0  # seconds altogether
         self._recent: deque[bool] = deque(maxlen=4)
 
+    @property
+    def stirring(self) -> bool:
+        """Something was heard just now. It may be the start of the next word."""
+        return any(self._recent)
+
     def feed(self, piece: bytes) -> None:
         loud = _loudness(piece)
         # The background is the quietest it has been, creeping up in case the room

@@ -15,7 +15,7 @@ dist/
 *.log
 history.jsonl
 settings.json
-keys.bin
+keys.json
 models/
 
 # Test output
