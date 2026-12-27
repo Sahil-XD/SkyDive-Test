@@ -104,7 +104,7 @@ def clean_params(name: str, params: dict[str, Any]) -> dict[str, Any]:
     clean: dict[str, Any] = {}
     for key, param in spec.params.items():
         value = params.get(key)
-        if value is None or value == "" and param.kind != "string":
+        if value is None or (value == "" and param.kind != "string"):
             if param.required:
                 raise BadParams(f"{name}: {key} is required")
             continue

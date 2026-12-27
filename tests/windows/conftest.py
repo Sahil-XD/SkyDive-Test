@@ -71,7 +71,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Ishara test page</title>
 <button onclick="say('saved ' + document.getElementById('name').value)">Save details</button>
 <label><input type="checkbox" onchange="say('box ' + this.checked)"> Remember me</label>
 <button onclick="say('sent')">Send</button> <button onclick="say('સાચવ્યું')">સાચવો</button>
-<p id="out">nothing yet</p><div class="tall"></div><p>The very end</p>
+<p id="out">nothing yet</p><div class="tall"></div><button>Bottom button</button><p>The very end</p>
 <script>function say(t){document.getElementById('out').textContent = t; document.title = t}</script>"""
 
 

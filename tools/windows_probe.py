@@ -33,7 +33,7 @@ def section(name):
         start = time.perf_counter()
         try:
             report[name] = fn()
-        except Exception as exc:  # noqa: BLE001 - a probe reports every failure
+        except Exception as exc:
             report[name] = {"error": f"{type(exc).__name__}: {exc}"}
         elapsed = round((time.perf_counter() - start) * 1000)
         print(f"\n=== {name} ({elapsed} ms)")
@@ -143,7 +143,7 @@ def describe_tree(hwnd, limit=80):
         )
         try:
             kids = element.GetCachedChildren()
-        except Exception:  # noqa: BLE001
+        except Exception:
             kids = None
         if kids:
             for i in reversed(range(kids.Length)):

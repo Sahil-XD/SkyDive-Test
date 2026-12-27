@@ -8,7 +8,7 @@ import os
 import sys
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 log = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ class Settings:
     keep_history_days: int = 30
     setup_done: bool = False
 
-    _choices = {"language": ("en", "hi", "gu"), "reply_in": ("same", "en", "hi", "gu"), "speed": ("slow", "normal", "fast"),
+    _choices: ClassVar[dict[str, tuple[str, ...]]] = {"language": ("en", "hi", "gu"), "reply_in": ("same", "en", "hi", "gu"), "speed": ("slow", "normal", "fast"),
                 "share_screen": ("ask", "always", "never"), "speech_engine": ("offline", "gemini", "groq", "openai", "sarvam")}
 
     @classmethod

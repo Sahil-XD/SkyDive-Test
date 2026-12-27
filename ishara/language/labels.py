@@ -81,7 +81,7 @@ clear: clear, clear all | क्लियर, साफ करो, मिटा�
 start: start, start menu, start button, windows button | स्टार्ट, शुरू | સ્ટાર્ટ, શરૂ
 """
 
-_DIGITS = "zero one two three four five six seven eight nine".split()
+_DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
 _BY_SPELLING: dict[str, list[str]] = {}
 _BY_SOUND: dict[str, list[str]] = {}

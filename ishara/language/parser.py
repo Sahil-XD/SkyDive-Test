@@ -12,28 +12,25 @@ before an English verb, or after a Hindi or Gujarati verb.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cache
 
 from ..core.actions import Action
 from . import names
 from .grammar import RULES, Rule, convert
-from .patterns import Index, Match, Pattern
+from .patterns import Index, Match, Pattern, Words
 from .text import Token, edit_similarity, roman, script_of, tokenize
 from .words import GROUPS
 
-_INDEX = Index([*GROUPS.values(), *(g for r in RULES for p in r.patterns for g in p.all_groups())])
-
-_VERBS = [GROUPS[name] for name in (
-    "open goto close switch minimize maximize restore click double rightclick press type scroll search play take make "
-    "delete rename move clear save send enable disable more less stop set").split()]
-_AND, _THEN, _FILLER = GROUPS["and"], GROUPS["then"], GROUPS["filler"]
-
-# Politeness that can also turn up in the middle of a sentence. These are dropped
-# only from commands, never from text that is to be typed or searched for.
-_SOFTENERS = {"please", "jara", "plij", "bai", "yar", "abi", "jaldi", "just", "kripya", "krpya"}
+_VERBS = [GROUPS[name] for name in ["open", "goto", "close", "switch", "minimize", "maximize", "restore", "click", "double", "rightclick", "press", "type", "scroll", "search", "play", "take", "make", "delete", "rename", "move", "clear", "save", "send", "enable", "disable", "more", "less", "stop", "set"]]
+_AND, _THEN, _FILLER, _SOFT = GROUPS["and"], GROUPS["then"], GROUPS["filler"], GROUPS["soft"]
+# Conditions change what is being asked. Words around them are never skipped.
+_CONDITION = Words("if, when, unless, until, before, after, except, don't, do not, never",
+                   ["अगर", "यदि", "जब", "जब तक", "मत", "नहीं", "से पहले", "જો", "જ્યારે", "નહીં", "પહેલાં", "ન", "ના", "agar", "jab", "mat", "nahi", "jo", "jyare"])
 
 # Longer than any command people speak. Beyond it, only typing makes sense.
 _MOST_WORDS = 40
+
+_INDEX = Index([*GROUPS.values(), _CONDITION, *(g for r in RULES for p in r.patterns for g in p.all_groups())])
 
 
 @dataclass
@@ -81,11 +78,64 @@ def parse(text: str, language: str = "en") -> Parsed:
     if best is None and (repaired := _repair(tokens)):
         best = _split(source, repaired, language)
     if best is None:
+        best = _without_remark(source, tokens, language)
+    if best is None:
         result.clauses, result.rest = _known_start(source, tokens, language)
     else:
         result.clauses = best[1]
+    _connect(result.clauses)
     result.language = _reply_language(source, result.clauses, language)
     return result
+
+
+def _without_remark(source: str, tokens: list[Token], language: str) -> tuple[float, list[Clause]] | None:
+    """ "I can't see properly, make the screen brighter": the reason is not a request.
+
+    Only words set apart by a comma are skipped, and never a condition such as
+    "if it rains, shut down".
+    """
+    condition = _CONDITION in _INDEX.scan(tokens)
+    for at, token in enumerate(tokens):
+        if not token.is_break:
+            continue
+        spots = _INDEX.scan(tokens[:at])
+        remark = any(at in spots.get(group, {}).get(0, {}) for group in (GROUPS["remark"], _FILLER))  # "na na, ..."
+        if (remark or not condition) and (found := _split(source, tokens[at + 1:], language)):
+            return found
+        if not condition and (found := _split(source, tokens[:at], language)):
+            return found
+    return None
+
+
+_IT = {roman(w) for w in ["it", "that", "them", "इसे", "उसे", "इसको", "उसको", "ये", "यह", "वो", "આને", "તેને", "એને", "એ", "તે", "ise", "use", "isko", "usko", "ene", "tene", "aane"]}
+
+
+def _connect(clauses: list[Clause]) -> None:
+    """Let later steps refer to earlier ones."""
+    made: str | None = None  # the file or folder just dealt with
+    site: str | None = None  # the website just opened
+    for index, clause in enumerate(clauses):
+        for i, action in enumerate(list(clause.actions)):
+            if action.name == "rename_file" and action["name"] == "it" and index and clauses[index - 1].actions:
+                before = clauses[index - 1].actions[-1]
+                if before.name == "create_folder":  # "make a folder, call it Bills"
+                    clauses[index - 1].actions[-1] = Action("create_folder", {**before.params, "name": action["new_name"]})
+                    clause.actions[i:i + 1] = []
+                    continue
+            if action.name in ("open", "open_folder", "open_file", "delete_file", "move_file", "rename_file") and made and (
+                    " ".join(roman(w) for w in str(action["name"]).split()) in _IT):
+                name = "open_folder" if action.name == "open" and clauses[index - 1].rule.name.startswith("create_folder") else (
+                    "open_file" if action.name == "open" else action.name)
+                clause.actions[i] = action = Action(name, {**action.params, "name": made})
+            if action.name == "web_search" and not action.get("site") and site:
+                # "Open YouTube and search for lofi" is one search, on YouTube.
+                clause.actions[i] = action = Action("web_search", {**action.params, "site": site})
+                clauses[index - 1].actions[-1:] = []
+            made = {"create_folder": "name", "rename_file": "new_name", "move_file": "name", "open_file": "name"}.get(action.name)
+            made = action[made] if made else None
+            site = next((n for n, (address, _) in names.SITES.items() if action.name == "open_url" and address == action["url"]
+                         and not action.get("browser") and names.find_search_site(n) == n and n != "google"), None)
+    clauses[:] = [c for c in clauses if c.actions]
 
 
 def _known_start(source: str, tokens: list[Token], language: str) -> tuple[list[Clause], str]:
@@ -98,7 +148,7 @@ def _known_start(source: str, tokens: list[Token], language: str) -> tuple[list[
     joins = {at: max(sizes) for group in (_AND, _THEN) for at, sizes in hits.get(group, {}).items()}
     for at in sorted(joins, reverse=True):
         after = at + joins[at]
-        if 0 < at and after < len(tokens) and (found := _split(source, tokens[:at], language)):
+        if at > 0 and after < len(tokens) and (found := _split(source, tokens[:at], language)):
             return found[1], source[tokens[after].start:].strip()
     return [], source.strip()
 
@@ -172,7 +222,7 @@ def _split(source: str, tokens: list[Token], language: str) -> tuple[float, list
             at += size
         return at, kind
 
-    @lru_cache(maxsize=None)
+    @cache
     def best_from(start: int) -> tuple[float, tuple[Clause, ...]] | None:
         if start >= count:
             return 0.0, ()
@@ -184,11 +234,12 @@ def _split(source: str, tokens: list[Token], language: str) -> tuple[float, list
             if clause is None:
                 continue
             following, kind = after_join(end)
-            rest = best_from(following)
-            if rest is None and following != end:
-                rest = best_from(end)  # "फिर" can mean "then", but "फिर से" is "again"
-            if rest is None:
+            # "और फिर" can mean "and then", but "और फिर से" is "and again", so try
+            # leaving out all of the joining words, some, or none.
+            ways = [way for way in map(best_from, range(end, following + 1)) if way]
+            if not ways:
                 continue
+            rest = max(ways, key=lambda way: way[0])
             score = clause.score + rest[0]
             if rest[1]:
                 after = rest[1][0]
@@ -221,37 +272,59 @@ def _trim(tokens: list[Token], leading: bool, trailing: bool) -> list[Token]:
     return tokens
 
 
+def _different(*versions: list[Token]) -> list[list[Token]]:
+    found: list[list[Token]] = []
+    for version in versions:
+        if version not in found:
+            found.append(version)
+    return found
+
+
+def _without_soft(tokens: list[Token]) -> list[Token]:
+    """Drop words like "bhi", "ek baar" and "પણ" wherever they are."""
+    skip: set[int] = set()
+    for at, sizes in _INDEX.scan(tokens).get(_SOFT, {}).items():
+        skip.update(range(at, at + max(sizes)))
+    return [t for i, t in enumerate(tokens) if i not in skip]
+
+
 def _match_clause(source: str, tokens: list[Token], start: int, end: int, language: str, nested: bool = False
                   ) -> Clause | None:
     whole = tokens[start:end]
     lead = _trim(whole, True, False)
     both = _trim(whole, True, True)
-    if not both:
-        return None
-    soft = [t for t in both if t.roman not in _SOFTENERS] or both
-    versions = {id(version): (version, _INDEX.scan(version)) for version in (lead, both, soft)}
+    # The same words with less and less around them. The fullest reading that a
+    # rule explains is best, so "ok" stays in "click ok" and goes in "ok, scroll".
+    versions = [(words, _INDEX.scan(words)) for words in _different(whole, lead, both, _without_soft(both), _without_soft(whole)) if words]
 
     def read(kind: str, words: list[Token]) -> object:
         return convert(kind, words, source, language)
 
     best: Clause | None = None
-    for rule in RULES:
-        for pattern in rule.patterns:
-            words, hits = versions[id(lead if pattern.ends_in_text else both if pattern.has_text else soft)]
-            match = pattern.match(words, hits, read)
-            if match is None:
-                continue
-            free = len(words) - match.fixed
-            score = 10 * match.fixed - 4 - 0.5 * free + 0.1 * rule.priority
-            if best is not None and score <= best.score:
-                continue
-            if pattern.ends_in_text:
-                _keep_ending(match, pattern, source, words, next((t for t in tokens[end:] if not t.is_break), None))
-            actions = rule.build(**match.slots)
-            if not actions:
-                continue
-            text = source[whole[0].start:whole[-1].end]
-            best = Clause(actions, rule, text, start, end, score, match.indic, pattern.ends_in_text)
+    for words, hits in versions:
+        joins = [at for group in (_AND, _THEN) for at in hits.get(group, {})]
+        for rule in RULES:
+            for pattern in rule.patterns:
+                if pattern.ends_in_text and words is not whole and words is not lead:
+                    continue  # what comes last is part of the text
+                match = pattern.match(words, hits, read)
+                if match is None:
+                    continue
+                free = len(words) - match.fixed
+                score = 10 * match.fixed - 4 - 0.5 * free + 0.1 * rule.priority - 0.2 * (len(whole) - len(words))
+                if pattern.starts_with_name and not match.indic:
+                    score -= 5  # English puts the verb first, so "terms of use" is no request to use
+                if joins and pattern.has_text and not pattern.ends_in_text:
+                    score -= 9 * len(joins)  # "kholo ane ghadiyal" is hardly something to search for
+                if best is not None and score <= best.score:
+                    continue
+                if pattern.ends_in_text:
+                    _keep_ending(match, pattern, source, words, next((t for t in tokens[end:] if not t.is_break), None))
+                actions = rule.build(**match.slots)
+                if not actions:
+                    continue
+                text = source[whole[0].start:whole[-1].end]
+                best = Clause(actions, rule, text, start, end, score, match.indic, pattern.ends_in_text)
     if not nested and end - start >= 3:
         inside = _inside_app(source, tokens, start, end, language)
         if inside and (best is None or inside.score > best.score):
@@ -282,7 +355,8 @@ def _inside_app(source: str, tokens: list[Token], start: int, end: int, language
                 if app is None:
                     continue
                 clause = _match_clause(source, tokens, start + from_, start + to, language, nested=True)
-                if clause is None or clause.rule.name in ("teach", "open_settings_page"):
+                if clause is None or clause.rule.name in ("teach", "open_settings_page") or (
+                        clause.rule.name == "go_back" and app_from == 0):
                     continue
                 actions = clause.actions
                 if app in _BROWSERS and all(a.name in ("open_url", "web_search") for a in actions):

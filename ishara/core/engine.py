@@ -568,7 +568,7 @@ class Engine:
     def _own_repeat(self, action: Action) -> Outcome:
         if self._last_plan is None:
             raise Problem("nothing_to_repeat")
-        said, actions = self._last_plan
+        _, actions = self._last_plan
         outcome = None
         for index, step in enumerate(actions):
             outcome = self.perform(step, index)
@@ -691,7 +691,7 @@ class Engine:
                 if self._stop.is_set():
                     raise Cancelled
                 left = end - time.monotonic()
-                if left <= 0 or self._question is not None and self._question.answer is not None:
+                if left <= 0 or (self._question is not None and self._question.answer is not None):
                     return None
                 self._wake.wait(min(left, 0.2))
             return self._clicks.pop(0)

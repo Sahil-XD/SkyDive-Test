@@ -29,8 +29,7 @@ _KINDS: list[tuple[str, tuple[str, ...]]] = [
 _KIND_OF = {word: roles for words, roles in _KINDS for word in words.split()}
 
 # Describing words that help a person but do not appear in names.
-_LOOKS = set("blue red green yellow white black orange grey gray big small little large the a an on in at of this that "
-             "नीला लाल हरा पीला बड़ा छोटा वाला वाली वाले લાલ વાદળી લીલું પીળું મોટું નાનું વાળું વાળો wala wali wale".split())
+_LOOKS = set(["blue", "red", "green", "yellow", "white", "black", "orange", "grey", "gray", "big", "small", "little", "large", "the", "a", "an", "on", "in", "at", "of", "this", "that", "नीला", "लाल", "हरा", "पीला", "बड़ा", "छोटा", "वाला", "वाली", "वाले", "લાલ", "વાદળી", "લીલું", "પીળું", "મોટું", "નાનું", "વાળું", "વાળો", "wala", "wali", "wale"])
 _PLACES = {
     "top": (0, -1), "upper": (0, -1), "ऊपर": (0, -1), "ઉપર": (0, -1), "upar": (0, -1),
     "bottom": (0, 1), "lower": (0, 1), "नीचे": (0, 1), "નીચે": (0, 1), "neeche": (0, 1), "niche": (0, 1),

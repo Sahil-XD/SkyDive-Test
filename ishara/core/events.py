@@ -61,5 +61,5 @@ class Events:
         for listener in list(self._listeners):
             try:
                 listener(event)
-            except Exception:  # noqa: BLE001 - a display fault must not stop the work
+            except Exception:
                 log.exception("a listener failed on %s", kind)

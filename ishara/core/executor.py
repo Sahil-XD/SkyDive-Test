@@ -134,6 +134,15 @@ class Executor:
             if time.monotonic() > end:
                 break
             context.pause(0.15)
+        # Perhaps it is further down the page. Only a clear match is worth scrolling to.
+        wanted = match.understand(phrase, ordinal)
+        if wanted.names and ordinal is None and self.desktop.reveal(
+                lambda c: match.usable(c) and match.score(c, wanted) >= 0.88):
+            result = match.find(self.desktop.snapshot(), phrase, ordinal)
+            if result.control:
+                return result.control
+            if result.choices:
+                raise NeedsChoice(result.choices)
         for area in ("taskbar", "desktop"):
             result = match.find(self.desktop.snapshot_area(area), phrase, ordinal)
             if result.control:
@@ -385,18 +394,20 @@ class Executor:
         if box and box.password:
             return Outcome(key, {"text": "••••", "name": target}, lasting=Action("type_text", {"text": "••••"}), private=True)
         after = self._wait_for_text(box, before, context)
-        if after is not None and before is not None and not _arrived(text, before, after):
-            # Some programs garble fast typing. Take it back and go letter by letter.
-            log.info("the text did not arrive intact, trying again slowly")
+        for attempt in (1, 2):
+            if after is None or before is None or _arrived(text, after):
+                break
+            # Some programs garble fast typing. Take it back and use another way.
+            log.info("the text did not arrive intact, trying another way")
             self._undo_typing(window, box, before, after)()
-            self.desktop.type_text(text, slowly=True)
+            self.desktop.type_text(text, attempt)
             after = self._wait_for_text(box, before, context)
         return Outcome(key, {"text": _shorten(text), "name": target}, self._undo_typing(window, box, before, after))
 
     def _make_sure_it_is_in_front(self, window: Window) -> None:
         """Text must never land in the wrong program."""
         front = self.desktop.active_window()
-        if front is None or front.handle != window.handle and front.pid != window.pid:
+        if front is None or (front.handle != window.handle and front.pid != window.pid):
             self.desktop.activate(window)
 
     def _wait_for_text(self, box: Control | None, before: str | None, context: Context) -> str | None:
@@ -673,12 +684,18 @@ class Executor:
 _JUDGED_BY_FOCUS = {"enter", "ctrl+enter", "alt+s", "delete", "ctrl+d", "space"}
 
 
-def _arrived(text: str, before: str, after: str) -> bool:
-    """True when the text is in the box. Programs may add indents or change quotes."""
+def _arrived(text: str, after: str) -> bool:
+    """True when the text is in the box. Programs may add indents or curl the quotes."""
     def plain(value: str) -> str:
-        return re.sub(r"\s+", "", value.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")).lower()
+        return re.sub(r"\s+", "", value.translate(_QUOTES))
 
-    return plain(text) in plain(after) or len(plain(after)) == len(plain(before)) + len(plain(text)) and text.isascii()
+    if plain(text) in plain(after):
+        return True
+    # Word capitalises the start of a sentence by itself. That is not garbling.
+    return plain(text)[1:] in plain(after) and plain(text).lower() in plain(after).lower()
+
+
+_QUOTES = str.maketrans({"“": '"', "”": '"', "’": "'", "‘": "'", "–": "-", "—": "-"})
 
 
 def _shorten(text: str, longest: int = 60) -> str:

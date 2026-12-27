@@ -65,21 +65,23 @@ class Controls:
             self._local.client = client
             self._local.request = self._make_request(client, self._module.TreeScope_Subtree)
             self._local.single = self._make_request(client, self._module.TreeScope_Element)
+            self._local.hidden = self._make_request(client, self._module.TreeScope_Subtree, hidden=True)
         return client
 
-    def _make_request(self, client: Any, scope: int) -> Any:
+    def _make_request(self, client: Any, scope: int, hidden: bool = False) -> Any:
         """Say in advance which properties to fetch, and for how much of the tree."""
         request = client.CreateCacheRequest()
         for number in _PROPERTIES:
             request.AddProperty(number)
         request.TreeScope = scope
         visible = client.CreatePropertyCondition(_OFFSCREEN, False)
-        request.TreeFilter = client.CreateAndCondition(client.ControlViewCondition, visible)
+        request.TreeFilter = client.ControlViewCondition if hidden else client.CreateAndCondition(
+            client.ControlViewCondition, visible)
         return request
 
     # Reading --------------------------------------------------------------------------
 
-    def read_window(self, handle: int, area: str, start_id: int = 1) -> list[Control]:
+    def read_window(self, handle: int, area: str, start_id: int = 1, hidden: bool = False) -> list[Control]:
         """All visible controls of a window, fetched in a single request.
 
         Asking for each property separately takes a round trip to the other
@@ -87,7 +89,7 @@ class Controls:
         """
         uia = self._uia
         try:
-            root = uia.ElementFromHandleBuildCache(handle, self._local.request)
+            root = uia.ElementFromHandleBuildCache(handle, self._local.hidden if hidden else self._local.request)
         except comtypes.COMError as exc:
             log.warning("could not read window %#x: %s", handle, exc)
             return []
@@ -152,6 +154,19 @@ class Controls:
             log.debug("skipped a control: %s", exc)
             return None
 
+    def reveal(self, handle: int, matches: Callable[[Control], bool]) -> bool:
+        """Find something that is out of sight and ask the program to scroll to it."""
+        for control in self.read_window(handle, "window", hidden=True):
+            if matches(control):
+                try:
+                    raw = control.handle.GetCurrentPattern(10017)
+                    if raw:
+                        raw.QueryInterface(self._module.IUIAutomationScrollItemPattern).ScrollIntoView()
+                        return True
+                except (comtypes.COMError, ValueError) as exc:
+                    log.info("could not scroll to %r: %s", control.name, exc)
+        return False
+
     def focused(self) -> Control | None:
         uia = self._uia
         try:
@@ -178,7 +193,8 @@ class Controls:
             ("press", 10000, m.IUIAutomationInvokePattern, lambda p: p.Invoke()),
         ]
         first = {"checkbox": "toggle", "radio button": "select", "tab": "select", "list item": "select",
-                 "tree item": "select", "dropdown": "expand", "row": "select"}.get(control.role, "press")
+                 "tree item": "select", "dropdown": "expand", "row": "select",
+                 "menu item": "expand" if "expand" in control.can else "press"}.get(control.role, "press")
         for name, number, interface, act in sorted(ways, key=lambda way: way[0] != first):
             if name in control.can and self._use(element, number, interface, act):
                 return True

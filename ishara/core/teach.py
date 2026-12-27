@@ -59,6 +59,10 @@ class Teacher:
         engine = self.engine
         if step.prepare and engine.perform(step.prepare) is None:
             raise Cancelled
+        if step.if_needed and following and self._find(following):
+            return
+        engine.pause_for(0.2)
+        self._bring_into_view(step)
         text = step.text[_LANGUAGES.index(engine.language)]
         engine.events.emit("lesson", title=title, step=number, total=total, text=text)
         engine.tell(text)
@@ -76,6 +80,11 @@ class Teacher:
             if control := _by_name(snapshot, name):
                 return control
         return None
+
+    def _bring_into_view(self, step: Step) -> None:
+        if step.area == "window" and step.find and not self._find(step):
+            wanted = {normalize(name) for name in step.find}
+            self.engine.desktop.reveal(lambda c: normalize(match.clean_name(c.name)) in wanted)
 
     # Shared with lessons that the AI makes up as it goes --------------------------------------
 

@@ -173,6 +173,12 @@ def test_missing_button_offers_what_is_close(bench):
     assert "Contact us" in b.replies[-1]
 
 
+def test_a_button_further_down_is_scrolled_to(bench):
+    b = bench()
+    b.say("open chrome", "click terms of use")
+    assert b.computer.done[-2:] == ["revealed Terms of use", "pressed Terms of use"]
+
+
 # --- Interrupting -------------------------------------------------------------------------------------------
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 import zlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,14 @@ class WindowsDesktop(Desktop):
                         handle = worker
                         break
         return Snapshot(None, self.controls.read_window(handle, area) if handle else [])
+
+    def reveal(self, matches: Callable[[Control], bool]) -> bool:
+        window = self.active_window()
+        if window is None or not self.controls.reveal(window.handle, matches):
+            return False
+        time.sleep(0.15)
+        self.settle(1.0)
+        return True
 
     def focused_control(self) -> Control | None:
         return self.controls.focused()
@@ -311,11 +320,11 @@ class WindowsDesktop(Desktop):
             self.on_pointer(*back)
         keyboard_mouse.move_pointer(*back)
 
-    def type_text(self, text: str, slowly: bool = False) -> None:
+    def type_text(self, text: str, attempt: int = 0) -> None:
         front = toplevel.describe(toplevel.foreground())
-        if slowly or front.app in _TERMINALS:
+        if attempt >= 2 or front.app in _TERMINALS:
             keyboard_mouse.type_letters(text)
-        elif "\n" in text or not keyboard_mouse.type_with_keys(text):
+        elif attempt == 1 or "\n" in text or not keyboard_mouse.type_with_keys(text):
             # Pasting is exact in every script, and lines arrive together
             # instead of a chat program sending them one by one.
             self.paster.paste(text)

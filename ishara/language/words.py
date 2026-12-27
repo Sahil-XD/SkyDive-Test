@@ -2,30 +2,23 @@
 
 Each group lists English phrases first, then Hindi and Gujarati ones. A Hindi or
 Gujarati word needs writing only once in any script: खोलो, ખોલો and kholo are the
-same to the matcher. It is still spelled in each script here where the two
-languages differ, so that people who read them can check the lists.
+same to the matcher. Words are given in the script of the language they belong
+to, so that people who read it can check the list.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from .patterns import Words
-from .text import to_latin
+from .text import attach, to_latin
 
-
-def _join(stem: str, ending: str) -> list[str]:
-    """Attach an ending to a verb stem, in the ways people pronounce it.
-
-    The weak "a" before the last letter drops out when a vowel follows, so
-    mokal + i is said "mokli". Both spellings are kept.
-    """
-    stem = to_latin(stem)
-    forms = [stem + ending]
-    if ending[:1] in tuple("aeiou") and re.search(r"[aeiou][^aeiou]+a[^aeiou]+$", stem):
-        forms.append(re.sub(r"a([^aeiou]+)$", r"\1", stem) + ending)
-    return forms
+# "kholkar" and "ખોલીને" mean "having opened": another instruction follows.
+_HI_ENDINGS = ("", "o", "na", "ne", "iye", "ie", "e", "en", "iyega", "kar", "akar", "ke", "ake", "karke", "na hai", "ni hai")
+_HI_HELPERS = ("do", "de", "dena", "dijiye", "dijie", "den", "do na", "lo", "le", "lena", "lijiye", "dijiyega", "ke", "kar",
+               "karke", "kar do", "ke do")
+_GU_ENDINGS = ("", "o", "jo", "sho", "ne", "vu", "vun", "va", "vanu", "ine", "vu che", "vi che", "vo che")
+_GU_HELPERS = ("do", "de", "dejo", "deje", "devu", "dyo", "nakho", "nakh", "nakhjo", "aapo", "apo", "aap", "lo", "le", "ne")
 
 
 def verb(hindi: str = "", gujarati: str = "") -> list[str]:
@@ -35,31 +28,28 @@ def verb(hindi: str = "", gujarati: str = "") -> list[str]:
     """
     forms: list[str] = []
     for stem in hindi.split():
-        for ending in ("", "o", "na", "iye", "ie", "en", "iyega"):
-            forms += _join(stem, ending)
-        forms += [f"{to_latin(stem)} {helper}" for helper in
-                  ("do", "de", "dena", "dijiye", "dijie", "den", "lo", "le", "lena", "dijiyega", "do na")]
+        for ending in _HI_ENDINGS:
+            forms += attach(stem, ending)
+        forms += [f"{to_latin(stem)} {helper}" for helper in _HI_HELPERS]
     for stem in gujarati.split():
-        for ending in ("", "o", "jo", "sho", "vu", "vun", "vanu", "ne"):
-            forms += _join(stem, ending)
-        for helper in ("do", "de", "dejo", "deje", "nakho", "nakh", "nakhjo", "aapo", "apo", "aap", "lo", "le",
-                       "devu", "dyo"):
-            forms += [f"{form} {helper}" for form in _join(stem, "i")]
+        for ending in _GU_ENDINGS:
+            forms += attach(stem, ending)
+        forms += [f"{form} {helper}" for form in attach(stem, "i") for helper in _GU_HELPERS]
     return forms
 
 
 def every_gender(*stems: str) -> list[str]:
     """Adjectives change with what they describe: chhota, chhoti, chhote, નાનું, નાનો, નાની."""
-    return [to_latin(stem) + ending for stem in stems for ending in ("a", "i", "e", "u", "un", "o")]
+    return [form for stem in stems for ending in ("a", "i", "e", "u", "un", "o") for form in attach(stem, ending)]
 
 
 DO = [
-    *"karo kar karna kariye karie kijiye kijie karen karein kardo karde karoge karega".split(),
-    *(f"kar {h}" for h in ("do", "de", "dena", "dijiye", "dijie", "den", "lo", "le", "ke do", "do na")),
-    *"karjo karsho karvu karvanu karne".split(),
-    *(f"kari {h}" for h in ("do", "de", "dejo", "nakho", "nakh", "aapo", "apo", "aap", "lo", "dyo")),
+    *["karo", "kar", "karna", "karne", "kariye", "karie", "kijiye", "kijie", "karen", "karein", "kardo", "karde", "karoge", "karega", "karke", "karni"],
+    *(f"kar {h}" for h in _HI_HELPERS), "kar de na", "karna hai", "karni hai", "kar ke",
+    *["karjo", "karsho", "karvu", "karvi", "karvo", "karvanu", "karine"], "karvu che", "karvi che", "karvo che",
+    *(f"kari {h}" for h in _GU_HELPERS),
 ]
-HIT = ["maro", "maaro", "mar", "mar do", "maro na", "mari do", "maari do", "lagao", "laga do"]
+HIT = ["maro", "maaro", "mar", "mar do", "maro na", "marke", "mari do", "maari do", "marine", "lagao", "laga do"]
 
 
 def with_do(*nouns: str, also: Iterable[str] = ()) -> list[str]:
@@ -69,232 +59,245 @@ def with_do(*nouns: str, also: Iterable[str] = ()) -> list[str]:
 
 GROUPS: dict[str, Words] = {
     # Joining words -----------------------------------------------------------
-    "and": Words("and, also, &", ["और", "અને", "ane", "aur", "tatha", "ne pachi"]),
+    "and": Words("and, also, &", ["और", "तथा", "અને", "તથા", "ane"]),
     "then": Words(
-        "then, and then, after that, and after that, afterwards",
-        ["फिर", "और फिर", "उसके बाद", "और उसके बाद", "इसके बाद", "बाद में", "phir", "fir", "aur fir",
-         "પછી", "અને પછી", "ત્યાર પછી", "ત્યારબાદ", "ત્યાર બાદ", "પછીથી", "એ પછી", "pachhi", "pachi"],
+        "then, and then, after that, and after that, afterwards, and also, once done, when done",
+        ["फिर", "और फिर", "उसके बाद", "और उसके बाद", "इसके बाद", "बाद में", "fir", "પછી", "અને પછી", "ત્યાર પછી", "ત્યારબાદ",
+         "ત્યાર બાદ", "પછીથી", "એ પછી", "ને પછી", "pachi", "ane pachi", "aur phir", "uske baad"],
     ),
     # Small words around a name -------------------------------------------------
-    "ko": Words("", ["को", "ને", "ko", "ne", "nu", "नु", "નું", "નો", "ની"]),
-    "ka": Words("", ["का", "की", "के", "નું", "નો", "ની", "ના", "ka", "ki", "ke", "nu", "no", "ni", "na"]),
-    "on": Words("on, at, in, inside, over", ["पर", "पे", "में", "પર", "માં", "ઉપર", "par", "pe", "mein", "me",
-                                             "ma", "maa", "ke andar", "के अंदर", "ની અંદર", "પે"]),
-    "from": Words("from", ["से", "से लेकर", "માંથી", "થી", "se", "mathi", "thi"]),
-    "to": Words("to, into, as", ["में", "को", "માં", "ને", "par", "पर", "પર"]),
+    "ko": Words("", ["को", "ने", "ને", "નું", "નો", "ની"]),
+    "ka": Words("", ["का", "की", "के", "નું", "નો", "ની", "ના", "વાળું", "વાળો", "વાળી", "वाला", "वाली", "वाले"]),
+    "on": Words("on, at, in, inside, over, using, with",
+                ["पर", "पे", "में", "के अंदर", "के ऊपर", "પર", "માં", "ઉપર", "પે", "ની અંદર", "me", "mai", "ma", "maa"]),
+    "from": Words("from, off", ["से", "में से", "પરથી", "માંથી", "થી", "me se"]),
+    "to": Words("to, into, as", ["में", "को", "पर", "માં", "ને", "પર", "me"]),
     "named": Words(
-        "called, named, with the name, by the name of, titled, name",
-        ["नाम का", "नाम की", "नाम के", "नाम से", "naam ka", "naam se", "naam ki", "nam ka",
-         "નામનું", "નામનો", "નામની", "નામ નું", "નામથી", "નામ થી", "નામે", "naamnu", "namnu"],
+        "called, named, with the name, by the name of, titled, name, with name",
+        ["नाम का", "नाम की", "नाम के", "नाम से", "नामक", "નામનું", "નામનો", "નામની", "નામ નું", "નામથી", "નામ થી", "નામે", "nam ka"],
     ),
-    "a": Words("a, an, the, my, this, that, new, one", ["एक", "नया", "नयी", "नई", "એક", "નવું", "નવો", "નવી",
-                                                         "यह", "ये", "આ"]),
-    "new": Words("new, another", ["नया", "नयी", "नई", "નવું", "નવો", "નવી", "naya", "nayi", "navu", "navo",
-                                  "navi", "ek aur", "ek naya", "એક નવું", "એક નવો", "બીજું"]),
-    "percent": Words("percent, %, per cent, percentage", ["प्रतिशत", "फीसदी", "परसेंट", "ટકા", "પરસેન્ટ", "taka"]),
-    # Things people do ------------------------------------------------------------
+    "a": Words("a, an, the, my, this, that, new, one, some, any",
+               ["एक", "नया", "नई", "नयी", "यह", "ये", "इस", "वो", "कोई", "એક", "નવું", "નવો", "નવી", "આ", "પેલું", "કોઈ", "is"]),
+    "new": Words("new, another, one more", [*every_gender("नय", "નવ"), "नई", "एक और", "एक नया", "એક નવું", "એક નવો", "એક નવી", "બીજું"]),
+    "percent": Words("percent, %, per cent, percentage", ["प्रतिशत", "फीसदी", "परसेंट", "ટકા", "પરસેન્ટ", "percent"]),
     "do": Words("", DO),
+    # Things people do ------------------------------------------------------------
     "open": Words(
         "open, launch, start, run, open up, bring up, start up, fire up",
-        verb("khol", "khol") + verb("खोल", "ખોલ")
-        + with_do("open", "ओपन", "ઓપન", "start", "स्टार्ट", "સ્ટાર્ટ", "launch", "लॉन्च", "chalu", "चालू",
-                  "ચાલુ", "shuru", "शुरू", "શરૂ")
-        + ["चालू", "shuru"],
+        verb("खोल", "ખોલ") + with_do("open", "ओपन", "ઓપન", "start", "स्टार्ट", "સ્ટાર્ટ", "launch", "लॉन्च", "चालू", "ચાલુ", "शुरू", "શરૂ")
+        + ["चालू", "शुरू"],
     ),
-    "goto": Words("go to, take me to, navigate to, visit, bring me to", []),
-    "close": Words(
-        "close, quit, exit, kill, shut, close down",
-        with_do("band", "बंद", "બંધ", "close", "क्लोज", "ક્લોઝ", "bandh"),
-    ),
-    "switch": Words("switch to, switch over to, go to, change to, show me, focus, focus on, jump to",
-                    ["पर जाओ", "पे जाओ", "पर चलो", "पर ले जाओ", "સામે લાવો", "પર જાઓ", "પર જાવ", "પર લઈ જાઓ",
-                     "par jao", "pe jao", "par chalo", "par java", "me jao", "में जाओ", "માં જાઓ", "માં જાવ",
-                     "सामने लाओ", "samne lao", "दिखाओ", "બતાવો"]),
-    "go": Words("go", verb("ja", "") + ["जाओ", "जा", "चलो", "જાઓ", "જાવ", "જા", "ચાલો", "jaao", "jao",
-                                         "javo", "le jao", "ले जाओ", "લઈ જાઓ"]),
+    "goto": Words("go to, take me to, navigate to, visit, bring me to, go on, let's go to", []),
+    "close": Words("close, quit, exit, kill, shut, close down", with_do("बंद", "બંધ", "close", "क्लोज", "ક્લોઝ")),
+    "switch": Words(
+        "switch to, switch over to, go to, change to, show me, focus, focus on, jump to",
+        ["पर जाओ", "पे जाओ", "पर चलो", "पर ले जाओ", "में जाओ", "पर वापस जाओ", "में वापस जाओ", "सामने लाओ", "दिखाओ", "दिखा दो", "પર જાઓ", "પર જાવ",
+         "પર લઈ જાઓ", "માં જાઓ", "માં જાવ", "પર પાછા જાઓ", "માં પાછા જાઓ", "સામે લાવો", "આગળ લાવો", "બતાવો", "બતાવી દો", "par jaana hai", "ma pacha jao",
+         "par pacha jao"]),
+    "go": Words("go, move", [*verb("जा"), "चलो", "ले जाओ", "ले चलो", "જાઓ", "જાવ", "જા", "જાઓ ને", "ચાલો", "લઈ જાઓ", "લઈ જાવ", "jaao", "jav"]),
     "minimize": Words("minimize, minimise, hide",
                       with_do("minimize", "मिनिमाइज", "મિનિમાઇઝ", "minimise", "hide", *every_gender("छोट", "નાન"))),
     "maximize": Words("maximize, maximise, make big, make full screen, enlarge",
-                      with_do("maximize", "मैक्सिमाइज", "મેક્સિમાઇઝ", "maximise", "full size",
-                              *every_gender("बड", "મોટ", "पूर"))),
-    "restore": Words("restore, unmaximize, make normal", with_do("restore", "रिस्टोर", "રિસ્ટોર", "normal")),
+                      with_do("maximize", "मैक्सिमाइज", "મેક્સિમાઇઝ", "maximise", "full size", *every_gender("बड", "મોટ", "पूर"))),
+    "restore": Words("restore, unmaximize, make normal, bring back to normal, back to normal size, normal size",
+                     with_do("restore", "रिस्टोर", "રિસ્ટોર", "normal", "नॉर्मल", "નોર્મલ")),
+    "arrange": Words("put, move, snap, place, dock, send, push, keep, set, arrange",
+                     DO + verb("रख लगा भेज", "રાખ ગોઠવ મૂક ખસેડ") + ["ले जाओ", "લઈ જાઓ", *with_do("set", "सेट", "સેટ", "move", "snap")]),
     "click": Words(
-        "click, click on, tap, tap on, press, press on, select, choose, hit, push, pick, activate",
-        with_do("click", "क्लिक", "ક્લિક", "select", "सिलेक्ट", "સિલેક્ટ", "tap", "टैप", "ટેપ", "पसंद",
-                "પસંદ", "press", "प्रेस", "પ્રેસ", also=HIT)
-        + verb("daba chun", "dabav dab") + verb("दबा चुन", "દબાવ દબ"),
+        "click, click on, tap, tap on, press, press on, select, choose, hit, push, pick, activate, click the",
+        with_do("click", "क्लिक", "ક્લિક", "select", "सिलेक्ट", "સિલેક્ટ", "tap", "टैप", "ટેપ", "पसंद", "પસંદ", "press", "प्रेस", "પ્રેસ",
+                "clik", "klick", also=HIT) + verb("दबा चुन", "દબાવ દબ"),
     ),
     "double": Words("double click, double click on, double tap, double-click, double-click on",
                     with_do("double click", "डबल क्लिक", "ડબલ ક્લિક", also=HIT)),
     "rightclick": Words("right click, right click on, right-click, right-click on",
                         with_do("right click", "राइट क्लिक", "રાઇટ ક્લિક", also=HIT)),
-    "press": Words(
-        "press, hit, push, tap, press the",
-        verb("daba", "dabav dab") + verb("दबा", "દબાવ દબ") + with_do("press", "प्रेस", "પ્રેસ") + HIT,
-    ),
+    "press": Words("press, hit, push, tap, press the", verb("दबा", "દબાવ દબ") + with_do("press", "प्रेस", "પ્રેસ") + HIT),
     "type": Words(
-        "type, write, type in, write down, type out, input, enter the text, key in",
-        verb("likh", "lakh") + verb("लिख", "લખ") + with_do("type", "टाइप", "ટાઇપ", "enter", "लिखाई"),
+        "type, write, type in, write down, type out, input, key in, note down",
+        verb("लिख", "લખ") + with_do("type", "टाइप", "ટાઇપ", "note", "नोट", "નોટ"),
     ),
-    "scroll": Words("scroll, page, move, go", with_do("scroll", "स्क्रोल", "સ્ક્રોલ", "स्क्रॉल") + ["स्क्रोल", "સ્ક્રોલ"]
-                    + ["जाओ", "જાઓ", "જાવ", "jao", "javo", "चलो", "करो", "કરો", "karo", "kar do", "ले जाओ",
-                       "લઈ જાઓ", "खिसकाओ", "ખસેડો"]),
+    "fill": Words("fill, fill in, enter, put, insert, add",
+                  verb("डाल भर", "નાખ ભર") + with_do("enter", "एंटर", "એન્ટર", "fill", "add")),
+    "scroll": Words("scroll, page, move, go",
+                    [*with_do("scroll", "स्क्रोल", "स्क्रॉल", "સ્ક્રોલ"), "स्क्रोल", "સ્ક્રોલ", *verb("जा"), "चलो", "ले जाओ", "ले चलो", *DO, "खिसकाओ",
+                     "જાઓ", "જાવ", "જા", "લઈ જાઓ", "ખસેડો", "લો", "લઈ લો"]),
     "search": Words(
-        "search, search for, look up, look for, google, find, find me, search about",
-        verb("dhoondh dhund khoj", "shodh") + verb("ढूंढ ढूँढ खोज", "શોધ")
-        + with_do("search", "सर्च", "સર્ચ", "find", "खोज", "શોધ", "talash", "तलाश"),
+        "search, search for, look up, look for, google, find, find me, search about, do a search for, find out about",
+        verb("ढूंढ ढूँढ खोज", "શોધ ગોત") + with_do("search", "सर्च", "સર્ચ", "find", "खोज", "શોધ", "तलाश", "पता", "google", "गूगल", "ગૂગલ")
+        + ["ढूंढकर बताओ", "खोजकर बताओ", "ढूंढ कर दो", "શોધી કાઢો", "શોધીને આપો"],
     ),
-    "play": Words("play, play me, put on",
-                  verb("chala baja", "vagad chalav") + verb("चला बजा", "વગાડ ચલાવ")
-                  + with_do("play", "प्ले", "પ્લે", "chalu", "चालू", "ચાલુ") + ["लगाओ", "lagao", "સંભળાવો", "सुनाओ"]),
-    "look": Words("show, show me, see, check, watch", verb("dekh dikha", "batav jo") + verb("देख दिखा", "બતાવ જો")),
+    "play": Words(
+        "play, play me, put on, play some",
+        verb("चला बजा लगा सुना", "વગાડ ચલાવ લગાવ સંભળાવ") + with_do("play", "प्ले", "પ્લે", "चालू", "ચાલુ")
+        + ["सुनना है", "સાંભળવું છે", "સાંભળવા છે"]),
+    "look": Words("show, show me, see, check, watch", verb("देख दिखा", "બતાવ જો") + ["જુઓ", "देखना है", "જોવું છે"]),
     "take": Words("take, capture, grab, get",
-                  ["लो", "ले लो", "लेना", "लीजिए", "खींचो", "खींच लो", "निकालो", "લો", "લઈ લો", "પાડો", "પાડી લો",
-                   "lo", "le lo", "khincho", "pado", "nikalo"] + with_do("capture", "लो")),
-    "make": Words("create, make, make me, add", verb("bana", "banav") + verb("बना", "બનાવ") + with_do("create", "क्रिएट")),
+                  [*verb("ले खींच खिंच निकाल", "લ પાડ ખેંચ કાઢ"), "ले लो", "लो", "લો", "લઈ લો", "લેજો", *with_do("capture")]),
+    "make": Words("create, make, make me, add", verb("बना", "બનાવ") + with_do("create", "क्रिएट", "ક્રિએટ")),
     "delete": Words(
         "delete, remove, erase, trash, get rid of, throw away",
-        verb("hata mita", "kadh bhuns") + verb("हटा मिटा", "કાઢ ભૂંસ દૂર કર")
-        + with_do("delete", "डिलीट", "ડિલીટ", "remove", "રિમૂવ", "રદ", "દૂર", "रिमूव"),
+        verb("हटा मिटा", "કાઢ ભૂંસ હટાવ મિટાવ")
+        + with_do("delete", "डिलीट", "ડિલીટ", "remove", "रिमूव", "રિમૂવ", "રદ", "દૂર", "दूर"),
     ),
     "rename": Words("rename, change the name of", with_do("rename", "रीनेम", "રીનેમ")),
-    "move": Words("move, shift, put, transfer",
-                  verb("dal daal bhej le ja rakh", "khased muk nakh") + verb("डाल भेज रख", "ખસેડ મૂક નાખ મોકલ")
-                  + with_do("move", "मूव", "મૂવ")),
-    "clear": Words("clear, empty, erase, wipe",
-                   with_do("clear", "क्लियर", "ક્લિયર", "saaf", "साफ", "સાફ", "khali", "खाली", "ખાલી")
-                   + ["sab mitao", "सब मिटाओ", "બધું ભૂંસી નાખો", "sab hatao"]),
-    "save": Words("save, save it, save this, save the file, save file, save changes",
-                  with_do("save", "सेव", "સેવ", "file save", "फाइल सेव", "ફાઇલ સેવ")
-                  + ["सहेजो", "सहेज लो", "સાચવો", "સાચવી લો", "sachvo"]),
-    "send": Words("send, send it, send this", verb("bhej", "mokal") + verb("भेज", "મોકલ") + with_do("send", "सेंड", "સેન્ડ")),
-    "turn": Words("turn, switch, set, put", []),
+    "move": Words("move, shift, put, transfer, bring",
+                  verb("डाल भेज रख", "ખસેડ મૂક નાખ મોકલ") + with_do("move", "मूव", "મૂવ", "shift", "शिफ्ट") + ["ले जाओ", "લઈ જાઓ"]),
+    "clear": Words("clear, empty, erase, wipe", with_do("clear", "क्लियर", "ક્લિયર", "साफ", "સાફ", "खाली", "ખાલી")),
+    "save": Words("save, save it, save this, save changes, save the changes",
+                  with_do("save", "सेव", "સેવ") + verb("सहेज", "સાચવ")),
+    "copy": Words("copy", with_do("copy", "कॉपी", "કોપી", "नकल") + ["copy", "कॉपी", "કોપી"]),
+    "cut": Words("cut", with_do("cut", "कट", "કટ")),
+    "paste": Words("paste", with_do("paste", "पेस्ट", "પેસ્ટ") + ["paste", "पेस्ट", "પેસ્ટ"]),
+    "send": Words("send, send it, send this", verb("भेज", "મોકલ") + with_do("send", "सेंड", "સેન્ડ")),
     "set": Words("set, make, change, put, turn, keep, set the",
-                 with_do("set", "सेट", "સેટ") + DO + verb("rakh", "rakh") + verb("रख", "રાખ") + ["ले जाओ"]),
+                 with_do("set", "सेट", "સેટ") + DO + verb("रख", "રાખ") + ["ले जाओ", "લઈ જાઓ", "पर रखो", "પર રાખો"]),
     "enable": Words("turn on, switch on, enable, activate, start",
-                    with_do("on", "ऑन", "ઓન", "chalu", "चालू", "ચાલુ", "shuru", "शुरू", "શરૂ", "enable", "लागू")
-                    + ["on", "चालू", "ચાલુ", "lagao", "लगाओ"]),
-    "disable": Words("turn off, switch off, disable, deactivate, stop",
-                     with_do("off", "ऑफ", "ઓફ", "band", "बंद", "બંધ", "bandh", "disable") + ["off", "हटाओ"]),
-    "stop": Words("stop, end, finish", with_do("band", "बंद", "બંધ", "stop", "khatam", "खत्म", "પૂરું", "bandh")
-                  + verb("rok", "rok") + verb("रोक", "રોક")),
+                    with_do("on", "ऑन", "ઓન", "चालू", "ચાલુ", "शुरू", "શરૂ", "enable", "लागू", "connect", "कनेक्ट", "કનેક્ટ")
+                    + ["on", "चालू", "ચાલુ", *verb("लगा जोड़", "લગાવ જોડ")]),
+    "disable": Words("turn off, switch off, disable, deactivate, stop, get rid of, remove",
+                     with_do("off", "ऑफ", "ઓફ", "बंद", "બંધ", "disable", "disconnect") + ["off", *verb("हटा", "હટાવ કાઢ")]),
+    "stop": Words("stop, end, finish",
+                  with_do("बंद", "બંધ", "stop", "खत्म", "પૂરું", "खतम") + verb("रोक", "રોક અટકાવ")
+                  + ["ઊભો રાખો", "ઊભું રાખો", "ઉભો રાખો", "ઉભું રાખો", "ઊભી રાખો"]),
+    "use": Words("use, check, see, work on, work in, work with, read, look at",
+                 [f"{where} {what}" for where in ("पर", "में", "પર", "માં")
+                  for what in ("काम करना है", "लिखना है", "કામ કરવું છે", "લખવું છે", "કામ કરવાનું છે")]
+                 + ["देखना है", "देखनी है", "चाहिए", "यूज करना है", "इस्तेमाल करना है", "चेक करना है", "જોવું છે", "જોઈએ છે", "જોઈએ", "વાપરવું છે",
+                    "ચેક કરવું છે", "चेक करो", "ચેક કરો"]),
     # Amounts and directions ---------------------------------------------------------
     "more": Words(
         "up, increase, raise, higher, louder, more, turn up, brighter, boost, bump up",
-        verb("badha", "vadhar") + verb("बढ़ा", "વધાર")
-        + with_do("zyada", "ज्यादा", "tez", "तेज", "વધારે", "વધુ", "up", "अप", "increase",
-                  *every_gender("ऊंच", "મોટ")) + ["zyada", "ज्यादा", "વધારે", "વધુ", "tez", "तेज", "up"],
+        verb("बढ़ा", "વધાર") + with_do("ज्यादा", "ज़्यादा", "तेज", "વધારે", "વધુ", "up", "अप", "increase", *every_gender("ऊंच", "મોટ", "ઊંચ"))
+        + ["ज्यादा", "વધારે", "વધુ", "तेज", "up", "अप", "ઓર"],
     ),
     "less": Words(
         "down, decrease, lower, reduce, quieter, less, turn down, dimmer, dim, softer",
-        verb("ghata", "ghatad") + verb("घटा", "ઘટાડ")
-        + with_do("kam", "कम", "down", "डाउन", "neeche", "नीचे", "decrease", "धीरे",
-                  *every_gender("धीम", "ઓછ", "हल्क"))
-        + ["kam", "कम", "dheere", "धीरे", "down", *every_gender("ઓછ", "धीम")],
+        verb("घटा", "ઘટાડ") + with_do("कम", "down", "डाउन", "ડાઉન", "नीचे", "decrease", "धीरे", "reduce", *every_gender("धीम", "ઓછ", "हल्क"))
+        + ["कम", "धीरे", "down", "डाउन", *every_gender("ઓછ", "धीम")],
     ),
-    "little": Words("a little, a bit, slightly, little, a little bit, bit, some",
-                    ["थोड़ा", "थोड़ी", "थोडा सा", "थोड़ा सा", "जरा", "ज़रा", "થોડું", "થોડો", "થોડી", "જરા", "thoda",
-                     "thodi", "thodu", "thoda aur", "थोड़ा और", "और थोड़ा", "થોડું વધારે"]),
-    "lot": Words("a lot, a lot more, much, way, far, fast, more", ["बहुत", "ज्यादा", "और", "ખૂબ", "ઘણું", "bahut", "aur", "વધારે"]),
-    "up": Words("up, upward, upwards", ["ऊपर", "ऊपर की तरफ", "ऊपर की ओर", "ઉપર", "ઉપરની તરફ", "upar", "oopar", "uper"]),
-    "down": Words("down, downward, downwards",
-                  ["नीचे", "नीचे की तरफ", "नीचे की ओर", "નીચે", "નીચેની તરફ", "neeche", "niche", "nichhe"]),
-    "left": Words("left, to the left, on the left, left side, to the left side, on the left side",
-                  ["बाएं", "बायीं तरफ", "बाईं ओर", "बाईं तरफ", "बायें", "ડાબે", "ડાબી બાજુ", "ડાબી તરફ", "left", "लेफ्ट",
-                   "લેફ્ટ", "left side", "लेफ्ट साइड", "લેફ્ટ સાઇડ", "left me", "left side me", "baaye", "baayi taraf",
-                   "dabi baju", "ડાબી બાજુએ", "लेफ्ट में", "left taraf"]),
-    "right": Words("right, to the right, on the right, right side, to the right side, on the right side",
-                   ["दाएं", "दायीं तरफ", "दाईं ओर", "दाईं तरफ", "दायें", "જમણે", "જમણી બાજુ", "જમણી તરફ", "right", "राइट",
-                    "રાઇટ", "right side", "राइट साइड", "રાઇટ સાઇડ", "right me", "right side me", "daaye", "daayi taraf",
-                    "jamni baju", "જમણી બાજુએ", "राइट में", "right taraf"]),
-    "top": Words("top, to the top, to top, the top, the beginning, to the start, all the way up, to the beginning",
-                 ["सबसे ऊपर", "एकदम ऊपर", "बिल्कुल ऊपर", "शुरू में", "સૌથી ઉપર", "છેક ઉપર", "એકદમ ઉપર", "શરૂઆતમાં", "sabse upar",
-                  "sauthi upar", "ekdam upar"]),
-    "bottom": Words("bottom, to the bottom, to bottom, the bottom, the end, to the end, all the way down",
-                    ["सबसे नीचे", "एकदम नीचे", "बिल्कुल नीचे", "आखिर में", "સૌથી નીચે", "છેક નીચે", "એકદમ નીચે", "અંતમાં",
-                     "sabse neeche", "sauthi niche", "ekdam niche"]),
+    "little": Words("a little, a bit, slightly, little, a little bit, bit, some, little bit",
+                    [*every_gender("थोड़", "થોડ"), "थोड़ा सा", "थोड़ी सी", "थोड़ा और", "और थोड़ा", "जरा", "ज़रा सा", "થોડુંક", "થોડોક", "થોડીક", "જરાક", "સહેજ", "જરા"]),
+    "lot": Words("a lot, a lot more, much, way, far, fast, more", ["बहुत", "ज्यादा", "और", "काफी", "ખૂબ", "ઘણું", "વધારે"]),
+    "up": Words("up, upward, upwards", ["ऊपर", "ऊपर की तरफ", "ऊपर की ओर", "ઉપર", "ઉપરની તરફ", "ઉપરની બાજુ", "upar", "uper"]),
+    "down": Words("down, downward, downwards", ["नीचे", "नीचे की तरफ", "नीचे की ओर", "નીચે", "નીચેની તરફ", "નીચેની બાજુ", "niche", "nichhe"]),
+    "left": Words("left, left side, left half, to the left, on the left, to the left side, on the left side, left hand side",
+                  ["बाएं", "बायें", "बायीं तरफ", "बाईं तरफ", "बाईं ओर", "लेफ्ट", "लेफ्ट साइड", "लेफ्ट में", "ડાબે", "ડાબી બાજુ", "ડાબી તરફ", "ડાબી બાજુએ", "લેફ્ટ", "લેફ્ટ સાઇડ",
+                   "left", "left side", "left me", "left side me", "left taraf"]),
+    "right": Words("right, right side, right half, to the right, on the right, to the right side, on the right side, right hand side",
+                   ["दाएं", "दायें", "दायीं तरफ", "दाईं तरफ", "दाईं ओर", "राइट", "राइट साइड", "राइट में", "જમણે", "જમણી બાજુ", "જમણી તરફ", "જમણી બાજુએ", "રાઇટ", "રાઇટ સાઇડ",
+                    "right", "right side", "right me", "right side me", "right taraf"]),
+    "top": Words("top, to the top, to top, the top, the beginning, to the start, all the way up, to the beginning, very top, to the very top",
+                 [f"{much} {up}" for much in ("सबसे", "एकदम", "बिल्कुल", "સૌથી", "છેક", "એકદમ", "સાવ") for up in ("ऊपर", "ઉપર")]
+                 + ["शुरू में", "शुरुआत में", "શરૂઆતમાં", "top par", "top pe"]),
+    "bottom": Words("bottom, to the bottom, to bottom, the bottom, the end, to the end, all the way down, very bottom, to the very bottom, very end",
+                    [f"{much} {down}" for much in ("सबसे", "एकदम", "बिल्कुल", "સૌથી", "છેક", "એકદમ", "સાવ") for down in ("नीचे", "નીચે")]
+                    + ["आखिर में", "आखिर तक", "एंड में", "અંતમાં", "તળિયે", "છેલ્લે", "last me", "end me"]),
     "full": Words("full, maximum, max, highest, fully, all the way, to the max",
-                  ["पूरा", "पूरी", "फुल", "मैक्सिमम", "પૂરું", "પૂરો", "પૂરી", "ફુલ", "full", "sabse zyada", "સૌથી વધારે"]),
-    "half": Words("half, halfway, to half", ["आधा", "आधी", "અડધું", "અડધો", "અડધી", "aadha", "adhu", "hoaf", "हाफ"]),
-    "least": Words("minimum, min, lowest", ["सबसे कम", "मिनिमम", "સૌથી ઓછું", "સૌથી ઓછો", "minimum"]),
+                  [*every_gender("पूर"), "फुल", "मैक्सिमम", "सबसे ज्यादा", "ફુલ", "સૌથી વધારે", "સૌથી વધુ", "full"]),
+    "half": Words("half, halfway, to half", [*every_gender("आध", "અડધ"), "हाफ", "હાફ", "half"]),
+    "least": Words("minimum, min, lowest, the lowest", ["सबसे कम", "मिनिमम", "સૌથી ઓછું", "સૌથી ઓછો", "સૌથી ઓછી", "મિનિમમ", "minimum"]),
     # Nouns ------------------------------------------------------------------------------
-    "volume": Words("volume, sound, the volume, the sound, audio, speaker volume, sound level, volume level",
-                    ["आवाज", "आवाज़", "वॉल्यूम", "वोल्यूम", "साउंड", "ध्वनि", "અવાજ", "વોલ્યુમ", "સાઉન્ડ", "volume", "sound",
-                     "awaaz", "awaj", "aawaj", "volume ko", "आवाज को", "અવાજને"]),
-    "brightness": Words("brightness, the brightness, screen brightness, display brightness, the screen brightness",
-                        ["ब्राइटनेस", "रोशनी", "चमक", "બ્રાઇટનેસ", "બ્રાઈટનેસ", "પ્રકાશ", "ચમક", "brightness", "roshni",
-                         "स्क्रीन की ब्राइटनेस", "स्क्रीन की रोशनी", "સ્ક્રીનની બ્રાઇટનેસ", "screen ki brightness",
-                         "brightness ko"]),
-    "window": Words("window, the window, this window, this, it, current window, the current window, this app",
-                    ["विंडो", "विन्डो", "यह विंडो", "ये विंडो", "इस विंडो", "इसे", "यह", "ये", "વિન્ડો", "આ વિન્ડો", "આને",
-                     "આ", "isko", "is", "yeh window", "is window", "window"]),
-    "everything": Words("everything, all windows, all the windows, all, every window, all apps",
-                        ["सब", "सब कुछ", "सारी विंडो", "सभी विंडो", "બધું", "બધી વિન્ડો", "બધું જ", "sab kuch", "sab",
-                         "sari window", "badhu"]),
-    "computer": Words("computer, the computer, my computer, pc, the pc, my pc, laptop, the laptop, my laptop, system, "
-                      "the system, windows, this computer, this pc, this laptop",
-                      ["कंप्यूटर", "कम्प्यूटर", "पीसी", "लैपटॉप", "सिस्टम", "કમ્પ્યુટર", "કોમ્પ્યુટર", "પીસી", "લેપટોપ",
-                       "સિસ્ટમ", "computer", "laptop", "pc"]),
+    "volume": Words("volume, sound, the volume, the sound, audio, speaker volume, sound level, volume level, speaker, music volume",
+                    ["आवाज़", "वॉल्यूम", "वोल्यूम", "साउंड", "ध्वनि", "स्पीकर", "અવાજ", "વોલ્યુમ", "વૉલ્યુમ", "સાઉન્ડ", "સ્પીકર", "volume", "sound", "speaker"]),
+    "brightness": Words("brightness, the brightness, screen brightness, display brightness, the screen brightness, screen light",
+                        ["ब्राइटनेस", "रोशनी", "चमक", "स्क्रीन की ब्राइटनेस", "स्क्रीन की रोशनी", "બ્રાઇટનેસ", "બ્રાઈટનેસ", "પ્રકાશ", "ચમક", "સ્ક્રીનની બ્રાઇટનેસ",
+                         "સ્ક્રીન ની બ્રાઇટનેસ", "સ્ક્રીન બ્રાઇટનેસ", "સ્ક્રીનનો પ્રકાશ", "brightness", "screen ki light"]),
+    "window": Words("window, the window, this window, this, it, current window, the current window, this app, this one",
+                    ["विंडो", "विन्डो", "यह विंडो", "ये विंडो", "इस विंडो", "इसे", "यह", "ये", "વિન્ડો", "આ વિન્ડો", "આને", "આ", "isko", "ise", "is", "window"]),
+    "everything": Words("everything, all windows, all the windows, all, every window, all apps, all open windows, all of them, all programs",
+                        ["सब", "सब कुछ", "सारी विंडो", "सभी विंडो", "सारे", "सारी", "सभी", "सब विंडो", "બધું", "બધું જ", "બધા", "બધી", "બધી વિન્ડો", "સબ", "sab window"]),
+    "computer": Words("computer, the computer, my computer, pc, the pc, my pc, laptop, the laptop, my laptop, system, the system, "
+                      "windows, this computer, this pc, this laptop",
+                      ["कंप्यूटर", "कम्प्यूटर", "पीसी", "लैपटॉप", "सिस्टम", "કમ્પ્યુટર", "કોમ્પ્યુટર", "પીસી", "લેપટોપ", "સિસ્ટમ", "computer", "laptop", "pc"]),
     "screen": Words("screen, the screen, my screen, this screen, display", ["स्क्रीन", "સ્ક્રીન", "screen", "डिस्प्ले", "ડિસ્પ્લે"]),
-    "tab": Words("tab, the tab, this tab, browser tab", ["टैब", "ટેબ", "tab", "यह टैब", "આ ટેબ", "ye tab"]),
-    "song": Words("song, track, music, video, the song, the music, the video, the track",
-                  ["गाना", "गाने", "गीत", "म्यूजिक", "वीडियो", "संगीत", "ગીત", "ગાયન", "મ્યુઝિક", "વિડિયો", "સંગીત", "ગીતો",
-                   "gaana", "gana", "gane", "geet", "music", "video", "ગાનું", "ગાના"]),
-    "next": Words("next, following", ["अगला", "अगली", "अगले", "આગલું", "આગળનું", "આગલો", "આગળનો", "પછીનું", "પછીનો", "પછીની",
-                                       "agla", "agli", "agle", "aaglu", "pachhinu", "next", "नेक्स्ट", "નેક્સ્ટ"]),
-    "previous": Words("previous, last, prior", ["पिछला", "पिछली", "पिछले", "પાછલું", "પાછલો", "પાછલી", "પહેલાનું", "પહેલાનો",
-                                                 "pichhla", "pichla", "pichhli", "pachhlu", "previous", "पहले वाला"]),
-    "back": Words("back, go back, previous page, the previous page, backwards",
-                  ["पीछे", "वापस", "पिछला पेज", "પાછળ", "પાછા", "પાછું", "peeche", "piche", "wapas", "vapas", "pachal",
-                   "pacha", "back", "बैक", "બેક"]),
-    "forward": Words("forward, go forward, next page, the next page", ["आगे", "अगला पेज", "આગળ", "aage", "aagal", "forward"]),
-    "folder": Words("folder, the folder, directory", ["फोल्डर", "फ़ोल्डर", "ફોલ્ડર", "folder"]),
-    "file": Words("file, the file, document, the document, a file", ["फाइल", "फ़ाइल", "ફાઇલ", "ફાઈલ", "file", "document"]),
-    "settings": Words("settings, setting, the settings, options, preferences",
-                      ["सेटिंग", "सेटिंग्स", "સેટિંગ", "સેટિંગ્સ", "setting", "settings"]),
-    "number": Words("number, option, item, choice", ["नंबर", "नम्बर", "નંબર", "number", "nambar"]),
-    "numbers": Words("numbers, labels, hints, number labels, the numbers", ["नंबर", "नम्बर", "નંબર", "number", "nambar", "numbers"]),
-    "routine": Words("routine, a routine, the routine, shortcut, macro, workflow, my routine",
-                     ["रूटीन", "रुटीन", "રૂટિન", "રૂટીન", "routine", "रूटीन को"]),
-    "step": Words("step, steps, action, actions, things, thing", ["कदम", "स्टेप", "स्टेप्स", "પગલાં", "પગલું", "સ્ટેપ", "steps", "step", "kaam"]),
+    "page": Words("page, the page, this page, screen, the screen, document, website, web page, this website",
+                  ["पेज", "इस पेज", "स्क्रीन", "वेबसाइट", "પેજ", "આ પેજ", "સ્ક્રીન", "વેબસાઇટ", "page"]),
+    "button": Words("button, the button, icon, option, key", ["बटन", "आइकन", "ऑप्शन", "विकल्प", "બટન", "આઇકન", "ઓપ્શન", "વિકલ્પ", "button", "icon", "option", "batan"]),
+    "box": Words("box, field, bar, area, text box, column, line", ["बॉक्स", "फील्ड", "खाने", "खाना", "कॉलम", "બોક્સ", "ફીલ્ડ", "ખાના", "ખાનું", "ખાને", "કૉલમ", "box", "field", "bar"]),
+    "tab": Words("tab, the tab, this tab, browser tab", ["टैब", "यह टैब", "इस टैब", "ટેબ", "આ ટેબ", "tab", "ye tab"]),
+    "song": Words("song, track, music, video, the song, the music, the video, the track, songs, this song, this video",
+                  ["गाना", "गाने", "गीत", "म्यूजिक", "वीडियो", "संगीत", "ગીત", "ગીતો", "ગાયન", "ગાનું", "ગાના", "મ્યુઝિક", "વિડિયો", "વીડિયો", "સંગીત", "song", "gana", "gane", "music", "video"]),
+    "next": Words("next, following", ["अगला", "अगली", "अगले", *every_gender("આગલ"), "આગળનું", "આગળનો", "આગળની", "પછીનું", "પછીનો", "પછીની", "next", "नेक्स्ट", "નેક્સ્ટ"]),
+    "previous": Words("previous, last, prior, earlier",
+                      ["पिछला", "पिछली", "पिछले", "पहले वाला", "पहले वाली", *every_gender("પાછલ"), "પાછળનું", "પાછળનો", "પાછળની", "પાછળના", "પહેલાનું", "પહેલાનો", "પહેલાનું", "પહેલાંવાળી",
+                       "પહેલાંવાળું", "પહેલાવાળી", "previous", "pichla"]),
+    "back": Words("back, backwards", ["पीछे", "वापस", "बैक", "પાછળ", "પાછા", "પાછું", "બેક", "back", "piche", "vapas"]),
+    "forward": Words("forward", ["आगे", "આગળ", "forward"]),
+    "folder": Words("folder, the folder, directory", ["फोल्डर", "ફોલ્ડર", "folder"]),
+    "file": Words("file, the file, document, the document, a file, work", ["फाइल", "डॉक्यूमेंट", "काम", "ફાઇલ", "ફાઈલ", "ડોક્યુમેન્ટ", "કામ", "file", "document"]),
+    "website": Words("website, web site, site, the website, webpage, official website, portal", ["वेबसाइट", "साइट", "વેબસાઇટ", "સાઇટ", "website", "site"]),
+    "settings": Words("settings, setting, the settings, options, preferences", ["सेटिंग", "सेटिंग्स", "સેટિંગ", "સેટિંગ્સ", "setting", "settings"]),
+    "number": Words("number, item, choice", ["नंबर", "नम्बर", "નંબર", "number", "nambar"]),
+    "numbers": Words("numbers, labels, hints, number labels, the numbers, number", ["नंबर", "नम्बर", "નંબર", "number", "numbers"]),
+    "routine": Words("routine, a routine, the routine, macro, workflow, my routine", ["रूटीन", "રૂટિન", "રૂટીન", "routine"]),
+    "step": Words("step, steps, action, actions, things, thing, commands", ["कदम", "स्टेप", "स्टेप्स", "काम", "પગલાં", "પગલું", "સ્ટેપ", "કામ", "steps", "step"]),
     "recording": Words("recording, recording a routine, recording routine, recording steps",
                        ["रिकॉर्डिंग", "रिकॉर्ड", "રેકોર્ડિંગ", "રેકોર્ડ", "recording", "record"]),
-    "darkmode": Words("dark mode, dark theme, night mode, the dark mode",
-                      ["डार्क मोड", "डार्क थीम", "ડાર્ક મોડ", "ડાર્ક થીમ", "dark mode", "नाइट मोड"]),
-    "lightmode": Words("light mode, light theme, day mode", ["लाइट मोड", "લાઇટ મોડ", "light mode", "लाइट थीम"]),
-    "screenshot": Words("screenshot, a screenshot, screen shot, a screen shot, the screenshot, picture of the screen, "
-                        "a picture of the screen, screen capture",
-                        ["स्क्रीनशॉट", "स्क्रीन शॉट", "સ્ક્રીનશોટ", "સ્ક્રીન શોટ", "screenshot", "ek screenshot", "एक स्क्रीनशॉट",
-                         "એક સ્ક્રીનશોટ", "screen ka photo", "स्क्रीन का फोटो", "સ્ક્રીનનો ફોટો"]),
+    "darkmode": Words("dark mode, dark theme, night mode, the dark mode", ["डार्क मोड", "डार्क थीम", "नाइट मोड", "ડાર્ક મોડ", "ડાર્ક થીમ", "dark mode"]),
+    "lightmode": Words("light mode, light theme, day mode", ["लाइट मोड", "लाइट थीम", "લાઇટ મોડ", "light mode"]),
+    "screenshot": Words("screenshot, a screenshot, screen shot, a screen shot, the screenshot, picture of the screen, a picture of the screen, "
+                        "screen capture, screenshot of this, photo of the screen, a photo of the screen",
+                        ["स्क्रीनशॉट", "एक स्क्रीनशॉट", "स्क्रीन का फोटो", "स्क्रीन की फोटो", "સ્ક્રીનશોટ", "સ્ક્રીનશૉટ", "એક સ્ક્રીનશોટ", "સ્ક્રીનનો ફોટો", "સ્ક્રીન નો ફોટો",
+                         "screenshot", "ss", "screen ka photo", "screen no photo"]),
     "dictation": Words("dictation, dictation mode, typing mode, voice typing",
-                       ["डिक्टेशन", "ડિક્ટેશન", "dictation", "बोलकर लिखना", "voice typing", "वॉइस टाइपिंग", "વૉઇસ ટાઇપિંગ"]),
+                       ["डिक्टेशन", "वॉइस टाइपिंग", "ડિક્ટેશન", "વૉઇસ ટાઇપિંગ", "dictation", "voice typing"]),
     "desktop": Words("desktop, the desktop, my desktop", ["डेस्कटॉप", "ડેસ્કટોપ", "desktop"]),
+    "battery": Words("battery, my battery, the battery, charge, battery level", ["बैटरी", "चार्जिंग", "चार्ज", "બેટરી", "ચાર્જિંગ", "ચાર્જ", "battery", "charging"]),
     # Asking how ---------------------------------------------------------------------------
     "howto": Words(
         "teach me, teach me how to, teach me to, show me how to, show me how i can, how do i, how do you, how to, how can i, "
         "guide me to, help me learn to, help me learn how to, explain how to, tell me how to, "
-        "i want to learn how to, i want to learn to, walk me through, guide me on how to, how should i",
-        ["मुझे सिखाओ कि", "मुझे सिखाओ", "मुझे बताओ कि", "मुझे बताओ", "मुझे दिखाओ कि", "મને શીખવાડો કે", "મને શીખવો કે",
-         "મને શીખવાડો", "મને બતાવો કે"],
+        "i want to learn how to, i want to learn to, i want to learn, walk me through, guide me on how to, how should i, "
+        "i don't know how to, what is the way to, tell me the steps to",
+        ["मुझे सिखाओ कि", "मुझे सिखाओ", "मुझे बताओ कि", "मुझे दिखाओ कि", "મને શીખવાડો કે", "મને શીખવો કે", "મને શીખવાડો", "મને બતાવો કે"],
     ),
-    "how": Words("", ["कैसे", "किस तरह", "કેવી રીતે", "કેમ", "kaise", "kese", "kevi rite", "kem"]),
+    "how": Words("", ["कैसे", "किस तरह", "કેવી રીતે", "કઈ રીતે", "કેમ", "kaise", "kem"]),
     "howafter": Words(
         "how",
-        ["कैसे करें", "कैसे करे", "कैसे करते हैं", "कैसे करू", "कैसे करूं", "कैसे करना है", "कैसे", "कैसे खोलें", "कैसे होता है",
-         "करना सिखाओ", "करना सिखा दो", "सिखाओ", "सिखा दो", "kaise kare", "kaise karen", "kaise karte hain", "kaise karu",
-         "kaise karna hai", "kaise", "karna sikhao", "sikhao", "sikha do", "kaise karte hai", "kaise kiya jata hai",
-         "કેવી રીતે કરવું", "કેવી રીતે કરાય", "કેવી રીતે કરું", "કેમ કરવું", "કેમ કરાય", "કેવી રીતે", "શીખવાડો", "શીખવો", "કરતા શીખવાડો",
-         "કરતાં શીખવાડો", "kevi rite karvu", "kevi rite karay", "kem karvu", "kem karay", "kevi rite", "shikhvado"],
+        ["कैसे करें", "कैसे करते हैं", "कैसे करूं", "कैसे करना है", "कैसे", "कैसे होता है", "करना सिखाओ", "करना सिखा दो", "सिखाओ", "सिखा दो",
+         "का तरीका बताओ", "करने का तरीका बताओ", "का तरीका", "kaise kiya jata hai",
+         "કેવી રીતે કરવું", "કેવી રીતે કરાય", "કેવી રીતે કરું", "કેમ કરવું", "કેમ કરાય", "કેવી રીતે", "કેમ કરું", "શીખવાડો", "શીખવો", "શીખવી દો",
+         "કરતા શીખવાડો", "કરતાં શીખવાડો", "કરવાની રીત બતાવો", "ની રીત બતાવો", "રીત બતાવો", "kaise kare", "kevi rite"],
     ),
-    "me": Words("me, us", ["मुझे", "हमें", "મને", "અમને", "mujhe", "muje", "mane"]),
-    # Politeness and hesitation, ignored wherever it is safe to ----------------------------------
+    "me": Words("me, us", ["मुझे", "हमें", "મને", "અમને", "મારે"]),
+    # Whole phrases with a fixed meaning -----------------------------------------------------
+    "notworking": Words(
+        "not working, is not working, isn't working, does not work, doesn't work, not connecting, is not connecting, isn't connecting, "
+        "won't connect, not coming, is not coming, has stopped working, has a problem",
+        ["नहीं चल रहा", "नहीं चल रही", "कनेक्ट नहीं हो रहा", "नहीं आ रहा", "नहीं आ रही", "नहीं हो रहा", "बंद हो गया", "काम नहीं कर रहा", "काम नहीं कर रही",
+         "ચાલતું નથી", "ચાલતો નથી", "ચાલતી નથી", "કનેક્ટ થતું નથી", "આવતું નથી", "આવતો નથી", "આવતી નથી", "કામ કરતું નથી", "બંધ થઈ ગયું", "connect nahi ho raha"]),
+    "written": Words("what i wrote, what is written, what i typed, the writing, all the text, the text, text, what i have written",
+                     ["जो लिखा है", "जो लिखा है वो", "जो लिखा है वह", "लिखा हुआ", "यह लिखा हुआ", "सारा टेक्स्ट", "टेक्स्ट", "જે લખ્યું છે", "જે લખ્યું છે તે", "લખેલું", "આ લખેલું",
+                      "લખાણ", "આ લખાણ", "ટેક્સ્ટ", "text", "jo likha hai wo", "lakhelu"]),
+    "asitwas": Words(
+        "the way it was, how it was, like it was, as it was, like before, as before, the way it was before, how it was before",
+        ["पहले जैसा", "पहले जैसे", "जैसा पहले था वैसा", "जैसा था वैसा", "जैसे पहले था वैसे", "પહેલા જેવું", "પહેલાં જેવું", "હતું એવું", "હતું તેવું", "પાછું હતું એવું",
+         "પાછું હતું તેવું", "પહેલા હતું એવું", "જેવું હતું તેવું", "જેમ હતું તેમ", "હતું એમ"]),
+    "same": Words("the same thing, the same, that, it, the last thing, the last step, what i said, the last command, the previous command, same thing",
+                  ["वही", "वही काम", "यही", "जो अभी किया", "जो अभी किया वो", "अभी जो किया", "अभी जो किया वो", "હમણાં જે કર્યું", "હમણાં જે કર્યું એ", "હમણાં જે કર્યું તે",
+                   "જે કર્યું એ", "એ જ", "તે જ", "છેલ્લું કામ", "હમણાં કર્યું એ"]),
+    "again": Words("again, once more, one more time, another time, over again",
+                   ["फिर से", "दोबारा", "एक बार और", "एक बार फिर", "एक बार फिर से", "ફરીથી", "ફરી", "ફરી વાર", "ફરી એક વાર", "બીજી વાર", "dobara", "farithi"]),
+    # Said before the real request, to explain it.
+    "remark": Words(
+        "oops, sorry, wrong, that was wrong, my mistake, not this, not that, no not that, that's wrong, no no, oh no",
+        ["गलती हो गई", "गलत हो गया", "अरे नहीं", "ये नहीं", "यह नहीं", "नहीं नहीं", "ये नहीं चाहिए", "सॉरी", "ભૂલ થઈ ગઈ", "ભૂલ થઈ", "ખોટું થઈ ગયું", "આ નહીં", "ના ના",
+         "આ નથી જોઈતું", "સોરી", "galti ho gayi", "bhul thai gai"]),
+    # Small words that add nothing to a command, wherever in it they turn up.
+    "soft": Words(
+        "please, just, also, too, as well, again, properly, once, kindly, right now, for me",
+        ["ज़रा", "प्लीज", "भाई", "यार", "अभी", "जल्दी", "जल्दी से", "भी", "एक बार", "बिल्कुल", "पूरी तरह", "पूरी तरह से", "फिर से", "कृपया", "ही", "तो", "वाला", "वाली", "वाले",
+         "જરા", "પ્લીઝ", "ભાઈ", "હવે", "હમણાં", "જલદી", "જલ્દી", "પણ", "એક વાર", "એકવાર", "સાવ", "પાછું", "પાછો", "પાછી", "ફરીથી", "તો", "જ", "please", "ek bar"]),
+    # Politeness and hesitation at the start or end.
     "filler": Words(
         "please, hey, ok, okay, now, just, can you, could you, would you, will you, can you please, could you please, "
-        "i want you to, i want to, i would like to, i'd like to, i need to, i need you to, let's, lets, um, uh, hmm, er, "
-        "for me, right now, quickly, so, well, alright, kindly, thanks, thank you",
-        ["जरा", "ज़रा", "कृपया", "प्लीज", "अरे", "भाई", "यार", "अभी", "जल्दी", "जल्दी से", "अब", "मेरे लिए", "अच्छा", "सुनो", "जी",
-         "મહેરબાની કરીને", "પ્લીઝ", "ભાઈ", "અરે", "જલદી", "હવે", "હમણાં", "મારા માટે", "જરા", "કૃપા કરીને", "સાંભળો",
-         "zara", "jara", "please", "bhai", "yaar", "abhi", "jaldi", "jaldi se", "ab", "arre", "are", "na", "to",
-         "mere liye", "mara mate", "have", "suno"],
+        "i want you to, i want to, i would like to, i'd like to, i need to, i need you to, i have to, let me, let's, um, uh, hmm, er, "
+        "for me, right now, quickly, so, well, alright, kindly, thanks, thank you, first, first of all, again, hi, hello, sir, bro, "
+        "help me, help me to, i need, i want",
+        ["ज़रा", "कृपया", "प्लीज", "अरे", "भाई", "भैया", "यार", "अभी", "जल्दी", "जल्दी से", "अब", "मेरे लिए", "अच्छा", "सुनो", "देखो", "जी", "ठीक है", "हां", "मुझे", "हमें", "पहले",
+         "सबसे पहले", "एक बार", "फिर से", "भी", "ना", "तो", "सर",
+         "મહેરબાની કરીને", "કૃપા કરીને", "પ્લીઝ", "ભાઈ", "બેન", "અરે", "જલદી", "જલ્દી", "હવે", "હમણાં", "મારા માટે", "જરા", "સાંભળો", "જુઓ", "ઠીક છે", "હા", "મારે", "મને", "પહેલા", "પહેલાં",
+         "સૌથી પહેલા", "સૌ પ્રથમ", "એક વાર", "ફરીથી", "પણ", "ને", "તો", "please", "suno", "are", "yar"],
     ),
 }

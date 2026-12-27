@@ -27,6 +27,8 @@ class Step:
     prepare: Action | None = None  # done by Ishara first, to get to the right place
     # Only point it out. The person decides when to press it.
     just_show: bool = False
+    # Leave this step out when the next one's control can already be seen.
+    if_needed: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,8 +61,9 @@ LESSONS: list[Lesson] = [
     )),
     Lesson(("change the wallpaper", "वॉलपेपर बदलना", "વોલપેપર બદલવું"),
            ("wallpaper background वॉलपेपर बैकग्राउंड વોલપેપર બેકગ્રાઉન્ડ",), (
-        Step(("Click Browse photos", "Browse photos पर क्लिक कीजिए", "Browse photos પર ક્લિક કરો"), ("Browse photos", "Browse"),
-             prepare=_settings("wallpaper")),
+        Step(("Click here and choose Picture", "यहाँ क्लिक करके Picture चुनिए", "અહીં ક્લિક કરીને Picture પસંદ કરો"), ("Personalize your background",),
+             prepare=_settings("wallpaper"), just_show=True, if_needed=True),
+        Step(("Click Browse photos", "Browse photos पर क्लिक कीजिए", "Browse photos પર ક્લિક કરો"), ("Browse photos", "Browse")),
         Step(("Click the picture you like, then click Choose picture", "जो तस्वीर पसंद हो उस पर क्लिक कीजिए, फिर Choose picture पर",
               "ગમતા ચિત્ર પર ક્લિક કરો, પછી Choose picture પર"), ("Choose picture",), just_show=True),
     )),
@@ -127,7 +130,7 @@ LESSONS: list[Lesson] = [
     )),
     Lesson(("uninstall an app", "ऐप हटाना", "એપ કાઢી નાખવી"),
            ("uninstall remove अनइंस्टॉल અનઇન્સ્ટોલ hata kadh nikal delete", "app software program game ऐप એપ सॉफ्टवेयर સોફ્ટવેર"), (
-        Step(("Type the app's name here", "यहाँ ऐप का नाम लिखिए", "અહીં એપનું નામ લખો"), ("Search apps",), prepare=_settings("apps")),
+        Step(("Type the app's name here", "यहाँ ऐप का नाम लिखिए", "અહીં એપનું નામ લખો"), ("Search apps", "Search"), prepare=_settings("apps")),
         Step(("Click the three dots beside the app, then Uninstall", "ऐप के पास तीन बिंदुओं पर क्लिक कीजिए, फिर Uninstall पर",
               "એપની બાજુના ત્રણ ટપકાં પર ક્લિક કરો, પછી Uninstall પર")),
     )),
@@ -235,7 +238,7 @@ def find_lesson(task: str) -> Lesson | None:
 
 
 def _begins(word: str, stem: str) -> bool:
-    return word == stem or len(stem) >= 3 and word.startswith(stem)
+    return word == stem or (len(stem) >= 3 and word.startswith(stem))
 
 
 def _lesson_for_command(task: str) -> Lesson | None:

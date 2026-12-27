@@ -118,7 +118,10 @@ def to_latin(text: str) -> str:
         elif char in _SIGNS:
             out.append(_SIGNS[char])
         elif char in _NASAL:
-            out.append("n")
+            # Inside a word it is an n. At the end it only colours the vowel, and
+            # people leave it out in typing: नहीं is "nahi", કરવું is "karvu".
+            if i + 1 < len(text) and text[i + 1].isalpha():
+                out.append("n")
         elif char == "ः":
             out.append("h")
         elif char != _VIRAMA:
@@ -134,7 +137,7 @@ _ROMAN_RULES = [
         (r"w", "v"), (r"z", "j"), (r"sh", "s"),
         (r"([kgcjtdpb])h", r"\1"),  # bandh = band, khol = kol
         (r"aa+", "a"), (r"ee+|ii+|iy(?=[aeiou])", "i"), (r"oo+|uu+", "u"),
-        (r"ai|ei|ae|ay(?![aeiou])", "e"), (r"au|ou|ao", "o"),
+        (r"ai|ei|ae|ay(?![aeiou])", "e"), (r"au|ou", "o"),
         (r"([a-z])\1+", r"\1"),  # pakka = paka
         (r"(?<=[aeiou])h$", ""),  # barah = bara
         (r"m(?=[bp])", "n"),
@@ -143,13 +146,36 @@ _ROMAN_RULES = [
 ]
 
 
+# How words are shortened in messages.
+_SHORT = {"kr": "kar", "kro": "karo", "krdo": "kardo", "krna": "karna", "krke": "karke", "krne": "karne", "krde": "karde",
+          "kru": "karu", "krte": "karte", "krta": "karta", "nhi": "nahi", "mt": "mat", "yr": "yaar", "mje": "mujhe",
+          "muje": "mujhe", "kse": "kaise", "bnd": "band", "bnao": "banao", "vol": "volume", "mein": "me", "nahin": "nahi",
+          "hain": "hai", "yahan": "yaha", "kahan": "kaha", "wahan": "vaha", "yahaan": "yaha", "kahaan": "kaha", "haan": "ha",
+          "han": "ha", "hoon": "hu", "hun": "hu", "karein": "kare", "karen": "kare"}
+_CONTRACTIONS = {"whats": "what's", "wheres": "where's", "hows": "how's", "dont": "don't", "cant": "can't", "im": "i'm",
+                 "lets": "let's", "plz": "please", "pls": "please"}
+
+
 @lru_cache(maxsize=8192)
 def roman(word: str) -> str:
     """One agreed spelling for a Hindi or Gujarati word, however it was written."""
-    word = to_latin(word.lower())
+    word = to_latin(_SHORT.get(word.lower(), word.lower()))
     for pattern, replacement in _ROMAN_RULES:
         word = pattern.sub(replacement, word)
     return word
+
+
+def attach(stem: str, ending: str) -> list[str]:
+    """Join an ending to a word stem, in the ways people pronounce it.
+
+    The weak "a" before the last letter drops out when a vowel follows, so
+    mokal + i is said "mokli" and doosar + a is "doosra". Both are kept.
+    """
+    stem = to_latin(stem)
+    forms = [stem + ending]
+    if ending[:1] in tuple("aeiou") and re.search(r"[aeiou][^aeiou]+a[^aeiou]+$", stem):
+        forms.append(re.sub(r"a([^aeiou]+)$", r"\1", stem) + ending)
+    return forms
 
 
 _SOUND_RULES = [
@@ -202,7 +228,7 @@ def tokenize(text: str) -> tuple[str, list[Token]]:
         word = _WORD.match(text, position)
         if word:
             raw = _ascii_digits(word.group().lower())
-            tokens.append(Token(raw, roman(raw), word.start(), word.end()))
+            tokens.append(Token(_CONTRACTIONS.get(raw, raw), roman(raw), word.start(), word.end()))
             position = word.end()
             continue
         pause = _BREAK.match(text, position)

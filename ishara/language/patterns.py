@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from .text import Token, roman, tokenize
+from .text import Token, tokenize
 
 
 class Words:
@@ -116,7 +116,8 @@ class Pattern:
         self.items = self._compile(source)
         self.needs = frozenset(item for item in self.items if isinstance(item, Words))
         self.has_text = any(isinstance(i, Slot) and i.kind == "text" for i in self.items)
-        last = self.items[-1]
+        first, last = self.items[0], self.items[-1]
+        self.starts_with_name = isinstance(first, Slot) and first.kind in FREE
         self.ends_in_text = isinstance(last, Slot) and last.kind == "text"
 
     def all_groups(self) -> Iterator[Words]:

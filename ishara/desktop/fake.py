@@ -87,7 +87,7 @@ class FakeDesktop(Desktop):
         if app == "calculator":
             window = FakeWindow("calculatorapp", "Calculator", [FakeControl("text", "Display is 0", Rect(120, 120, 300, 40))])
             shown: list[str] = []
-            words = dict(zip("0123456789", "Zero One Two Three Four Five Six Seven Eight Nine".split(), strict=True)) | {
+            words = dict(zip("0123456789", ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], strict=True)) | {
                 "+": "Plus", "-": "Minus", "*": "Multiply by", "/": "Divide by"}
 
             def enter(char: str) -> Callable[[], None]:
@@ -97,7 +97,7 @@ class FakeDesktop(Desktop):
                 return press
 
             def equals() -> None:
-                result = eval("".join(shown), {"__builtins__": {}})  # noqa: S307 - only our own buttons fill this
+                result = eval("".join(shown), {"__builtins__": {}})
                 shown[:] = [str(result)]
                 window.controls[0].name = f"Display is {result}"
 
@@ -111,6 +111,7 @@ class FakeDesktop(Desktop):
                 _box("Address and search bar", 200, 140, 600, 30), page, _button("Learn more about examples", 150, 300, role="link", w=200),
                 _button("Contact us", 150, 340, role="link"), _button("Privacy policy", 150, 380, role="link"),
                 _button("Add to cart", 400, 300), _button("Add to cart", 400, 400),
+                _button("Terms of use", 150, 2400, role="link"),
                 _button("Buy now", 600, 300, lambda: self.done.append("bought")),
                 FakeControl("checkbox", "Remember me", Rect(600, 400, 120, 20), can=frozenset({"toggle"}), state="off")])
             window.focus = window.controls[0]
@@ -170,7 +171,7 @@ class FakeDesktop(Desktop):
         real = self._real(window) if window else self.front
         if real is None:
             return self.snapshot_area("desktop")
-        return Snapshot(self._describe(real), [self._control(i, c, real) for i, c in enumerate(real.controls, 1)])
+        return Snapshot(self._describe(real), [self._control(i, c, real) for i, c in enumerate(real.controls, 1) if c.rect.y <= 1000])
 
     def snapshot_area(self, area: str) -> Snapshot:
         things = ([FakeControl("button", "Start", Rect(500, 740, 40, 40), key="StartButton", can=frozenset({"press"}),
@@ -180,6 +181,15 @@ class FakeDesktop(Desktop):
         for control in controls:
             control.area = area
         return Snapshot(None, controls)
+
+    def reveal(self, matches: Callable[[Control], bool]) -> bool:
+        front = self.front
+        for control in front.controls if front else []:
+            if control.rect.y > 1000 and matches(self._control(0, control, front)):
+                control.rect = replace(control.rect, y=400)
+                self.done.append(f"revealed {control.name}")
+                return True
+        return False
 
     def focused_control(self) -> Control | None:
         front = self.front
@@ -318,7 +328,7 @@ class FakeDesktop(Desktop):
         if self.front:
             self.front.scrolled += {"down": 1, "up": -1}.get(direction, 0) * (amount or 10)
 
-    def type_text(self, text: str, slowly: bool = False) -> None:
+    def type_text(self, text: str, attempt: int = 0) -> None:
         front = self.front
         if front is None or front.focus is None:
             self.done.append(f"typed into nothing: {text}")

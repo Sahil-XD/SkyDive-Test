@@ -206,13 +206,13 @@ def _judge_keys(keys: str, at: Situation, program: str) -> Verdict:
 
 
 def _runs_commands(window: Window | None) -> bool:
-    return bool(window) and (window.app in _TERMINALS or window.app == "explorer" and window.title in ("Run", "रन", "રન"))
+    return bool(window) and (window.app in _TERMINALS or (window.app == "explorer" and window.title in ("Run", "रन", "રન")))
 
 
 def _sends_on_enter(window: Window | None) -> bool:
     if window is None:
         return False
-    return window.app in _CHAT_PROGRAMS or window.app in _BROWSERS and bool(_CHAT_SITES.search(window.title))
+    return window.app in _CHAT_PROGRAMS or (window.app in _BROWSERS and bool(_CHAT_SITES.search(window.title)))
 
 
 def _is_security_screen(window: Window, control: Control | None) -> bool:
@@ -247,4 +247,4 @@ def _address_is_expected(url: str, said: str) -> bool:
     if len(parts.query) + len(parts.fragment) > 200:
         return False
     name = host.removeprefix("www.").split(".")[0]
-    return host in _KNOWN_HOSTS or len(name) >= 3 and name in normalize(said).replace(" ", "")
+    return host in _KNOWN_HOSTS or (len(name) >= 3 and name in normalize(said).replace(" ", ""))

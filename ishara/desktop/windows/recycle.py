@@ -38,7 +38,7 @@ def explorer_folder(handle: int) -> Path | None:
         open_windows = comtypes.client.CreateObject("Shell.Application").Windows()
         for i in range(open_windows.Count):
             window = open_windows.Item(i)
-            if window is not None and window.HWND == handle:
+            if window is not None and handle == window.HWND:
                 path = Path(window.Document.Folder.Self.Path)
                 return path if path.is_absolute() and path.is_dir() else None
     except (OSError, AttributeError, ValueError):

@@ -146,6 +146,10 @@ class Desktop(ABC):
         """Read the "taskbar" or the "desktop"."""
 
     @abstractmethod
+    def reveal(self, matches: Callable[[Control], bool]) -> bool:
+        """Scroll something into view that is further down the page. False if there is no such thing."""
+
+    @abstractmethod
     def focused_control(self) -> Control | None: ...
 
     @abstractmethod
@@ -216,8 +220,8 @@ class Desktop(ABC):
     def scroll(self, direction: str, amount: int | None) -> None: ...
 
     @abstractmethod
-    def type_text(self, text: str, slowly: bool = False) -> None:
-        """Type into whatever has the keyboard. slowly is for programs that lose letters."""
+    def type_text(self, text: str, attempt: int = 0) -> None:
+        """Type into whatever has the keyboard. Each further attempt uses another way."""
 
     @abstractmethod
     def press_keys(self, keys: str, count: int = 1) -> None: ...

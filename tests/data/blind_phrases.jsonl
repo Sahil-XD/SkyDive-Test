@@ -1,0 +1,420 @@
+{"id": 1, "lang": "en", "text": "open notepad", "expect": [{"action": "open_app", "params": {"name": "notepad"}}]}
+{"id": 2, "lang": "en", "text": "can you please open the calculator for me", "expect": [{"action": "open_app", "params": {"name": "calculator"}}]}
+{"id": 3, "lang": "en", "text": "i want to use ms word", "expect": [{"action": "open_app", "params": {"name": "word"}}], "also": [[{"action": "open_app", "params": {"name": "ms word"}}]]}
+{"id": 4, "lang": "en", "text": "opne paint", "expect": [{"action": "open_app", "params": {"name": "paint"}}]}
+{"id": 5, "lang": "en", "text": "start tally", "expect": [{"action": "open_app", "params": {"name": "tally"}}], "also": [[{"action": "open", "params": {"name": "tally"}}]]}
+{"id": 6, "lang": "en", "text": "open the camera, i want to see if it is working", "expect": [{"action": "open_app", "params": {"name": "camera"}}]}
+{"id": 7, "lang": "en", "text": "bring up the task manager", "expect": [{"action": "open_app", "params": {"name": "task manager"}}]}
+{"id": 8, "lang": "en", "text": "open zoom app, my class is starting", "expect": [{"action": "open_app", "params": {"name": "zoom"}}]}
+{"id": 9, "lang": "en", "text": "open youtube", "expect": [{"action": "open_url", "params": {"url": "youtube"}}]}
+{"id": 10, "lang": "en", "text": "go to gmail", "expect": [{"action": "open_url", "params": {"url": "gmail"}}]}
+{"id": 11, "lang": "en", "text": "take me to the irctc website", "expect": [{"action": "open_url", "params": {"url": "irctc"}}]}
+{"id": 12, "lang": "en", "text": "open gst.gov.in", "expect": [{"action": "open_url", "params": {"url": "gst.gov.in"}}]}
+{"id": 13, "lang": "en", "text": "pls open chat gpt", "expect": [{"action": "open_url", "params": {"url": "chatgpt"}}], "also": [[{"action": "open_app", "params": {"name": "chatgpt"}}], [{"action": "open", "params": {"name": "chatgpt"}}]]}
+{"id": 14, "lang": "en", "text": "i need to check my instagram", "expect": [{"action": "open_url", "params": {"url": "instagram"}}], "also": [[{"action": "open_app", "params": {"name": "instagram"}}], [{"action": "open", "params": {"name": "instagram"}}]], "note": "debatable: says what they want to do, not an order; opening the app is the helpful reading"}
+{"id": 15, "lang": "en", "text": "open my downlaods folder", "expect": [{"action": "open_folder", "params": {"name": "downloads"}}]}
+{"id": 16, "lang": "en", "text": "open photos", "expect": [{"action": "open", "params": {"name": "photos"}}], "also": [[{"action": "open_app", "params": {"name": "photos"}}], [{"action": "open_folder", "params": {"name": "pictures"}}], [{"action": "open_folder", "params": {"name": "photos"}}]], "note": "debatable: the Photos app or the Pictures folder"}
+{"id": 17, "lang": "en", "text": "find my resume and open it", "expect": [{"action": "open_file", "params": {"name": "resume"}}]}
+{"id": 18, "lang": "en", "text": "make a new folder on the desktop called college project", "expect": [{"action": "create_folder", "params": {"name": "college project", "where": "desktop"}}]}
+{"id": 19, "lang": "en", "text": "rename the file holiday to diu trip", "expect": [{"action": "rename_file", "params": {"name": "holiday", "new_name": "diu trip"}}]}
+{"id": 20, "lang": "en", "text": "move electricity bill to documents", "expect": [{"action": "move_file", "params": {"name": "electricity bill", "to": "documents"}}]}
+{"id": 21, "lang": "en", "text": "delete the file named old invoice", "expect": [{"action": "delete_file", "params": {"name": "old invoice"}}]}
+{"id": 22, "lang": "en", "text": "click on submit", "expect": [{"action": "click", "params": {"target": "submit"}}]}
+{"id": 23, "lang": "en", "text": "press the login button", "expect": [{"action": "click", "params": {"target": "login"}}]}
+{"id": 24, "lang": "en", "text": "click the second link", "expect": [{"action": "click", "params": {"target": "link", "ordinal": 2}}]}
+{"id": 25, "lang": "en", "text": "double click on this pc", "expect": [{"action": "click", "params": {"target": "this pc", "count": 2}}]}
+{"id": 26, "lang": "en", "text": "right click on recycle bin", "expect": [{"action": "click", "params": {"target": "recycle bin", "button": "right"}}]}
+{"id": 27, "lang": "en", "text": "click number 7", "expect": [{"action": "click", "params": {"target": "7"}}]}
+{"id": 28, "lang": "en", "text": "tick the remember me checkbox", "expect": [{"action": "click", "params": {"target": "remember me"}}]}
+{"id": 29, "lang": "en", "text": "type good morning sir, i will be late today", "expect": [{"action": "type_text", "params": {"text": "good morning sir, i will be late today"}}]}
+{"id": 30, "lang": "en", "text": "write thank you for shopping with us", "expect": [{"action": "type_text", "params": {"text": "thank you for shopping with us"}}]}
+{"id": 31, "lang": "en", "text": "enter 9876543210 in the mobile number box", "expect": [{"action": "type_text", "params": {"text": "9876543210", "target": "mobile number"}}]}
+{"id": 32, "lang": "en", "text": "copy this", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+c"}}]}
+{"id": 33, "lang": "en", "text": "take a printout of this", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+p"}}]}
+{"id": 34, "lang": "en", "text": "scroll down", "expect": [{"action": "scroll", "params": {"direction": "down"}}]}
+{"id": 35, "lang": "en", "text": "go to the top of the page", "expect": [{"action": "scroll", "params": {"direction": "top"}}]}
+{"id": 36, "lang": "en", "text": "scroll to the right, i can't see the last column", "expect": [{"action": "scroll", "params": {"direction": "right"}}]}
+{"id": 37, "lang": "en", "text": "show numbers on the screen", "expect": [{"action": "show_numbers", "params": {}}]}
+{"id": 38, "lang": "en", "text": "where is the print button", "expect": [{"action": "point_at", "params": {"target": "print"}}]}
+{"id": 39, "lang": "en", "text": "kindly close this window", "expect": [{"action": "close_window", "params": {}}]}
+{"id": 40, "lang": "en", "text": "exit from chrome", "expect": [{"action": "close_window", "params": {"name": "chrome"}}]}
+{"id": 41, "lang": "en", "text": "switch to excel", "expect": [{"action": "switch_to", "params": {"name": "excel"}}], "also": [[{"action": "open_app", "params": {"name": "excel"}}]]}
+{"id": 42, "lang": "en", "text": "make this window normal size again", "expect": [{"action": "window_state", "params": {"state": "restore"}}]}
+{"id": 43, "lang": "en", "text": "put word on the left side of the screen", "expect": [{"action": "window_state", "params": {"state": "left", "name": "word"}}]}
+{"id": 44, "lang": "en", "text": "go back to the window i was using before", "expect": [{"action": "next_window", "params": {}}]}
+{"id": 45, "lang": "en", "text": "ishara please increase the volume a little", "expect": [{"action": "change_volume", "params": {"by": 1}}]}
+{"id": 46, "lang": "en", "text": "the sound is too loud, make it less", "expect": [{"action": "change_volume", "params": {"by": -1}}]}
+{"id": 47, "lang": "en", "text": "keep the volume at 25", "expect": [{"action": "set_volume", "params": {"level": 25}}]}
+{"id": 48, "lang": "en", "text": "i can't see anything properly, make the screen a bit brighter please", "expect": [{"action": "change_brightness", "params": {"by": 1}}]}
+{"id": 49, "lang": "en", "text": "set brightnes to seventy percent", "expect": [{"action": "set_brightness", "params": {"level": 70}}]}
+{"id": 50, "lang": "en", "text": "search for train timings from surat to mumbai", "expect": [{"action": "web_search", "params": {"query": "train timings from surat to mumbai"}}], "also": [[{"action": "web_search", "params": {"query": "train timings from surat to mumbai", "site": "google"}}]]}
+{"id": 51, "lang": "en", "text": "google today's gold rate in ahmedabad", "expect": [{"action": "web_search", "params": {"query": "today's gold rate in ahmedabad", "site": "google"}}], "also": [[{"action": "web_search", "params": {"query": "today's gold rate in ahmedabad"}}]]}
+{"id": 52, "lang": "en", "text": "serch passport office near me", "expect": [{"action": "web_search", "params": {"query": "passport office near me"}}], "also": [[{"action": "web_search", "params": {"query": "passport office near me", "site": "maps"}}], [{"action": "web_search", "params": {"query": "passport office near me", "site": "google"}}]]}
+{"id": 53, "lang": "en", "text": "show me pictures of gir lions", "expect": [{"action": "web_search", "params": {"query": "gir lions", "site": "images"}}], "also": [[{"action": "web_search", "params": {"query": "pictures of gir lions", "site": "images"}}], [{"action": "web_search", "params": {"query": "pictures of gir lions"}}], [{"action": "web_search", "params": {"query": "pictures of gir lions", "site": "google"}}]]}
+{"id": 54, "lang": "en", "text": "play some arijit singh songs", "expect": [{"action": "web_search", "params": {"query": "arijit singh songs", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "some arijit singh songs", "site": "youtube"}}]]}
+{"id": 55, "lang": "en", "text": "excuse me, can you play hanuman chalisa on youtube", "expect": [{"action": "web_search", "params": {"query": "hanuman chalisa", "site": "youtube"}}]}
+{"id": 56, "lang": "en", "text": "i want to listen to old kishore kumar songs", "expect": [{"action": "web_search", "params": {"query": "old kishore kumar songs", "site": "youtube"}}]}
+{"id": 57, "lang": "en", "text": "pause the video", "expect": [{"action": "media", "params": {"command": "play_pause"}}]}
+{"id": 58, "lang": "en", "text": "skip this song", "expect": [{"action": "media", "params": {"command": "next"}}]}
+{"id": 59, "lang": "en", "text": "open wifi settings", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}]}
+{"id": 60, "lang": "en", "text": "turn on the bluetooth", "expect": [{"action": "open_settings", "params": {"page": "bluetooth"}}], "note": "debatable: the catalog has no on/off action, so the settings page is the nearest"}
+{"id": 61, "lang": "en", "text": "check for windows update", "expect": [{"action": "open_settings", "params": {"page": "windows update"}}], "also": [[{"action": "open_settings", "params": {"page": "update"}}]]}
+{"id": 62, "lang": "en", "text": "take a screenshot", "expect": [{"action": "screenshot", "params": {}}]}
+{"id": 63, "lang": "en", "text": "what time is it", "expect": [{"action": "tell", "params": {"what": "time"}}]}
+{"id": 64, "lang": "en", "text": "whats the date today", "expect": [{"action": "tell", "params": {"what": "date"}}]}
+{"id": 65, "lang": "en", "text": "how much battery is left", "expect": [{"action": "tell", "params": {"what": "battery"}}]}
+{"id": 66, "lang": "en", "text": "what is on my screen right now", "expect": [{"action": "tell", "params": {"what": "screen"}}], "note": "debatable: tell(screen) fits, but a full description would need ai"}
+{"id": 67, "lang": "en", "text": "i am done for today, switch off the computer", "expect": [{"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 68, "lang": "en", "text": "the laptop is hanging, please restart it", "expect": [{"action": "power", "params": {"command": "restart"}}]}
+{"id": 69, "lang": "en", "text": "log me out of windows", "expect": [{"action": "power", "params": {"command": "signout"}}]}
+{"id": 70, "lang": "en", "text": "undo that", "expect": [{"action": "undo", "params": {}}]}
+{"id": 71, "lang": "en", "text": "undo the last three steps", "expect": [{"action": "undo", "params": {"count": 3}}]}
+{"id": 72, "lang": "en", "text": "do the same thing once more", "expect": [{"action": "repeat", "params": {}}]}
+{"id": 73, "lang": "en", "text": "save this as my morning routine", "expect": [{"action": "save_routine", "params": {"name": "morning"}}], "also": [[{"action": "save_routine", "params": {"name": "morning routine"}}], [{"action": "save_routine", "params": {"name": "my morning routine"}}]]}
+{"id": 74, "lang": "en", "text": "start recording a routine called monthly report", "expect": [{"action": "record_routine", "params": {"on": true, "name": "monthly report"}}]}
+{"id": 75, "lang": "en", "text": "run the shop opening routine", "expect": [{"action": "run_routine", "params": {"name": "shop opening"}}], "also": [[{"action": "run_routine", "params": {"name": "shop opening routine"}}]]}
+{"id": 76, "lang": "en", "text": "what all can you do", "expect": [{"action": "show_panel", "params": {"page": "help"}}]}
+{"id": 77, "lang": "en", "text": "open ishara settings", "expect": [{"action": "show_panel", "params": {"page": "settings"}}]}
+{"id": 78, "lang": "en", "text": "start dictation", "expect": [{"action": "dictation", "params": {"on": true}}]}
+{"id": 79, "lang": "en", "text": "how do i connect my bluetooth headphones", "expect": [{"action": "teach", "params": {"task": "connect my bluetooth headphones"}}], "also": [[{"action": "teach", "params": {"task": "how do i connect my bluetooth headphones"}}]]}
+{"id": 80, "lang": "en", "text": "teach me how to make a ppt", "expect": [{"action": "teach", "params": {"task": "make a ppt"}}], "also": [[{"action": "teach", "params": {"task": "how to make a ppt"}}]]}
+{"id": 81, "lang": "en", "text": "show me how to attach a file in gmail", "expect": [{"action": "teach", "params": {"task": "attach a file in gmail"}}], "also": [[{"action": "teach", "params": {"task": "how to attach a file in gmail"}}]]}
+{"id": 82, "lang": "en", "text": "open notepad and write shopping list", "expect": [{"action": "open_app", "params": {"name": "notepad"}}, {"action": "type_text", "params": {"text": "shopping list"}}]}
+{"id": 83, "lang": "en", "text": "open chrome and search for cheap flights to goa", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "cheap flights to goa"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "cheap flights to goa", "site": "google"}}]]}
+{"id": 84, "lang": "en", "text": "save my work and shut down the pc", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 85, "lang": "en", "text": "select all and copy it", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+a"}}, {"action": "press_keys", "params": {"keys": "ctrl+c"}}]}
+{"id": 86, "lang": "en", "text": "open word, type annual day function and save it", "expect": [{"action": "open_app", "params": {"name": "word"}}, {"action": "type_text", "params": {"text": "annual day function"}}, {"action": "press_keys", "params": {"keys": "ctrl+s"}}]}
+{"id": 87, "lang": "en", "text": "mute the sound and lock the computer", "expect": [{"action": "mute", "params": {"on": true}}, {"action": "power", "params": {"command": "lock"}}]}
+{"id": 88, "lang": "en", "text": "take a screenshot and then open the pictures folder", "expect": [{"action": "screenshot", "params": {}}, {"action": "open_folder", "params": {"name": "pictures"}}]}
+{"id": 89, "lang": "en", "text": "go to youtube and play navratri garba", "expect": [{"action": "open_url", "params": {"url": "youtube"}}, {"action": "web_search", "params": {"query": "navratri garba", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "navratri garba", "site": "youtube"}}]]}
+{"id": 90, "lang": "en", "text": "turn up the volume and play the next song", "expect": [{"action": "change_volume", "params": {"by": 1}}, {"action": "media", "params": {"command": "next"}}]}
+{"id": 91, "lang": "en", "text": "open calculator and put it on the right side", "expect": [{"action": "open_app", "params": {"name": "calculator"}}, {"action": "window_state", "params": {"state": "right"}}], "also": [[{"action": "open_app", "params": {"name": "calculator"}}, {"action": "window_state", "params": {"state": "right", "name": "calculator"}}]]}
+{"id": 92, "lang": "en", "text": "close chrome and open edge", "expect": [{"action": "close_window", "params": {"name": "chrome"}}, {"action": "open_app", "params": {"name": "edge"}}]}
+{"id": 93, "lang": "en", "text": "start excel then maximize it", "expect": [{"action": "open_app", "params": {"name": "excel"}}, {"action": "window_state", "params": {"state": "maximize"}}], "also": [[{"action": "open_app", "params": {"name": "excel"}}, {"action": "window_state", "params": {"state": "maximize", "name": "excel"}}]]}
+{"id": 94, "lang": "en", "text": "scroll down and click on apply now", "expect": [{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "apply now"}}]}
+{"id": 95, "lang": "en", "text": "type rahul123 in the username box and press enter", "expect": [{"action": "type_text", "params": {"text": "rahul123", "target": "username"}}, {"action": "press_keys", "params": {"keys": "enter"}}]}
+{"id": 96, "lang": "en", "text": "minimize word and open the downloads folder", "expect": [{"action": "window_state", "params": {"state": "minimize", "name": "word"}}, {"action": "open_folder", "params": {"name": "downloads"}}]}
+{"id": 97, "lang": "en", "text": "copy this and paste it in notepad", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "open_app", "params": {"name": "notepad"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "switch_to", "params": {"name": "notepad"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}]]}
+{"id": 98, "lang": "en", "text": "reduce the brightness a bit and turn on dark mode", "expect": [{"action": "change_brightness", "params": {"by": -1}}, {"action": "dark_mode", "params": {"on": true}}]}
+{"id": 99, "lang": "en", "text": "open the camera, wait 5 seconds and take a screenshot", "expect": [{"action": "open_app", "params": {"name": "camera"}}, {"action": "wait", "params": {"seconds": 5}}, {"action": "screenshot", "params": {}}]}
+{"id": 100, "lang": "en", "text": "create a folder named exam papers on desktop and open it", "expect": [{"action": "create_folder", "params": {"name": "exam papers", "where": "desktop"}}, {"action": "open_folder", "params": {"name": "exam papers"}}]}
+{"id": 101, "lang": "en", "text": "open gmail and click on compose", "expect": [{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "compose"}}]}
+{"id": 102, "lang": "en", "text": "pause the song and tell me the time", "expect": [{"action": "media", "params": {"command": "play_pause"}}, {"action": "tell", "params": {"what": "time"}}]}
+{"id": 103, "lang": "en", "text": "set the volume to 80 and play vande mataram", "expect": [{"action": "set_volume", "params": {"level": 80}}, {"action": "web_search", "params": {"query": "vande mataram", "site": "youtube"}}]}
+{"id": 104, "lang": "en", "text": "go to amazon and search for school bag", "expect": [{"action": "open_url", "params": {"url": "amazon"}}, {"action": "web_search", "params": {"query": "school bag", "site": "amazon"}}], "also": [[{"action": "web_search", "params": {"query": "school bag", "site": "amazon"}}]]}
+{"id": 105, "lang": "en", "text": "please open my documents folder and the calculator also", "expect": [{"action": "open_folder", "params": {"name": "documents"}}, {"action": "open_app", "params": {"name": "calculator"}}]}
+{"id": 106, "lang": "en", "text": "first open wifi settings and after that bluetooth settings", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}, {"action": "open_settings", "params": {"page": "bluetooth"}}]}
+{"id": 107, "lang": "en", "text": "close this tab and go to facebook", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+w"}}, {"action": "open_url", "params": {"url": "facebook"}}]}
+{"id": 108, "lang": "en", "text": "undo that and close the window", "expect": [{"action": "undo", "params": {}}, {"action": "close_window", "params": {}}]}
+{"id": 109, "lang": "en", "text": "restart the computer after saving this file", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "power", "params": {"command": "restart"}}], "note": "debatable: steps are in the order to do them, not the order spoken"}
+{"id": 110, "lang": "en", "text": "open whatsapp, click on the search box and type mummy", "expect": [{"action": "open_app", "params": {"name": "whatsapp"}}, {"action": "click", "params": {"target": "search"}}, {"action": "type_text", "params": {"text": "mummy"}}], "also": [[{"action": "open_app", "params": {"name": "whatsapp"}}, {"action": "type_text", "params": {"text": "mummy", "target": "search"}}], [{"action": "open_url", "params": {"url": "whatsapp"}}, {"action": "click", "params": {"target": "search"}}, {"action": "type_text", "params": {"text": "mummy"}}], [{"action": "open_url", "params": {"url": "whatsapp"}}, {"action": "type_text", "params": {"text": "mummy", "target": "search"}}]]}
+{"id": 111, "lang": "hi", "text": "कैलकुलेटर खोलो", "expect": [{"action": "open_app", "params": {"name": "calculator"}}]}
+{"id": 112, "lang": "hi", "text": "ज़रा नोटपैड खोल दीजिए", "expect": [{"action": "open_app", "params": {"name": "notepad"}}]}
+{"id": 113, "lang": "hi", "text": "मुझे एक्सेल में काम करना है", "expect": [{"action": "open_app", "params": {"name": "excel"}}], "also": [[{"action": "switch_to", "params": {"name": "excel"}}]], "note": "debatable: says what they want to do, not an order; opening the app is the helpful reading"}
+{"id": 114, "lang": "hi", "text": "भाई क्रोम चालू कर दे", "expect": [{"action": "open_app", "params": {"name": "chrome"}}]}
+{"id": 115, "lang": "hi", "text": "मेरा WhatsApp खोल दो", "expect": [{"action": "open_app", "params": {"name": "whatsapp"}}], "also": [[{"action": "open_url", "params": {"url": "whatsapp"}}], [{"action": "open", "params": {"name": "whatsapp"}}]]}
+{"id": 116, "lang": "hi", "text": "यूट्यूब खोलो", "expect": [{"action": "open_url", "params": {"url": "youtube"}}]}
+{"id": 117, "lang": "hi", "text": "पासपोर्ट सेवा की वेबसाइट खोलो", "expect": [{"action": "open_url", "params": {"url": "passport seva"}}], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 118, "lang": "hi", "text": "सेटिंग्स खोलो", "expect": [{"action": "open_app", "params": {"name": "settings"}}], "also": [[{"action": "open", "params": {"name": "settings"}}], [{"action": "open_settings", "params": {"page": "settings"}}], [{"action": "open_settings", "params": {"page": "home"}}], [{"action": "show_panel", "params": {"page": "settings"}}]], "note": "debatable: Windows Settings or Ishara's own settings page"}
+{"id": 119, "lang": "hi", "text": "मुझे स्टेट बैंक की साइट खोलनी है", "expect": [{"action": "open_url", "params": {"url": "state bank"}}], "also": [[{"action": "open_url", "params": {"url": "sbi"}}], [{"action": "open_url", "params": {"url": "state bank of india"}}]], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 120, "lang": "hi", "text": "डाउनलोड वाला फोल्डर खोलो", "expect": [{"action": "open_folder", "params": {"name": "downloads"}}]}
+{"id": 121, "lang": "hi", "text": "मार्कशीट नाम की फाइल खोलो", "expect": [{"action": "open_file", "params": {"name": "marksheet"}}], "also": [[{"action": "open_file", "params": {"name": "मार्कशीट"}}]]}
+{"id": 122, "lang": "hi", "text": "डेस्कटॉप पर हिसाब नाम का नया फोल्डर बनाओ", "expect": [{"action": "create_folder", "params": {"name": "हिसाब", "where": "desktop"}}], "also": [[{"action": "create_folder", "params": {"name": "hisab", "where": "desktop"}}]]}
+{"id": 123, "lang": "hi", "text": "रिपोर्ट फाइल का नाम बदलकर फाइनल रिपोर्ट कर दो", "expect": [{"action": "rename_file", "params": {"name": "report", "new_name": "final report"}}], "also": [[{"action": "rename_file", "params": {"name": "रिपोर्ट", "new_name": "फाइनल रिपोर्ट"}}], [{"action": "rename_file", "params": {"name": "report", "new_name": "फाइनल रिपोर्ट"}}]]}
+{"id": 124, "lang": "hi", "text": "आधार कार्ड वाली फाइल डॉक्यूमेंट्स में डाल दो", "expect": [{"action": "move_file", "params": {"name": "aadhaar card", "to": "documents"}}], "also": [[{"action": "move_file", "params": {"name": "aadhar card", "to": "documents"}}], [{"action": "move_file", "params": {"name": "आधार कार्ड", "to": "documents"}}]]}
+{"id": 125, "lang": "hi", "text": "टेस्ट वाली फाइल हटा दो", "expect": [{"action": "delete_file", "params": {"name": "test"}}], "also": [[{"action": "delete_file", "params": {"name": "टेस्ट"}}]]}
+{"id": 126, "lang": "hi", "text": "सबमिट पर क्लिक कर देना", "expect": [{"action": "click", "params": {"target": "सबमिट"}}], "also": [[{"action": "click", "params": {"target": "submit"}}]]}
+{"id": 127, "lang": "hi", "text": "सेव वाला बटन दबाओ", "expect": [{"action": "click", "params": {"target": "सेव"}}], "also": [[{"action": "click", "params": {"target": "save"}}]]}
+{"id": 128, "lang": "hi", "text": "तीसरे नंबर वाले वीडियो पर क्लिक करो", "expect": [{"action": "click", "params": {"target": "वीडियो", "ordinal": 3}}], "also": [[{"action": "click", "params": {"target": "video", "ordinal": 3}}]]}
+{"id": 129, "lang": "hi", "text": "पाँच नंबर दबाओ", "expect": [{"action": "click", "params": {"target": "5"}}], "also": [[{"action": "press_keys", "params": {"keys": "5"}}]], "note": "debatable: click item number 5 or press the 5 key"}
+{"id": 130, "lang": "hi", "text": "लिखो आज दुकान बंद रहेगी", "expect": [{"action": "type_text", "params": {"text": "आज दुकान बंद रहेगी"}}]}
+{"id": 131, "lang": "hi", "text": "टाइप करो मेरा नाम प्रिया शर्मा है", "expect": [{"action": "type_text", "params": {"text": "मेरा नाम प्रिया शर्मा है"}}]}
+{"id": 132, "lang": "hi", "text": "नाम वाले बॉक्स में राजेश पटेल लिख दो", "expect": [{"action": "type_text", "params": {"text": "राजेश पटेल", "target": "नाम"}}], "also": [[{"action": "type_text", "params": {"text": "राजेश पटेल", "target": "name"}}]]}
+{"id": 133, "lang": "hi", "text": "जो लिखा है वो सब मिटा दो", "expect": [{"action": "clear_text", "params": {}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+a"}}, {"action": "press_keys", "params": {"keys": "delete"}}]]}
+{"id": 134, "lang": "hi", "text": "पेज रिफ्रेश कर दो", "expect": [{"action": "press_keys", "params": {"keys": "f5"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+r"}}]]}
+{"id": 135, "lang": "hi", "text": "इसका प्रिंट निकालो", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+p"}}]}
+{"id": 136, "lang": "hi", "text": "थोड़ा ज़ूम करो, अक्षर छोटे दिख रहे हैं", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+plus"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl++"}}], [{"action": "press_keys", "params": {"keys": "ctrl+="}}]], "note": "debatable: only the spelling of the zoom-in shortcut"}
+{"id": 137, "lang": "hi", "text": "पेज थोड़ा नीचे करो", "expect": [{"action": "scroll", "params": {"direction": "down"}}]}
+{"id": 138, "lang": "hi", "text": "सबसे नीचे चलो", "expect": [{"action": "scroll", "params": {"direction": "bottom"}}]}
+{"id": 139, "lang": "hi", "text": "डाउनलोड का बटन कहाँ है", "expect": [{"action": "point_at", "params": {"target": "डाउनलोड"}}], "also": [[{"action": "point_at", "params": {"target": "download"}}]]}
+{"id": 140, "lang": "hi", "text": "ये विंडो बंद कर दो", "expect": [{"action": "close_window", "params": {}}]}
+{"id": 141, "lang": "hi", "text": "यूट्यूब बंद कर दो", "expect": [{"action": "close_window", "params": {"name": "youtube"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+w"}}]], "note": "debatable: usually a browser tab, so closing the window may close more than they meant"}
+{"id": 142, "lang": "hi", "text": "वापस क्रोम पर चलो", "expect": [{"action": "switch_to", "params": {"name": "chrome"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}]]}
+{"id": 143, "lang": "hi", "text": "कृपया इस विंडो को मिनिमाइज़ कर दीजिए", "expect": [{"action": "window_state", "params": {"state": "minimize"}}]}
+{"id": 144, "lang": "hi", "text": "सब कुछ हटाकर डेस्कटॉप दिखाओ", "expect": [{"action": "show_desktop", "params": {}}]}
+{"id": 145, "lang": "hi", "text": "आवाज़ थोड़ी बढ़ाओ", "expect": [{"action": "change_volume", "params": {"by": 1}}]}
+{"id": 146, "lang": "hi", "text": "आवाज कम करो यार", "expect": [{"action": "change_volume", "params": {"by": -1}}]}
+{"id": 147, "lang": "hi", "text": "वॉल्यूम 50", "expect": [{"action": "set_volume", "params": {"level": 50}}]}
+{"id": 148, "lang": "hi", "text": "आवाज़ बिल्कुल बंद कर दो", "expect": [{"action": "mute", "params": {"on": true}}], "also": [[{"action": "set_volume", "params": {"level": 0}}]]}
+{"id": 149, "lang": "hi", "text": "आवाज़ बीस परसेंट और कम करो", "expect": [{"action": "change_volume", "params": {"by": -20}}]}
+{"id": 150, "lang": "hi", "text": "स्क्रीन की रोशनी कम करो", "expect": [{"action": "change_brightness", "params": {"by": -1}}]}
+{"id": 151, "lang": "hi", "text": "ब्राइटनेस फुल कर दो", "expect": [{"action": "set_brightness", "params": {"level": 100}}]}
+{"id": 152, "lang": "hi", "text": "गूगल पर सर्च करो नीट परीक्षा की तारीख", "expect": [{"action": "web_search", "params": {"query": "नीट परीक्षा की तारीख", "site": "google"}}], "also": [[{"action": "web_search", "params": {"query": "नीट परीक्षा की तारीख"}}]]}
+{"id": 153, "lang": "hi", "text": "पनीर बटर मसाला की रेसिपी ढूंढो", "expect": [{"action": "web_search", "params": {"query": "पनीर बटर मसाला की रेसिपी"}}], "also": [[{"action": "web_search", "params": {"query": "पनीर बटर मसाला की रेसिपी", "site": "google"}}]]}
+{"id": 154, "lang": "hi", "text": "विकिपीडिया पर महात्मा गांधी के बारे में खोजो", "expect": [{"action": "web_search", "params": {"query": "महात्मा गांधी", "site": "wikipedia"}}], "also": [[{"action": "web_search", "params": {"query": "महात्मा गांधी के बारे में", "site": "wikipedia"}}]]}
+{"id": 155, "lang": "hi", "text": "लता मंगेशकर के गाने लगाओ", "expect": [{"action": "web_search", "params": {"query": "लता मंगेशकर के गाने", "site": "youtube"}}]}
+{"id": 156, "lang": "hi", "text": "कोई अच्छा सा भजन सुना दो", "expect": [{"action": "web_search", "params": {"query": "भजन", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "अच्छा सा भजन", "site": "youtube"}}], [{"action": "web_search", "params": {"query": "कोई अच्छा सा भजन", "site": "youtube"}}], [{"action": "web_search", "params": {"query": "अच्छा भजन", "site": "youtube"}}]]}
+{"id": 157, "lang": "hi", "text": "केसरिया गाना बजाओ", "expect": [{"action": "web_search", "params": {"query": "केसरिया गाना", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "केसरिया", "site": "youtube"}}]]}
+{"id": 158, "lang": "hi", "text": "वाईफाई चालू करो", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}], "note": "debatable: the catalog has no on/off action, so the settings page is the nearest"}
+{"id": 159, "lang": "hi", "text": "डार्क मोड हटा दो", "expect": [{"action": "dark_mode", "params": {"on": false}}]}
+{"id": 160, "lang": "hi", "text": "स्क्रीन की फोटो ले लो", "expect": [{"action": "screenshot", "params": {}}]}
+{"id": 161, "lang": "hi", "text": "कितने बजे हैं", "expect": [{"action": "tell", "params": {"what": "time"}}]}
+{"id": 162, "lang": "hi", "text": "बैटरी कितनी बची है", "expect": [{"action": "tell", "params": {"what": "battery"}}]}
+{"id": 163, "lang": "hi", "text": "आज कौन सा दिन है", "expect": [{"action": "tell", "params": {"what": "date"}}]}
+{"id": 164, "lang": "hi", "text": "अभी कौन सी विंडो खुली है", "expect": [{"action": "tell", "params": {"what": "window"}}]}
+{"id": 165, "lang": "hi", "text": "कंप्यूटर बंद कर दो", "expect": [{"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 166, "lang": "hi", "text": "लैपटॉप को एक बार रीस्टार्ट कर दीजिए", "expect": [{"action": "power", "params": {"command": "restart"}}]}
+{"id": 167, "lang": "hi", "text": "जैसा पहले था वैसा ही कर दो", "expect": [{"action": "undo", "params": {}}]}
+{"id": 168, "lang": "hi", "text": "फिर से वही करो", "expect": [{"action": "repeat", "params": {}}]}
+{"id": 169, "lang": "hi", "text": "इसे सुबह का काम नाम से रूटीन में सेव कर लो", "expect": [{"action": "save_routine", "params": {"name": "सुबह का काम"}}]}
+{"id": 170, "lang": "hi", "text": "दुकान वाली रूटीन चलाओ", "expect": [{"action": "run_routine", "params": {"name": "दुकान"}}], "also": [[{"action": "run_routine", "params": {"name": "दुकान वाली"}}], [{"action": "run_routine", "params": {"name": "दुकान वाली रूटीन"}}]]}
+{"id": 171, "lang": "hi", "text": "तुम क्या क्या कर सकते हो", "expect": [{"action": "show_panel", "params": {"page": "help"}}]}
+{"id": 172, "lang": "hi", "text": "हिंदी में बात करो", "expect": [{"action": "set_language", "params": {"language": "hi"}}]}
+{"id": 173, "lang": "hi", "text": "बस, अब लिखना बंद करो", "expect": [{"action": "dictation", "params": {"on": false}}]}
+{"id": 174, "lang": "hi", "text": "मुझे सिखाओ ईमेल कैसे भेजते हैं", "expect": [{"action": "teach", "params": {"task": "ईमेल कैसे भेजते हैं"}}], "also": [[{"action": "teach", "params": {"task": "ईमेल भेजना"}}]]}
+{"id": 175, "lang": "hi", "text": "वॉलपेपर कैसे बदलते हैं", "expect": [{"action": "teach", "params": {"task": "वॉलपेपर कैसे बदलते हैं"}}], "also": [[{"action": "teach", "params": {"task": "वॉलपेपर बदलना"}}]]}
+{"id": 176, "lang": "hi", "text": "फोटो से पीडीएफ बनाने का तरीका बताओ", "expect": [{"action": "teach", "params": {"task": "फोटो से पीडीएफ बनाने का तरीका"}}], "also": [[{"action": "teach", "params": {"task": "फोटो से पीडीएफ बनाने"}}], [{"action": "teach", "params": {"task": "फोटो से पीडीएफ बनाना"}}]]}
+{"id": 177, "lang": "hi", "text": "क्रोम खोलकर क्रिकेट का स्कोर सर्च करो", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "क्रिकेट का स्कोर"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "क्रिकेट का स्कोर", "site": "google"}}]]}
+{"id": 178, "lang": "hi", "text": "नोटपैड खोलो और उसमें राशन की लिस्ट लिखो", "expect": [{"action": "open_app", "params": {"name": "notepad"}}, {"action": "type_text", "params": {"text": "राशन की लिस्ट"}}]}
+{"id": 179, "lang": "hi", "text": "आवाज़ बढ़ाओ और कोई गरबा चला दो", "expect": [{"action": "change_volume", "params": {"by": 1}}, {"action": "web_search", "params": {"query": "गरबा", "site": "youtube"}}], "also": [[{"action": "change_volume", "params": {"by": 1}}, {"action": "web_search", "params": {"query": "कोई गरबा", "site": "youtube"}}]]}
+{"id": 180, "lang": "hi", "text": "सब सेव करके कंप्यूटर बंद कर दो", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 181, "lang": "hi", "text": "वर्ड बंद करो और एक्सेल खोलो", "expect": [{"action": "close_window", "params": {"name": "word"}}, {"action": "open_app", "params": {"name": "excel"}}]}
+{"id": 182, "lang": "hi", "text": "यूट्यूब पर जाकर गणित के वीडियो ढूंढो", "expect": [{"action": "open_url", "params": {"url": "youtube"}}, {"action": "web_search", "params": {"query": "गणित के वीडियो", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "गणित के वीडियो", "site": "youtube"}}]]}
+{"id": 183, "lang": "hi", "text": "नीचे जाओ और नेक्स्ट पर क्लिक करो", "expect": [{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "नेक्स्ट"}}], "also": [[{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "next"}}]]}
+{"id": 184, "lang": "hi", "text": "पूरा सेलेक्ट करके डिलीट कर दो", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+a"}}, {"action": "press_keys", "params": {"keys": "delete"}}], "also": [[{"action": "clear_text", "params": {}}]]}
+{"id": 185, "lang": "hi", "text": "गाना बंद करो और बताओ कितने बजे हैं", "expect": [{"action": "media", "params": {"command": "stop"}}, {"action": "tell", "params": {"what": "time"}}], "also": [[{"action": "media", "params": {"command": "play_pause"}}, {"action": "tell", "params": {"what": "time"}}]]}
+{"id": 186, "lang": "hi", "text": "स्क्रीनशॉट लो फिर पेंट खोलो और पेस्ट कर दो", "expect": [{"action": "screenshot", "params": {}}, {"action": "open_app", "params": {"name": "paint"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}]}
+{"id": 187, "lang": "hi", "text": "जीमेल खोलो और इनबॉक्स पर क्लिक करो", "expect": [{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "इनबॉक्स"}}], "also": [[{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "inbox"}}]]}
+{"id": 188, "lang": "hi", "text": "वॉल्यूम तीस पर रखो और ब्राइटनेस साठ पर", "expect": [{"action": "set_volume", "params": {"level": 30}}, {"action": "set_brightness", "params": {"level": 60}}]}
+{"id": 189, "lang": "hi", "text": "क्रोम को बाईं तरफ और वर्ड को दाईं तरफ लगा दो", "expect": [{"action": "window_state", "params": {"state": "left", "name": "chrome"}}, {"action": "window_state", "params": {"state": "right", "name": "word"}}]}
+{"id": 190, "lang": "hi", "text": "सर्च बॉक्स में सूरत लिखकर एंटर दबाओ", "expect": [{"action": "type_text", "params": {"text": "सूरत", "target": "सर्च"}}, {"action": "press_keys", "params": {"keys": "enter"}}], "also": [[{"action": "type_text", "params": {"text": "सूरत", "target": "search"}}, {"action": "press_keys", "params": {"keys": "enter"}}]]}
+{"id": 191, "lang": "hi", "text": "इसे कॉपी करके व्हाट्सएप में पेस्ट कर दो", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "open_app", "params": {"name": "whatsapp"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "switch_to", "params": {"name": "whatsapp"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}], [{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "open_url", "params": {"url": "whatsapp"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}]]}
+{"id": 192, "lang": "hi", "text": "डाउनलोड्स से टैक्स वाली फाइल डेस्कटॉप पर ले आओ और खोल दो", "expect": [{"action": "move_file", "params": {"name": "tax", "to": "desktop", "where": "downloads"}}, {"action": "open_file", "params": {"name": "tax"}}], "also": [[{"action": "move_file", "params": {"name": "टैक्स", "to": "desktop", "where": "downloads"}}, {"action": "open_file", "params": {"name": "टैक्स"}}]]}
+{"id": 193, "lang": "hi", "text": "पहले डाउनलोड फोल्डर खोलो फिर उसमें से एडमिट कार्ड वाली फाइल खोलो", "expect": [{"action": "open_folder", "params": {"name": "downloads"}}, {"action": "open_file", "params": {"name": "admit card"}}], "also": [[{"action": "open_folder", "params": {"name": "downloads"}}, {"action": "open_file", "params": {"name": "एडमिट कार्ड"}}]]}
+{"id": 194, "lang": "hi", "text": "ये विंडो बंद करो और कंप्यूटर लॉक कर दो", "expect": [{"action": "close_window", "params": {}}, {"action": "power", "params": {"command": "lock"}}]}
+{"id": 195, "lang": "hi", "text": "नया टैब खोलो और फ्लिपकार्ट पर साड़ी सर्च करो", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+t"}}, {"action": "web_search", "params": {"query": "साड़ी", "site": "flipkart"}}]}
+{"id": 196, "lang": "hi", "text": "गूगल मैप खोलो और राजकोट बस स्टैंड का रास्ता दिखाओ", "expect": [{"action": "open_url", "params": {"url": "google maps"}}, {"action": "web_search", "params": {"query": "राजकोट बस स्टैंड का रास्ता", "site": "maps"}}], "also": [[{"action": "open_url", "params": {"url": "google maps"}}, {"action": "web_search", "params": {"query": "राजकोट बस स्टैंड", "site": "maps"}}], [{"action": "web_search", "params": {"query": "राजकोट बस स्टैंड का रास्ता", "site": "maps"}}], [{"action": "web_search", "params": {"query": "राजकोट बस स्टैंड", "site": "maps"}}]]}
+{"id": 197, "lang": "hi", "text": "टैली खोलो और उसे फुल स्क्रीन कर दो", "expect": [{"action": "open_app", "params": {"name": "tally"}}, {"action": "window_state", "params": {"state": "maximize"}}], "also": [[{"action": "open_app", "params": {"name": "tally"}}, {"action": "window_state", "params": {"state": "maximize", "name": "tally"}}], [{"action": "open", "params": {"name": "tally"}}, {"action": "window_state", "params": {"state": "maximize"}}], [{"action": "open_app", "params": {"name": "tally"}}, {"action": "press_keys", "params": {"keys": "f11"}}]]}
+{"id": 198, "lang": "hi", "text": "वीडियो रोको, आवाज़ कम करो और फिर से चलाओ", "expect": [{"action": "media", "params": {"command": "play_pause"}}, {"action": "change_volume", "params": {"by": -1}}, {"action": "media", "params": {"command": "play_pause"}}], "also": [[{"action": "media", "params": {"command": "stop"}}, {"action": "change_volume", "params": {"by": -1}}, {"action": "media", "params": {"command": "play_pause"}}]]}
+{"id": 199, "lang": "hi", "text": "थोड़ा ऊपर जाओ और पहले लिंक पर क्लिक करो", "expect": [{"action": "scroll", "params": {"direction": "up"}}, {"action": "click", "params": {"target": "लिंक", "ordinal": 1}}], "also": [[{"action": "scroll", "params": {"direction": "up"}}, {"action": "click", "params": {"target": "link", "ordinal": 1}}]]}
+{"id": 200, "lang": "hi", "text": "डार्क मोड चालू करो और ब्राइटनेस 30% कर दो", "expect": [{"action": "dark_mode", "params": {"on": true}}, {"action": "set_brightness", "params": {"level": 30}}]}
+{"id": 201, "lang": "hinglish", "text": "vlc player khol do", "expect": [{"action": "open_app", "params": {"name": "vlc"}}], "also": [[{"action": "open_app", "params": {"name": "vlc player"}}]]}
+{"id": 202, "lang": "hinglish", "text": "bhai vyapar app khol na", "expect": [{"action": "open_app", "params": {"name": "vyapar"}}], "also": [[{"action": "open_app", "params": {"name": "vyapar app"}}], [{"action": "open", "params": {"name": "vyapar"}}]]}
+{"id": 203, "lang": "hinglish", "text": "mujhe photo edit krni hai photoshop kholo", "expect": [{"action": "open_app", "params": {"name": "photoshop"}}], "also": [[{"action": "open", "params": {"name": "photoshop"}}]]}
+{"id": 204, "lang": "hinglish", "text": "teams chalu karo meeting hai", "expect": [{"action": "open_app", "params": {"name": "teams"}}], "also": [[{"action": "open_app", "params": {"name": "microsoft teams"}}]]}
+{"id": 205, "lang": "hinglish", "text": "control panel kaha hai kholo jara", "expect": [{"action": "open_app", "params": {"name": "control panel"}}]}
+{"id": 206, "lang": "hinglish", "text": "calculator nikalo", "expect": [{"action": "open_app", "params": {"name": "calculator"}}]}
+{"id": 207, "lang": "hinglish", "text": "insta khol", "expect": [{"action": "open_url", "params": {"url": "instagram"}}], "also": [[{"action": "open_app", "params": {"name": "instagram"}}], [{"action": "open", "params": {"name": "instagram"}}]]}
+{"id": 208, "lang": "hinglish", "text": "digilocker ki website kholo", "expect": [{"action": "open_url", "params": {"url": "digilocker"}}], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 209, "lang": "hinglish", "text": "hotstar lagao", "expect": [{"action": "open_url", "params": {"url": "hotstar"}}], "also": [[{"action": "open_app", "params": {"name": "hotstar"}}], [{"action": "open", "params": {"name": "hotstar"}}]]}
+{"id": 210, "lang": "hinglish", "text": "attendance wali excel file kholo", "expect": [{"action": "open_file", "params": {"name": "attendance"}}], "also": [[{"action": "open_file", "params": {"name": "attendance excel"}}]]}
+{"id": 211, "lang": "hinglish", "text": "ek naya folder bnao bills naam se", "expect": [{"action": "create_folder", "params": {"name": "bills"}}]}
+{"id": 212, "lang": "hinglish", "text": "downloads me se setup file delete kr do", "expect": [{"action": "delete_file", "params": {"name": "setup", "where": "downloads"}}]}
+{"id": 213, "lang": "hinglish", "text": "ok pe click karo", "expect": [{"action": "click", "params": {"target": "ok"}}]}
+{"id": 214, "lang": "hinglish", "text": "skip ad pe click kro", "expect": [{"action": "click", "params": {"target": "skip ad"}}]}
+{"id": 215, "lang": "hinglish", "text": "doosre link pe jao", "expect": [{"action": "click", "params": {"target": "link", "ordinal": 2}}]}
+{"id": 216, "lang": "hinglish", "text": "likho kal subah 10 baje milte hai", "expect": [{"action": "type_text", "params": {"text": "kal subah 10 baje milte hai"}}]}
+{"id": 217, "lang": "hinglish", "text": "password box me shop@123 dalo", "expect": [{"action": "type_text", "params": {"text": "shop@123", "target": "password"}}]}
+{"id": 218, "lang": "hinglish", "text": "paste kr do yaha", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+v"}}]}
+{"id": 219, "lang": "hinglish", "text": "ye tab band karo", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+w"}}]}
+{"id": 220, "lang": "hinglish", "text": "niche scroll kro", "expect": [{"action": "scroll", "params": {"direction": "down"}}]}
+{"id": 221, "lang": "hinglish", "text": "number hata do screen se", "expect": [{"action": "hide_numbers", "params": {}}]}
+{"id": 222, "lang": "hinglish", "text": "attach ka button kidhar hai", "expect": [{"action": "point_at", "params": {"target": "attach"}}]}
+{"id": 223, "lang": "hinglish", "text": "isko band krdo ab", "expect": [{"action": "close_window", "params": {}}]}
+{"id": 224, "lang": "hinglish", "text": "chrome bnd kr de", "expect": [{"action": "close_window", "params": {"name": "chrome"}}]}
+{"id": 225, "lang": "hinglish", "text": "powerpoint pe wapas jao", "expect": [{"action": "switch_to", "params": {"name": "powerpoint"}}], "also": [[{"action": "open_app", "params": {"name": "powerpoint"}}]]}
+{"id": 226, "lang": "hinglish", "text": "awaz badhao thodi", "expect": [{"action": "change_volume", "params": {"by": 1}}]}
+{"id": 227, "lang": "hinglish", "text": "volume 10 aur badha do", "expect": [{"action": "change_volume", "params": {"by": 10}}]}
+{"id": 228, "lang": "hinglish", "text": "awaj band kro", "expect": [{"action": "mute", "params": {"on": true}}], "also": [[{"action": "set_volume", "params": {"level": 0}}]]}
+{"id": 229, "lang": "hinglish", "text": "brightness thodi zyada karo", "expect": [{"action": "change_brightness", "params": {"by": 1}}]}
+{"id": 230, "lang": "hinglish", "text": "google pe search karo ssc cgl ka form kab aayega", "expect": [{"action": "web_search", "params": {"query": "ssc cgl ka form kab aayega", "site": "google"}}], "also": [[{"action": "web_search", "params": {"query": "ssc cgl ka form kab aayega"}}]]}
+{"id": 231, "lang": "hinglish", "text": "sasta laptop 30000 ke andar search kro", "expect": [{"action": "web_search", "params": {"query": "sasta laptop 30000 ke andar"}}], "also": [[{"action": "web_search", "params": {"query": "sasta laptop 30000 ke andar", "site": "google"}}]]}
+{"id": 232, "lang": "hinglish", "text": "kumar sanu ke gane chla do", "expect": [{"action": "web_search", "params": {"query": "kumar sanu ke gane", "site": "youtube"}}]}
+{"id": 233, "lang": "hinglish", "text": "youtube pe taarak mehta laga do", "expect": [{"action": "web_search", "params": {"query": "taarak mehta", "site": "youtube"}}]}
+{"id": 234, "lang": "hinglish", "text": "agla gana lagao", "expect": [{"action": "media", "params": {"command": "next"}}]}
+{"id": 235, "lang": "hinglish", "text": "wifi connect nahi ho raha setting kholo", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}]}
+{"id": 236, "lang": "hinglish", "text": "ishara screenshot le lo", "expect": [{"action": "screenshot", "params": {}}]}
+{"id": 237, "lang": "hinglish", "text": "time kya hua hai", "expect": [{"action": "tell", "params": {"what": "time"}}]}
+{"id": 238, "lang": "hinglish", "text": "maine kya copy kiya tha", "expect": [{"action": "tell", "params": {"what": "clipboard"}}]}
+{"id": 239, "lang": "hinglish", "text": "pc ko sleep mode me dal do", "expect": [{"action": "power", "params": {"command": "sleep"}}]}
+{"id": 240, "lang": "hinglish", "text": "galti ho gayi wapas karo", "expect": [{"action": "undo", "params": {}}]}
+{"id": 241, "lang": "hinglish", "text": "office wala routine chalao", "expect": [{"action": "run_routine", "params": {"name": "office"}}], "also": [[{"action": "run_routine", "params": {"name": "office wala"}}], [{"action": "run_routine", "params": {"name": "office routine"}}]]}
+{"id": 242, "lang": "hinglish", "text": "english me baat karo", "expect": [{"action": "set_language", "params": {"language": "en"}}]}
+{"id": 243, "lang": "hinglish", "text": "excel me total kaise karte hai", "expect": [{"action": "teach", "params": {"task": "excel me total kaise karte hai"}}], "also": [[{"action": "teach", "params": {"task": "excel me total karna"}}]]}
+{"id": 244, "lang": "hinglish", "text": "mujhe sikhao pendrive me file kaise copy kare", "expect": [{"action": "teach", "params": {"task": "pendrive me file kaise copy kare"}}], "also": [[{"action": "teach", "params": {"task": "pendrive me file copy karna"}}]]}
+{"id": 245, "lang": "hinglish", "text": "chrome kholo aur youtube pe jao", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "open_url", "params": {"url": "youtube"}}], "note": "debatable: opening the site alone may be enough, but both steps were asked for"}
+{"id": 246, "lang": "hinglish", "text": "notepad kholke likho doodh bread aur sabzi lana hai", "expect": [{"action": "open_app", "params": {"name": "notepad"}}, {"action": "type_text", "params": {"text": "doodh bread aur sabzi lana hai"}}]}
+{"id": 247, "lang": "hinglish", "text": "mute hatao aur volume 20 kar do", "expect": [{"action": "mute", "params": {"on": false}}, {"action": "set_volume", "params": {"level": 20}}]}
+{"id": 248, "lang": "hinglish", "text": "isko save karke band kar do", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "close_window", "params": {}}]}
+{"id": 249, "lang": "hinglish", "text": "word aur excel dono khol do", "expect": [{"action": "open_app", "params": {"name": "word"}}, {"action": "open_app", "params": {"name": "excel"}}]}
+{"id": 250, "lang": "hinglish", "text": "facebook band karo aur padhai wala folder kholo", "expect": [{"action": "close_window", "params": {"name": "facebook"}}, {"action": "open_folder", "params": {"name": "padhai"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+w"}}, {"action": "open_folder", "params": {"name": "padhai"}}]], "note": "debatable: usually a browser tab, so closing the window may close more than they meant"}
+{"id": 251, "lang": "hinglish", "text": "sab select karke bold kar do", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+a"}}, {"action": "press_keys", "params": {"keys": "ctrl+b"}}]}
+{"id": 252, "lang": "hinglish", "text": "username me admin likho aur login pe click karo", "expect": [{"action": "type_text", "params": {"text": "admin", "target": "username"}}, {"action": "click", "params": {"target": "login"}}]}
+{"id": 253, "lang": "hinglish", "text": "flipkart pe jao or mobile cover search kro", "expect": [{"action": "open_url", "params": {"url": "flipkart"}}, {"action": "web_search", "params": {"query": "mobile cover", "site": "flipkart"}}], "also": [[{"action": "web_search", "params": {"query": "mobile cover", "site": "flipkart"}}]]}
+{"id": 254, "lang": "hinglish", "text": "sab kuch minimize kro aur calculator kholo", "expect": [{"action": "show_desktop", "params": {}}, {"action": "open_app", "params": {"name": "calculator"}}]}
+{"id": 255, "lang": "hinglish", "text": "thoda niche karo aur download pe click kro", "expect": [{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "download"}}]}
+{"id": 256, "lang": "hinglish", "text": "dj wale gane lagao aur awaz full kr do", "expect": [{"action": "web_search", "params": {"query": "dj wale gane", "site": "youtube"}}, {"action": "set_volume", "params": {"level": 100}}]}
+{"id": 257, "lang": "hinglish", "text": "time batao aur battery bhi", "expect": [{"action": "tell", "params": {"what": "time"}}, {"action": "tell", "params": {"what": "battery"}}]}
+{"id": 258, "lang": "hinglish", "text": "new tab kholo aur chatgpt kholo", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+t"}}, {"action": "open_url", "params": {"url": "chatgpt"}}]}
+{"id": 259, "lang": "hinglish", "text": "report wali file kholo aur uska print nikalo", "expect": [{"action": "open_file", "params": {"name": "report"}}, {"action": "press_keys", "params": {"keys": "ctrl+p"}}]}
+{"id": 260, "lang": "hinglish", "text": "gmail kholo, compose pe click karo aur to me hr@example.com likho", "expect": [{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "compose"}}, {"action": "type_text", "params": {"text": "hr@example.com", "target": "to"}}]}
+{"id": 261, "lang": "gu", "text": "ફાઇલ એક્સપ્લોરર ખોલો", "expect": [{"action": "open_app", "params": {"name": "file explorer"}}]}
+{"id": 262, "lang": "gu", "text": "ભાઈ જરા ટેલી ખોલી આપો ને", "expect": [{"action": "open_app", "params": {"name": "tally"}}], "also": [[{"action": "open", "params": {"name": "tally"}}]]}
+{"id": 263, "lang": "gu", "text": "મારે વર્ડમાં લખવું છે", "expect": [{"action": "open_app", "params": {"name": "word"}}], "also": [[{"action": "switch_to", "params": {"name": "word"}}]], "note": "debatable: says what they want to do, not an order; opening the app is the helpful reading"}
+{"id": 264, "lang": "gu", "text": "ટેલિગ્રામ ખોલી દો", "expect": [{"action": "open_app", "params": {"name": "telegram"}}], "also": [[{"action": "open_url", "params": {"url": "telegram"}}], [{"action": "open", "params": {"name": "telegram"}}]]}
+{"id": 265, "lang": "gu", "text": "યુટ્યુબ ચાલુ કરો ને", "expect": [{"action": "open_url", "params": {"url": "youtube"}}]}
+{"id": 266, "lang": "gu", "text": "દિવ્ય ભાસ્કરની વેબસાઇટ ખોલો", "expect": [{"action": "open_url", "params": {"url": "divya bhaskar"}}], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 267, "lang": "gu", "text": "મોબાઇલ રિચાર્જ કરવું છે, પેટીએમ ખોલો", "expect": [{"action": "open_url", "params": {"url": "paytm"}}], "also": [[{"action": "open_app", "params": {"name": "paytm"}}], [{"action": "open", "params": {"name": "paytm"}}]]}
+{"id": 268, "lang": "gu", "text": "GSEBની વેબસાઇટ પર જાઓ", "expect": [{"action": "open_url", "params": {"url": "gseb"}}], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 269, "lang": "gu", "text": "મારા ફોટાવાળું ફોલ્ડર ખોલો", "expect": [{"action": "open_folder", "params": {"name": "pictures"}}], "also": [[{"action": "open_folder", "params": {"name": "photos"}}]]}
+{"id": 270, "lang": "gu", "text": "ડોક્યુમેન્ટ્સમાં જાઓ", "expect": [{"action": "open_folder", "params": {"name": "documents"}}]}
+{"id": 271, "lang": "gu", "text": "રિઝલ્ટ નામની ફાઇલ ખોલો", "expect": [{"action": "open_file", "params": {"name": "result"}}], "also": [[{"action": "open_file", "params": {"name": "રિઝલ્ટ"}}]]}
+{"id": 272, "lang": "gu", "text": "નવું ફોલ્ડર બનાવો, નામ રાખો દુકાનના બિલ", "expect": [{"action": "create_folder", "params": {"name": "દુકાનના બિલ"}}]}
+{"id": 273, "lang": "gu", "text": "ડેસ્કટોપ પરથી સેમ્પલ ફાઇલ કાઢી નાખો", "expect": [{"action": "delete_file", "params": {"name": "sample", "where": "desktop"}}], "also": [[{"action": "delete_file", "params": {"name": "સેમ્પલ", "where": "desktop"}}]]}
+{"id": 274, "lang": "gu", "text": "સાઇન ઇન પર ક્લિક કરો", "expect": [{"action": "click", "params": {"target": "સાઇન ઇન"}}], "also": [[{"action": "click", "params": {"target": "sign in"}}]]}
+{"id": 275, "lang": "gu", "text": "પ્રિન્ટનું બટન દબાવો", "expect": [{"action": "click", "params": {"target": "પ્રિન્ટ"}}], "also": [[{"action": "click", "params": {"target": "print"}}]]}
+{"id": 276, "lang": "gu", "text": "ત્રીજા ફોટા પર ડબલ ક્લિક કરો", "expect": [{"action": "click", "params": {"target": "ફોટો", "count": 2, "ordinal": 3}}], "also": [[{"action": "click", "params": {"target": "ફોટા", "count": 2, "ordinal": 3}}], [{"action": "click", "params": {"target": "photo", "count": 2, "ordinal": 3}}]]}
+{"id": 277, "lang": "gu", "text": "બાર નંબર પર ક્લિક કરો", "expect": [{"action": "click", "params": {"target": "12"}}]}
+{"id": 278, "lang": "gu", "text": "આઈ એગ્રી પર ટિક કરો", "expect": [{"action": "click", "params": {"target": "આઈ એગ્રી"}}], "also": [[{"action": "click", "params": {"target": "i agree"}}]]}
+{"id": 279, "lang": "gu", "text": "પિનકોડના ખાનામાં 380001 લખો", "expect": [{"action": "type_text", "params": {"text": "380001", "target": "પિનકોડ"}}], "also": [[{"action": "type_text", "params": {"text": "380001", "target": "pincode"}}], [{"action": "type_text", "params": {"text": "380001", "target": "pin code"}}]]}
+{"id": 280, "lang": "gu", "text": "ટાઈપ કરો જય શ્રી કૃષ્ણ", "expect": [{"action": "type_text", "params": {"text": "જય શ્રી કૃષ્ણ"}}]}
+{"id": 281, "lang": "gu", "text": "આ લખેલું બધું ભૂંસી નાખો", "expect": [{"action": "clear_text", "params": {}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+a"}}, {"action": "press_keys", "params": {"keys": "delete"}}]]}
+{"id": 282, "lang": "gu", "text": "બે વાર ટેબ દબાવો", "expect": [{"action": "press_keys", "params": {"keys": "tab", "count": 2}}]}
+{"id": 283, "lang": "gu", "text": "પાછળના પેજ પર જાઓ", "expect": [{"action": "press_keys", "params": {"keys": "alt+left"}}], "also": [[{"action": "press_keys", "params": {"keys": "pageup"}}]], "note": "debatable: back in a browser, or page up in a document"}
+{"id": 284, "lang": "gu", "text": "નીચે જાઓ", "expect": [{"action": "scroll", "params": {"direction": "down"}}]}
+{"id": 285, "lang": "gu", "text": "પેજમાં છેક નીચે જાઓ", "expect": [{"action": "scroll", "params": {"direction": "bottom"}}]}
+{"id": 286, "lang": "gu", "text": "બધા બટન પર નંબર બતાવો", "expect": [{"action": "show_numbers", "params": {}}]}
+{"id": 287, "lang": "gu", "text": "સેટિંગનું બટન ક્યાં છે", "expect": [{"action": "point_at", "params": {"target": "સેટિંગ"}}], "also": [[{"action": "point_at", "params": {"target": "settings"}}], [{"action": "point_at", "params": {"target": "setting"}}]]}
+{"id": 288, "lang": "gu", "text": "આ વિન્ડોની હવે જરૂર નથી, બંધ કરી દો", "expect": [{"action": "close_window", "params": {}}]}
+{"id": 289, "lang": "gu", "text": "ઝૂમ બંધ કરી દે", "expect": [{"action": "close_window", "params": {"name": "zoom"}}]}
+{"id": 290, "lang": "gu", "text": "એક્સેલવાળી વિન્ડો પર જાઓ", "expect": [{"action": "switch_to", "params": {"name": "excel"}}], "also": [[{"action": "open_app", "params": {"name": "excel"}}]]}
+{"id": 291, "lang": "gu", "text": "પહેલાંવાળી વિન્ડો પર પાછા જાઓ", "expect": [{"action": "next_window", "params": {}}]}
+{"id": 292, "lang": "gu", "text": "અવાજ વધારો", "expect": [{"action": "change_volume", "params": {"by": 1}}]}
+{"id": 293, "lang": "gu", "text": "અવાજ બહુ મોટો છે ધીમો કરો", "expect": [{"action": "change_volume", "params": {"by": -1}}]}
+{"id": 294, "lang": "gu", "text": "વોલ્યુમ ૬૦ કરો", "expect": [{"action": "set_volume", "params": {"level": 60}}]}
+{"id": 295, "lang": "gu", "text": "અવાજ બંધ કરી દો", "expect": [{"action": "mute", "params": {"on": true}}], "also": [[{"action": "set_volume", "params": {"level": 0}}]]}
+{"id": 296, "lang": "gu", "text": "અવાજ પાછો ચાલુ કરો", "expect": [{"action": "mute", "params": {"on": false}}]}
+{"id": 297, "lang": "gu", "text": "સ્ક્રીન ઝાંખી દેખાય છે, બ્રાઇટનેસ વધારો", "expect": [{"action": "change_brightness", "params": {"by": 1}}]}
+{"id": 298, "lang": "gu", "text": "બ્રાઇટનેસ અડધી કરી દો", "expect": [{"action": "set_brightness", "params": {"level": 50}}]}
+{"id": 299, "lang": "gu", "text": "ગૂગલમાં શોધો ધોરણ દસનું પરિણામ ક્યારે આવશે", "expect": [{"action": "web_search", "params": {"query": "ધોરણ દસનું પરિણામ ક્યારે આવશે", "site": "google"}}], "also": [[{"action": "web_search", "params": {"query": "ધોરણ દસનું પરિણામ ક્યારે આવશે"}}]]}
+{"id": 300, "lang": "gu", "text": "હાંડવો બનાવવાની રીત ગોતી આપો", "expect": [{"action": "web_search", "params": {"query": "હાંડવો બનાવવાની રીત"}}], "also": [[{"action": "web_search", "params": {"query": "હાંડવો બનાવવાની રીત", "site": "google"}}]]}
+{"id": 301, "lang": "gu", "text": "પ્લીઝ મેપમાં અંબાજી જવાનો રસ્તો બતાવો", "expect": [{"action": "web_search", "params": {"query": "અંબાજી જવાનો રસ્તો", "site": "maps"}}], "also": [[{"action": "web_search", "params": {"query": "અંબાજી", "site": "maps"}}]]}
+{"id": 302, "lang": "gu", "text": "ફાલ્ગુની પાઠકના ગરબા વગાડો", "expect": [{"action": "web_search", "params": {"query": "ફાલ્ગુની પાઠકના ગરબા", "site": "youtube"}}]}
+{"id": 303, "lang": "gu", "text": "ખલાસી ગીત ચાલુ કરો", "expect": [{"action": "web_search", "params": {"query": "ખલાસી ગીત", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "ખલાસી", "site": "youtube"}}]]}
+{"id": 304, "lang": "gu", "text": "યુટ્યુબમાં મોરારી બાપુની કથા લગાવો", "expect": [{"action": "web_search", "params": {"query": "મોરારી બાપુની કથા", "site": "youtube"}}]}
+{"id": 305, "lang": "gu", "text": "ગીત બંધ કરો", "expect": [{"action": "media", "params": {"command": "stop"}}], "also": [[{"action": "media", "params": {"command": "play_pause"}}]]}
+{"id": 306, "lang": "gu", "text": "આના પહેલાંનું ગીત વગાડો", "expect": [{"action": "media", "params": {"command": "previous"}}]}
+{"id": 307, "lang": "gu", "text": "બ્લૂટૂથનું સેટિંગ ખોલી આપશો", "expect": [{"action": "open_settings", "params": {"page": "bluetooth"}}]}
+{"id": 308, "lang": "gu", "text": "વાઇફાઇ બંધ કરવું છે", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}], "note": "debatable: the catalog has no on/off action, so the settings page is the nearest"}
+{"id": 309, "lang": "gu", "text": "સ્ક્રીનશોટ પાડો", "expect": [{"action": "screenshot", "params": {}}]}
+{"id": 310, "lang": "gu", "text": "કેટલા વાગ્યા", "expect": [{"action": "tell", "params": {"what": "time"}}]}
+{"id": 311, "lang": "gu", "text": "આજે કઈ તારીખ થઈ", "expect": [{"action": "tell", "params": {"what": "date"}}]}
+{"id": 312, "lang": "gu", "text": "ચાર્જિંગ કેટલું બાકી છે", "expect": [{"action": "tell", "params": {"what": "battery"}}]}
+{"id": 313, "lang": "gu", "text": "કમ્પ્યુટર લોક કરી દો", "expect": [{"action": "power", "params": {"command": "lock"}}]}
+{"id": 314, "lang": "gu", "text": "કમ્પ્યુટર ફરી ચાલુ કરો", "expect": [{"action": "power", "params": {"command": "restart"}}]}
+{"id": 315, "lang": "gu", "text": "ના ના, પાછું હતું એવું કરી દો", "expect": [{"action": "undo", "params": {}}]}
+{"id": 316, "lang": "gu", "text": "હમણાં જે કર્યું એ ફરી કરો", "expect": [{"action": "repeat", "params": {}}]}
+{"id": 317, "lang": "gu", "text": "છેલ્લા પાંચ સ્ટેપને હિસાબ નામથી સેવ કરો", "expect": [{"action": "save_routine", "params": {"name": "હિસાબ", "count": 5}}], "also": [[{"action": "save_routine", "params": {"name": "hisab", "count": 5}}]]}
+{"id": 318, "lang": "gu", "text": "રેકોર્ડિંગ બંધ કરો", "expect": [{"action": "record_routine", "params": {"on": false}}]}
+{"id": 319, "lang": "gu", "text": "સવારનું રૂટિન ચલાવો", "expect": [{"action": "run_routine", "params": {"name": "સવાર"}}], "also": [[{"action": "run_routine", "params": {"name": "સવારનું"}}], [{"action": "run_routine", "params": {"name": "સવારનું રૂટિન"}}], [{"action": "run_routine", "params": {"name": "morning"}}]]}
+{"id": 320, "lang": "gu", "text": "ટેસ્ટ નામનું રૂટિન ડિલીટ કરી દો", "expect": [{"action": "delete_routine", "params": {"name": "ટેસ્ટ"}}], "also": [[{"action": "delete_routine", "params": {"name": "test"}}]]}
+{"id": 321, "lang": "gu", "text": "અત્યાર સુધી શું શું કર્યું એ બતાવો", "expect": [{"action": "show_panel", "params": {"page": "history"}}]}
+{"id": 322, "lang": "gu", "text": "હિન્દીમાં જવાબ આપો", "expect": [{"action": "set_language", "params": {"language": "hi"}}]}
+{"id": 323, "lang": "gu", "text": "હું બોલું એ લખતા જાઓ", "expect": [{"action": "dictation", "params": {"on": true}}]}
+{"id": 324, "lang": "gu", "text": "મને શીખવાડો કે પ્રિન્ટ કેવી રીતે કાઢવી", "expect": [{"action": "teach", "params": {"task": "પ્રિન્ટ કેવી રીતે કાઢવી"}}], "also": [[{"action": "teach", "params": {"task": "પ્રિન્ટ કાઢવી"}}]]}
+{"id": 325, "lang": "gu", "text": "વોટ્સએપમાં ફોટો કેવી રીતે મોકલવો", "expect": [{"action": "teach", "params": {"task": "વોટ્સએપમાં ફોટો કેવી રીતે મોકલવો"}}], "also": [[{"action": "teach", "params": {"task": "વોટ્સએપમાં ફોટો મોકલવો"}}]]}
+{"id": 326, "lang": "gu", "text": "કમ્પ્યુટરમાં ગુજરાતીમાં ટાઈપ કેમ કરાય", "expect": [{"action": "teach", "params": {"task": "કમ્પ્યુટરમાં ગુજરાતીમાં ટાઈપ કેમ કરાય"}}], "also": [[{"action": "teach", "params": {"task": "કમ્પ્યુટરમાં ગુજરાતીમાં ટાઈપ કરવું"}}]]}
+{"id": 327, "lang": "gu", "text": "ક્રોમ ખોલો અને આજના સમાચાર સર્ચ કરો", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "આજના સમાચાર"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "આજના સમાચાર", "site": "google"}}]]}
+{"id": 328, "lang": "gu", "text": "નોટપેડ ખોલીને લખો મારે કાલે બેંક જવાનું છે", "expect": [{"action": "open_app", "params": {"name": "notepad"}}, {"action": "type_text", "params": {"text": "મારે કાલે બેંક જવાનું છે"}}]}
+{"id": 329, "lang": "gu", "text": "અવાજ ધીમો કરો અને પછીનું ગીત વગાડો", "expect": [{"action": "change_volume", "params": {"by": -1}}, {"action": "media", "params": {"command": "next"}}]}
+{"id": 330, "lang": "gu", "text": "ફાઇલ સેવ કરીને વિન્ડો બંધ કરી દો", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "close_window", "params": {}}]}
+{"id": 331, "lang": "gu", "text": "યુટ્યુબ ખોલો અને કીર્તિદાન ગઢવીના ભજન વગાડો", "expect": [{"action": "open_url", "params": {"url": "youtube"}}, {"action": "web_search", "params": {"query": "કીર્તિદાન ગઢવીના ભજન", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "કીર્તિદાન ગઢવીના ભજન", "site": "youtube"}}]]}
+{"id": 332, "lang": "gu", "text": "વર્ડ બંધ કરો પછી કમ્પ્યુટર પણ બંધ કરી દો", "expect": [{"action": "close_window", "params": {"name": "word"}}, {"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 333, "lang": "gu", "text": "આને કોપી કરીને વર્ડમાં પેસ્ટ કરો", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "open_app", "params": {"name": "word"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}], "also": [[{"action": "press_keys", "params": {"keys": "ctrl+c"}}, {"action": "switch_to", "params": {"name": "word"}}, {"action": "press_keys", "params": {"keys": "ctrl+v"}}]]}
+{"id": 334, "lang": "gu", "text": "નીચે જાઓ અને સબમિટ બટન દબાવો", "expect": [{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "સબમિટ"}}], "also": [[{"action": "scroll", "params": {"direction": "down"}}, {"action": "click", "params": {"target": "submit"}}]]}
+{"id": 335, "lang": "gu", "text": "જીમેલ ખોલો અને પહેલા મેઇલ પર ક્લિક કરો", "expect": [{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "મેઇલ", "ordinal": 1}}], "also": [[{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "mail", "ordinal": 1}}], [{"action": "open_url", "params": {"url": "gmail"}}, {"action": "click", "params": {"target": "email", "ordinal": 1}}]]}
+{"id": 336, "lang": "gu", "text": "ડાઉનલોડ્સ ફોલ્ડર ખોલો અને વિન્ડો મોટી કરી દો", "expect": [{"action": "open_folder", "params": {"name": "downloads"}}, {"action": "window_state", "params": {"state": "maximize"}}], "also": [[{"action": "open_folder", "params": {"name": "downloads"}}, {"action": "window_state", "params": {"state": "maximize", "name": "downloads"}}]]}
+{"id": 337, "lang": "gu", "text": "સ્ક્રીનશોટ લઈને વોટ્સએપ ખોલો", "expect": [{"action": "screenshot", "params": {}}, {"action": "open_app", "params": {"name": "whatsapp"}}], "also": [[{"action": "screenshot", "params": {}}, {"action": "open_url", "params": {"url": "whatsapp"}}], [{"action": "screenshot", "params": {}}, {"action": "open", "params": {"name": "whatsapp"}}]]}
+{"id": 338, "lang": "gu", "text": "ડાર્ક મોડ બંધ કરો અને બ્રાઇટનેસ એંસી ટકા કરો", "expect": [{"action": "dark_mode", "params": {"on": false}}, {"action": "set_brightness", "params": {"level": 80}}]}
+{"id": 339, "lang": "gu", "text": "ક્રોમ ખોલીને ડાબી બાજુ ગોઠવી દો", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "window_state", "params": {"state": "left"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}, {"action": "window_state", "params": {"state": "left", "name": "chrome"}}]]}
+{"id": 340, "lang": "gu", "text": "યુઝરનેમમાં ramesh લખો અને નેક્સ્ટ દબાવો", "expect": [{"action": "type_text", "params": {"text": "ramesh", "target": "યુઝરનેમ"}}, {"action": "click", "params": {"target": "નેક્સ્ટ"}}], "also": [[{"action": "type_text", "params": {"text": "ramesh", "target": "username"}}, {"action": "click", "params": {"target": "next"}}]]}
+{"id": 341, "lang": "gu", "text": "વાઇફાઇનું સેટિંગ ખોલો અને મોબાઇલ હોટસ્પોટ પર ક્લિક કરો", "expect": [{"action": "open_settings", "params": {"page": "wifi"}}, {"action": "click", "params": {"target": "મોબાઇલ હોટસ્પોટ"}}], "also": [[{"action": "open_settings", "params": {"page": "wifi"}}, {"action": "click", "params": {"target": "mobile hotspot"}}]]}
+{"id": 342, "lang": "gu", "text": "ક્રોમ અને વોટ્સએપ બંને બંધ કરો", "expect": [{"action": "close_window", "params": {"name": "chrome"}}, {"action": "close_window", "params": {"name": "whatsapp"}}]}
+{"id": 343, "lang": "gu", "text": "અવાજ ચાલીસ કરો અને હનુમાન ચાલીસા લગાવો", "expect": [{"action": "set_volume", "params": {"level": 40}}, {"action": "web_search", "params": {"query": "હનુમાન ચાલીસા", "site": "youtube"}}]}
+{"id": 344, "lang": "gu", "text": "નવી ટેબમાં વિકિપીડિયા ખોલો", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+t"}}, {"action": "open_url", "params": {"url": "wikipedia"}}], "also": [[{"action": "open_url", "params": {"url": "wikipedia"}}]]}
+{"id": 345, "lang": "gu", "text": "આ વિન્ડો મિનિમાઇઝ કરો અને ટેલી ખોલો", "expect": [{"action": "window_state", "params": {"state": "minimize"}}, {"action": "open_app", "params": {"name": "tally"}}], "also": [[{"action": "window_state", "params": {"state": "minimize"}}, {"action": "open", "params": {"name": "tally"}}]]}
+{"id": 346, "lang": "gu", "text": "પાછું હતું એવું કરો અને ફાઇલ સેવ કરો", "expect": [{"action": "undo", "params": {}}, {"action": "press_keys", "params": {"keys": "ctrl+s"}}]}
+{"id": 347, "lang": "gu", "text": "બ્રાઇટનેસ થોડી ઓછી કરો અને અવાજ પણ", "expect": [{"action": "change_brightness", "params": {"by": -1}}, {"action": "change_volume", "params": {"by": -1}}]}
+{"id": 348, "lang": "gu", "text": "એક્સેલ ખોલો, આજનો હિસાબ લખો અને સેવ કરો", "expect": [{"action": "open_app", "params": {"name": "excel"}}, {"action": "type_text", "params": {"text": "આજનો હિસાબ"}}, {"action": "press_keys", "params": {"keys": "ctrl+s"}}]}
+{"id": 349, "lang": "gu", "text": "ફ્લિપકાર્ટ પર જઈને છોકરાઓના બૂટ શોધો", "expect": [{"action": "open_url", "params": {"url": "flipkart"}}, {"action": "web_search", "params": {"query": "છોકરાઓના બૂટ", "site": "flipkart"}}], "also": [[{"action": "web_search", "params": {"query": "છોકરાઓના બૂટ", "site": "flipkart"}}]]}
+{"id": 350, "lang": "gu", "text": "વીડિયો બંધ કરો અને ક્રોમ પણ બંધ કરી દો", "expect": [{"action": "media", "params": {"command": "stop"}}, {"action": "close_window", "params": {"name": "chrome"}}], "also": [[{"action": "media", "params": {"command": "play_pause"}}, {"action": "close_window", "params": {"name": "chrome"}}]]}
+{"id": 351, "lang": "gujlish", "text": "media player kholi aapo", "expect": [{"action": "open_app", "params": {"name": "media player"}}], "also": [[{"action": "open_app", "params": {"name": "windows media player"}}]]}
+{"id": 352, "lang": "gujlish", "text": "mare ppt banavvi che powerpoint kholo", "expect": [{"action": "open_app", "params": {"name": "powerpoint"}}]}
+{"id": 353, "lang": "gujlish", "text": "facebook kholjo", "expect": [{"action": "open_url", "params": {"url": "facebook"}}], "also": [[{"action": "open_app", "params": {"name": "facebook"}}], [{"action": "open", "params": {"name": "facebook"}}]]}
+{"id": 354, "lang": "gujlish", "text": "bank of baroda ni website kholo", "expect": [{"action": "open_url", "params": {"url": "bank of baroda"}}], "note": "debatable: a named site a fixed list may not know; a web search would be a fair fallback"}
+{"id": 355, "lang": "gujlish", "text": "music vadu folder batavo", "expect": [{"action": "open_folder", "params": {"name": "music"}}]}
+{"id": 356, "lang": "gujlish", "text": "kundli vali file kholo", "expect": [{"action": "open_file", "params": {"name": "kundli"}}]}
+{"id": 357, "lang": "gujlish", "text": "continue par dabavo", "expect": [{"action": "click", "params": {"target": "continue"}}]}
+{"id": 358, "lang": "gujlish", "text": "chhelli link par click karo", "expect": [{"action": "click", "params": {"target": "link", "ordinal": -1}}]}
+{"id": 359, "lang": "gujlish", "text": "lakho hu das minute ma aavu chu", "expect": [{"action": "type_text", "params": {"text": "hu das minute ma aavu chu"}}]}
+{"id": 360, "lang": "gujlish", "text": "escape dabavo", "expect": [{"action": "press_keys", "params": {"keys": "esc"}}], "also": [[{"action": "press_keys", "params": {"keys": "escape"}}]]}
+{"id": 361, "lang": "gujlish", "text": "page niche karo", "expect": [{"action": "scroll", "params": {"direction": "down"}}]}
+{"id": 362, "lang": "gujlish", "text": "send nu button kya che", "expect": [{"action": "point_at", "params": {"target": "send"}}]}
+{"id": 363, "lang": "gujlish", "text": "whatsapp bandh karo", "expect": [{"action": "close_window", "params": {"name": "whatsapp"}}]}
+{"id": 364, "lang": "gujlish", "text": "word ma pacha jao", "expect": [{"action": "switch_to", "params": {"name": "word"}}], "also": [[{"action": "open_app", "params": {"name": "word"}}]]}
+{"id": 365, "lang": "gujlish", "text": "avaj thodo vadhare karo", "expect": [{"action": "change_volume", "params": {"by": 1}}]}
+{"id": 366, "lang": "gujlish", "text": "avaj pachas taka rakho", "expect": [{"action": "set_volume", "params": {"level": 50}}]}
+{"id": 367, "lang": "gujlish", "text": "brightness ghatado", "expect": [{"action": "change_brightness", "params": {"by": -1}}]}
+{"id": 368, "lang": "gujlish", "text": "google ma sodho gujarat police bharti", "expect": [{"action": "web_search", "params": {"query": "gujarat police bharti", "site": "google"}}], "also": [[{"action": "web_search", "params": {"query": "gujarat police bharti"}}]]}
+{"id": 369, "lang": "gujlish", "text": "amdavad thi rajkot ni bus no time search karo", "expect": [{"action": "web_search", "params": {"query": "amdavad thi rajkot ni bus no time"}}], "also": [[{"action": "web_search", "params": {"query": "amdavad thi rajkot ni bus no time", "site": "google"}}]]}
+{"id": 370, "lang": "gujlish", "text": "kinjal dave na geet vagado", "expect": [{"action": "web_search", "params": {"query": "kinjal dave na geet", "site": "youtube"}}]}
+{"id": 371, "lang": "gujlish", "text": "navu gujarati gayan lagavo", "expect": [{"action": "web_search", "params": {"query": "navu gujarati gayan", "site": "youtube"}}]}
+{"id": 372, "lang": "gujlish", "text": "video ubho rakho", "expect": [{"action": "media", "params": {"command": "play_pause"}}], "also": [[{"action": "media", "params": {"command": "stop"}}]]}
+{"id": 373, "lang": "gujlish", "text": "display nu setting kholo", "expect": [{"action": "open_settings", "params": {"page": "display"}}]}
+{"id": 374, "lang": "gujlish", "text": "screen no photo padi lo", "expect": [{"action": "screenshot", "params": {}}]}
+{"id": 375, "lang": "gujlish", "text": "atyare ketla vagya che", "expect": [{"action": "tell", "params": {"what": "time"}}]}
+{"id": 376, "lang": "gujlish", "text": "computer bandh kari do", "expect": [{"action": "power", "params": {"command": "shutdown"}}]}
+{"id": 377, "lang": "gujlish", "text": "pachu kari do aa nathi joitu", "expect": [{"action": "undo", "params": {}}]}
+{"id": 378, "lang": "gujlish", "text": "gujarati ma vaat karo", "expect": [{"action": "set_language", "params": {"language": "gu"}}]}
+{"id": 379, "lang": "gujlish", "text": "pdf kevi rite banavay e shikhvado", "expect": [{"action": "teach", "params": {"task": "pdf kevi rite banavay"}}], "also": [[{"action": "teach", "params": {"task": "pdf banavvi"}}]]}
+{"id": 380, "lang": "gujlish", "text": "chrome kholi ne weather search karo", "expect": [{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "weather"}}], "also": [[{"action": "open_app", "params": {"name": "chrome"}}, {"action": "web_search", "params": {"query": "weather", "site": "google"}}]]}
+{"id": 381, "lang": "gujlish", "text": "notepad kholo ane lakho kem cho badha", "expect": [{"action": "open_app", "params": {"name": "notepad"}}, {"action": "type_text", "params": {"text": "kem cho badha"}}]}
+{"id": 382, "lang": "gujlish", "text": "aa geet badlo ne avaj full kari do", "expect": [{"action": "media", "params": {"command": "next"}}, {"action": "set_volume", "params": {"level": 100}}]}
+{"id": 383, "lang": "gujlish", "text": "file save karo pachi print kadho", "expect": [{"action": "press_keys", "params": {"keys": "ctrl+s"}}, {"action": "press_keys", "params": {"keys": "ctrl+p"}}]}
+{"id": 384, "lang": "gujlish", "text": "youtube ma jai ne dayro vagado", "expect": [{"action": "open_url", "params": {"url": "youtube"}}, {"action": "web_search", "params": {"query": "dayro", "site": "youtube"}}], "also": [[{"action": "web_search", "params": {"query": "dayro", "site": "youtube"}}]]}
+{"id": 385, "lang": "gujlish", "text": "downloads kholo ane paheli file par double click karo", "expect": [{"action": "open_folder", "params": {"name": "downloads"}}, {"action": "click", "params": {"target": "file", "count": 2, "ordinal": 1}}]}
+{"id": 386, "lang": "gujlish", "text": "laptop no avaj bandh karo ane brightness puri kari do", "expect": [{"action": "mute", "params": {"on": true}}, {"action": "set_brightness", "params": {"level": 100}}], "also": [[{"action": "set_volume", "params": {"level": 0}}, {"action": "set_brightness", "params": {"level": 100}}]]}
+{"id": 387, "lang": "gujlish", "text": "excel kholo ane sum nu button batavo", "expect": [{"action": "open_app", "params": {"name": "excel"}}, {"action": "point_at", "params": {"target": "sum"}}]}
+{"id": 388, "lang": "gujlish", "text": "password ma baroda@1 nakho ane enter aapo", "expect": [{"action": "type_text", "params": {"text": "baroda@1", "target": "password"}}, {"action": "press_keys", "params": {"keys": "enter"}}]}
+{"id": 389, "lang": "gujlish", "text": "paint bandh karo pachi photoshop kholo", "expect": [{"action": "close_window", "params": {"name": "paint"}}, {"action": "open_app", "params": {"name": "photoshop"}}], "also": [[{"action": "close_window", "params": {"name": "paint"}}, {"action": "open", "params": {"name": "photoshop"}}]]}
+{"id": 390, "lang": "gujlish", "text": "amazon kholo ane ghadiyal shodho", "expect": [{"action": "open_url", "params": {"url": "amazon"}}, {"action": "web_search", "params": {"query": "ghadiyal", "site": "amazon"}}], "also": [[{"action": "web_search", "params": {"query": "ghadiyal", "site": "amazon"}}]]}
+{"id": 391, "lang": "en", "text": "write an application to my principal for a bonafide certificate", "expect": [], "note": "needs ai"}
+{"id": 392, "lang": "en", "text": "explain this page to me in simple words", "expect": [], "note": "needs ai"}
+{"id": 393, "lang": "en", "text": "book two train tickets to mumbai for this sunday", "expect": [], "note": "needs ai"}
+{"id": 394, "lang": "en", "text": "reply to this mail politely and say i cannot come on monday", "expect": [], "note": "needs ai"}
+{"id": 395, "lang": "en", "text": "which phone should i buy under fifteen thousand", "expect": [], "note": "needs ai"}
+{"id": 396, "lang": "en", "text": "how much is 18 percent gst on 2350 rupees", "expect": [], "note": "needs ai"}
+{"id": 397, "lang": "en", "text": "make a study time table for my board exams", "expect": [], "note": "needs ai"}
+{"id": 398, "lang": "en", "text": "how are you, had your lunch or not", "expect": [], "note": "needs ai"}
+{"id": 399, "lang": "hi", "text": "मेरे दोस्त के जन्मदिन के लिए एक अच्छी सी शायरी लिख दो", "expect": [], "note": "needs ai"}
+{"id": 400, "lang": "hi", "text": "इस ईमेल में क्या लिखा है समझाओ", "expect": [], "note": "needs ai"}
+{"id": 401, "lang": "hi", "text": "भारत के पहले प्रधानमंत्री कौन थे", "expect": [], "note": "needs ai"}
+{"id": 402, "lang": "hi", "text": "दिवाली सेल के लिए ग्राहकों को भेजने वाला मैसेज बना दो", "expect": [], "note": "needs ai"}
+{"id": 403, "lang": "hi", "text": "कल बारिश होगी क्या", "expect": [], "note": "needs ai"}
+{"id": 404, "lang": "hi", "text": "आज मन नहीं लग रहा, कोई चुटकुला सुनाओ", "expect": [], "note": "needs ai"}
+{"id": 405, "lang": "hi", "text": "इन दोनों में से कौन सा मोबाइल अच्छा है", "expect": [], "note": "needs ai"}
+{"id": 406, "lang": "hinglish", "text": "boss ko sorry wala mail likh do ki kal nahi aa paunga", "expect": [], "note": "needs ai"}
+{"id": 407, "lang": "hinglish", "text": "ye paragraph thoda chhota karke likho", "expect": [], "note": "needs ai"}
+{"id": 408, "lang": "hinglish", "text": "papa ko whatsapp pe bata do ki main late aaunga", "expect": [], "note": "needs ai"}
+{"id": 409, "lang": "hinglish", "text": "bhai 12th ke baad kya karna chahiye", "expect": [], "note": "needs ai"}
+{"id": 410, "lang": "gu", "text": "સોસાયટીની મીટિંગ માટે નોટિસ લખી આપો", "expect": [], "note": "needs ai"}
+{"id": 411, "lang": "gu", "text": "આ પાનામાં શું લખ્યું છે તે ટૂંકમાં સમજાવો", "expect": [], "note": "needs ai"}
+{"id": 412, "lang": "gu", "text": "ગુજરાતનો સૌથી મોટો જિલ્લો કયો છે", "expect": [], "note": "needs ai"}
+{"id": 413, "lang": "gu", "text": "મારા દીકરા માટે ગણિતના દસ દાખલા બનાવી આપો", "expect": [], "note": "needs ai"}
+{"id": 414, "lang": "gu", "text": "કેમ છો, મજામાં", "expect": [], "note": "needs ai"}
+{"id": 415, "lang": "gu", "text": "આ બિલમાં કંઈ ભૂલ છે કે નહીં તે જોઈ આપો", "expect": [], "note": "needs ai"}
+{"id": 416, "lang": "gu", "text": "ઉત્તરાયણના દિવસે પવન કેવો રહેશે", "expect": [], "note": "needs ai"}
+{"id": 417, "lang": "gujlish", "text": "aa email no saro jawab lakhi aapo", "expect": [], "note": "needs ai"}
+{"id": 418, "lang": "gujlish", "text": "mane ek saras varta kaho", "expect": [], "note": "needs ai"}
+{"id": 419, "lang": "gujlish", "text": "aa be photo ma thi kayo saro lage che", "expect": [], "note": "needs ai"}
+{"id": 420, "lang": "gujlish", "text": "loan levi hoy to kai bank sari", "expect": [], "note": "needs ai"}

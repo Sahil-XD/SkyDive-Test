@@ -145,8 +145,11 @@ def test_text_never_goes_to_windows_search(desktop, notepad):
 def test_closing_unsaved_work_reports_the_question(desktop, notepad):
     desktop.type_text("do not lose me")
     if desktop.close(notepad):
-        # Notepad in Windows 11 keeps unsaved text by itself and brings it back.
-        assert "do not lose me" in (desktop.read_text(text_box(desktop.snapshot(desktop.open_app("notepad").window))) or "")
+        # Notepad in Windows 11 keeps unsaved text by itself and brings it back in its own tab.
+        opened = desktop.open_app("notepad")
+        assert opened.new_tab
+        desktop.press_keys("ctrl+shift+tab")
+        assert until(lambda: "do not lose me" in (desktop.read_text(text_box(desktop.snapshot(opened.window))) or ""))
         return
     snapshot = desktop.snapshot()
     choice = next((c for c in snapshot.controls if c.name.replace("&", "").lower() in ("don't save", "dont save")), None)
@@ -202,6 +205,20 @@ def test_web_page_scrolls_without_the_pointer(desktop, web_page):
     desktop.scroll("top", None)
     assert until(lambda: named(desktop.snapshot(), "Contact us", "link"))
     print("\npointer moved:", pointer() != where)
+
+
+def test_something_further_down_is_scrolled_into_view(desktop, web_page):
+    until(lambda: named(desktop.snapshot(), "Contact us", "link"), 15)
+    assert not named(desktop.snapshot(), "Bottom button")
+    assert desktop.reveal(lambda c: c.name == "Bottom button")
+    assert until(lambda: named(desktop.snapshot(), "Bottom button", "button"))
+
+
+def test_capitals_and_symbols_survive_fast_typing(desktop, notepad):
+    text = "Hello World! ABC abc (TEST) #1 @Home: 50% & MORE? Yes!!"
+    for _ in range(3):
+        desktop.type_text(text)
+    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == text * 3), desktop.read_text(text_box(desktop.snapshot()))
 
 
 def test_pasting_puts_the_clipboard_back(desktop, notepad):

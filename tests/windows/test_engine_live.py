@@ -126,12 +126,14 @@ def test_every_lesson_can_point_at_its_first_button(desktop, talk):
     missing = []
     for lesson in LESSONS:
         step = lesson.steps[0]
-        if not step.find or step.prepare and step.prepare.name == "open_url":
+        if not step.find or (step.prepare and step.prepare.name == "open_url"):
             continue
         toplevel.close_start()
         if step.prepare:
             talk.engine.run_actions([step.prepare], "lesson")
             talk.engine.wait_until_idle(30)
+
+        talk.engine.teacher._bring_into_view(step)
 
         def look(step=step):
             snapshot = desktop.snapshot() if step.area == "window" else desktop.snapshot_area(step.area)

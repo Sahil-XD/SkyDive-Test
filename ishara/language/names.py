@@ -195,7 +195,7 @@ _SYMBOLS = {"plus": "+", "minus": "-", "hyphen": "-", "comma": ",", "period": ".
 # Spoken names of the English letters, as speech recognition writes them in Hindi.
 # Gujarati ones are converted to Devanagari first.
 _LETTERS = dict(zip(
-    "ए बी सी डी ई एफ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई जेड".split(),
+    ["ए", "बी", "सी", "डी", "ई", "एफ", "जी", "एच", "आई", "जे", "के", "एल", "एम", "एन", "ओ", "पी", "क्यू", "आर", "एस", "टी", "यू", "वी", "डब्ल्यू", "एक्स", "वाई", "जेड"],
     "abcdefghijklmnopqrstuvwxyz", strict=True))
 KEY_ORDER = ("ctrl", "alt", "shift", "win")
 
@@ -335,6 +335,6 @@ def parse_keys(tokens: Sequence[Token]) -> str | None:
         return None
     modifiers = [k for k in KEY_ORDER if k in keys]
     others = [k for k in keys if k not in KEY_ORDER]
-    if len(others) > 1 or not others and modifiers != ["win"]:
+    if len(others) > 1 or (not others and modifiers != ["win"]):
         return None
     return "+".join(modifiers + others)

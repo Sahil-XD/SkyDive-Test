@@ -75,8 +75,10 @@ def release_modifiers() -> None:
         _send([_key(c, up=True) for c in held])
 
 
-def _keystrokes(text: str) -> list[INPUT] | None:
-    """The key presses that write this text, or None if the keyboard cannot.
+def _keystrokes(text: str) -> list[tuple[int, bool]] | None:
+    """The keys that write this text, each with whether it needs Shift.
+
+    None if the keyboard cannot write it.
 
     Depends on the layout in use: a Gujarati layout has no Latin letters, and on
     some layouts a quote mark waits for the next letter to combine with.
@@ -86,27 +88,39 @@ def _keystrokes(text: str) -> list[INPUT] | None:
     if layout & 0x3FF != 0x09:  # not an English layout
         return None
     caps = bool(user32.GetKeyState(0x14) & 1)
-    events: list[INPUT] = []
+    strokes: list[tuple[int, bool]] = []
     for char in text:
         scan = user32.VkKeyScanExW(char, layout)
         code, modifiers = scan & 0xFF, (scan >> 8) & 0xFF
         if scan == -1 or modifiers not in (0, 1) or user32.MapVirtualKeyExW(code, 2, layout) & 0x80000000:
             return None
-        shift = bool(modifiers) != (caps and char.isalpha())
-        press = [_key(code), _key(code, up=True)]
-        events += [_key(0x10), *press, _key(0x10, up=True)] if shift else press
-    return events
+        strokes.append((code, bool(modifiers) != (caps and char.isalpha())))
+    return strokes
 
 
 def type_with_keys(text: str) -> bool:
     """Type with ordinary key presses. False if this keyboard has no such letters."""
-    events = _keystrokes(text)
-    if events is None:
+    strokes = _keystrokes(text)
+    if strokes is None:
         return False
     release_modifiers()
-    for i in range(0, len(events), 24):
-        _send(events[i:i + 24])
-        time.sleep(0.006)
+    plain: list[INPUT] = []
+    for code, shift in [*strokes, (0, True)]:
+        if not shift:
+            plain += [_key(code), _key(code, up=True)]
+        if plain and (shift or len(plain) >= 24):
+            _send(plain)
+            plain = []
+            time.sleep(0.006)
+        if shift and code:
+            # Sent all at once, a busy program can see Shift released before it
+            # has looked at the letter: "World!" becomes "world1".
+            _send([_key(0x10)])
+            time.sleep(0.005)
+            _send([_key(code), _key(code, up=True)])
+            time.sleep(0.005)
+            _send([_key(0x10, up=True)])
+            time.sleep(0.005)
     return True
 
 
