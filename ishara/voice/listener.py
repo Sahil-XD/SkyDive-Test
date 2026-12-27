@@ -12,6 +12,7 @@ import logging
 import re
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
@@ -25,6 +26,8 @@ log = logging.getLogger(__name__)
 
 PATIENCE = 8.0  # seconds to keep listening when nobody speaks
 _LONGEST = 25.0  # seconds before a sentence is taken as it is
+_LEAD = 0.5  # seconds of sound from before somebody was noticed to speak
+_RETRIES, _RETRY_AFTER = 40, 3.0  # for a microphone that is away, as after the laptop has slept
 _DEAD = 2.0  # seconds of perfect silence, which no working microphone gives
 
 # How long a pause ends the sentence. Somebody who has said a whole command has
@@ -79,6 +82,7 @@ class Listener:
         self._until = 0.0  # listen at least until then
         self._expecting = False  # the shortcut was pressed or a question asked, so the next words are for Ishara
         self._hushed_until = 0.0  # Ishara itself is speaking
+        self._failures = 0
         self._wake = threading.Condition()
         self._closed = False
         self._thread = threading.Thread(target=self._run, name="ishara-listening", daemon=True)
@@ -136,6 +140,11 @@ class Listener:
             try:
                 self._session()
             except Problem as problem:
+                if self.hands_free and not self.listening and self._failures < _RETRIES:
+                    self._failures += 1
+                    with self._wake:
+                        self._wake.wait(_RETRY_AFTER)
+                    continue
                 self._give_up(problem)
             except Exception:
                 log.exception("listening failed")
@@ -164,6 +173,7 @@ class Listener:
         voice.start()
         said, since, settled = "", time.monotonic(), False
         silent = 0.0
+        before: deque[bytes] = deque(maxlen=round(_LEAD / PIECE))  # so that the first sound of a word is not lost
         while self._wanted() and not self._closed:
             piece = microphone.read()
             if piece is None:
@@ -177,9 +187,12 @@ class Listener:
                 continue
             voice.feed(piece)
             self.on_level(voice.level)
-            self.recogniser.feed(piece)
+            self._failures = 0
+            before.append(piece)
             if not voice.spoke:
-                continue
+                continue  # recognising silence for hours would only warm the laptop
+            while before:
+                self.recogniser.feed(before.popleft())
             self._until = max(self._until, time.monotonic() + 1.0) if self.listening else self._until
             heard = self.recogniser.so_far()
             if heard and heard.text != said:

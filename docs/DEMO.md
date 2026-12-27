@@ -7,7 +7,8 @@
 - Bring a headset. Laptop microphones hear the whole hall.
 - Download the languages at home. After that, nothing below needs the internet, except YouTube.
 - Close private windows. Turn off notifications.
-- Record the whole demonstration once with the Snipping Tool, in case the laptop fails.
+- Record the whole demonstration once with the Snipping Tool, in case the laptop fails. Before that, tick "Show Ishara
+  in screenshots and screen recordings" under Settings, or the film will not show it.
 - Check the rules of the event on the use of AI tools, and say openly that the program was written with one. The history
   of this repository shows it anyway.
 

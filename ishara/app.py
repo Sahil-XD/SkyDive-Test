@@ -33,7 +33,7 @@ from .desktop.base import Desktop, Problem
 from .language.replies import reply
 from .ui import theme
 from .ui.dots import app_icon
-from .ui.overlay import Overlay, wants_calm
+from .ui.overlay import Overlay, keep_out_of_pictures, show_in_pictures, wants_calm
 from .ui.panel import Panel, Puck
 from .ui.setup import Setup
 from .ui.strings import tr
@@ -92,6 +92,8 @@ class App(QObject):
         self.overlay = Overlay()
         self.overlay.calm = self.panel.dots.calm = self.puck.dots.calm = wants_calm()
         self.overlay.travel = _TRAVEL[self.settings.speed]
+        show_in_pictures(self.settings.show_in_recordings)
+        self.panel.hold = lambda: bool(self.listener and self.listener.listening) and not self._is_busy()
         self.overlay.avoid = lambda: self.panel.geometry() if self.panel.isVisible() else None
         self._start_watching()
         self._make_tray()
@@ -165,6 +167,7 @@ class App(QObject):
         self.panel.stop.connect(self.engine.stop)
         self.panel.resume.connect(self.engine.resume)
         self.panel.open_window.connect(lambda: self.show_page("history"))
+        self.panel.dismissed.connect(lambda: self.listener and self.listener.stop())
         self.panel.came.connect(self.puck.hide)  # one set of dots at a time
         self.panel.gone.connect(lambda: self.puck.setVisible(self.settings.setup_done))
         self.puck.clicked.connect(self.talk)
@@ -275,7 +278,7 @@ class App(QObject):
     def _on_listening(self, on: bool) -> None:
         self._show_mood()
         if not on and not self._is_busy():
-            self.panel.fade_after(4)
+            self.panel.fade_after(2.5)
 
     def _on_level(self, level: float) -> None:
         self.panel.dots.set_level(level)
@@ -321,6 +324,7 @@ class App(QObject):
 
     engine_state = "idle"
     thinking = False
+    showing_page = False
 
     def _show_mood(self) -> None:
         listening = bool(self.listener and self.listener.listening)
@@ -347,7 +351,8 @@ class App(QObject):
         elif name == "idle":
             self.thinking = False
             self.panel.settle_question()
-            self.panel.fade_after(6)
+            self.panel.fade_after(1.2 if self.showing_page else 6)
+            self.showing_page = False
         self._show_mood()
 
     def _on_request(self, text: str, language: str) -> None:
@@ -364,7 +369,7 @@ class App(QObject):
     def _on_say(self, text: str, language: str, tone: str) -> None:
         self.panel.appear()
         self.panel.show_note(text, tone)
-        self.panel.fade_after(min(12.0, 4 + len(text) / 18))
+        self.panel.fade_after(1.2 if self.showing_page else min(12.0, 4 + len(text) / 18))
         if self.settings.speak and tone in ("answer", "problem"):
             self.speaker.say(text, language)
 
@@ -426,7 +431,7 @@ class App(QObject):
 
     def _on_page(self, name: str) -> None:
         self.show_page(name)
-        self.panel.fade_after(1.5)
+        self.showing_page = True  # it covers part of that page, so let it leave soon
 
     def _on_own_window(self, state: str) -> None:
         window = self._setup if self._setup and self._setup.isActiveWindow() else self._window
@@ -499,6 +504,10 @@ class App(QObject):
             self.overlay.travel = _TRAVEL[self.settings.speed]
         elif name == "speak" and not self.settings.speak:
             self.speaker.stop()
+        elif name == "show_in_recordings":
+            show_in_pictures(self.settings.show_in_recordings)
+            keep_out_of_pictures(self.panel)
+            keep_out_of_pictures(self.puck)
         elif name == "ai_provider":
             self.settings.ai_model = ""
             self.settings.save()

@@ -406,6 +406,7 @@ class Window(QWidget):
         self._tick(body, "pause_on_mouse")
         self._tick(body, "careful")
         body.addWidget(label(self.t("always_asks"), "quiet"))
+        self._tick(body, "show_in_recordings")
         self._choice(body, "hotkey", [(k, k.replace("+", " + ").title()) for k in ("ctrl+alt+space", "ctrl+alt+i", "ctrl+shift+f9", "f8")], s.hotkey, "hotkey")
 
         self._heading(body, "privacy")

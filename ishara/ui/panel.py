@@ -6,6 +6,8 @@ unless the person starts typing in it, and it fades once there is nothing to say
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent, QPainter, QPainterPath
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget
@@ -99,6 +101,7 @@ class Panel(QWidget):
     stop = Signal()
     resume = Signal()
     open_window = Signal()
+    dismissed = Signal()  # closed by the person
     came = Signal()
     gone = Signal()
 
@@ -114,6 +117,7 @@ class Panel(QWidget):
         self._moved_to: QPoint | None = None  # where the person has dragged it: middle of the bottom edge
         self._keep_open = False
         self._at_top = False
+        self.hold: Callable[[], bool] = lambda: False  # true while it should stay, such as while listening
 
         self.dots = Dots(46)
         self.dots.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -370,10 +374,14 @@ class Panel(QWidget):
     def dismiss(self) -> None:
         self.stop_typing()
         self._keep_open = False
-        self._leave()
+        self._fade.stop()
+        self.hide()
+        self.dismissed.emit()
 
     def _leave(self) -> None:
-        if not self._keep_open and not self.box.isVisible():
+        if self.hold():
+            self._fade.start(800)
+        elif not self._keep_open and not self.box.isVisible():
             self.hide()
 
     def _refresh(self) -> None:
@@ -406,6 +414,7 @@ class Panel(QWidget):
         self.gone.emit()
 
     def showEvent(self, _: object) -> None:
+        keep_out_of_pictures(self)  # again each time, since Windows forgets it when the window changes kind
         self.came.emit()
 
     # Drawing and dragging -----------------------------------------------------------------------------------------------------

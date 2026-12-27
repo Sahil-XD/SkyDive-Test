@@ -7,7 +7,7 @@ from array import array
 from collections import deque
 from operator import mul, sub
 
-_QUIETEST = 14.0  # below this even a silent room is louder
+_QUIETEST = 7.0  # even the quietest room and microphone are about this loud
 _ABOVE_ROOM = 2.6  # speech is this many times louder than the background
 
 

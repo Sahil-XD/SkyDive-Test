@@ -111,6 +111,8 @@ class Overlay:
 
     def _wake(self) -> None:
         for sheet in self._sheets:
+            if self.busy and not sheet.isVisible():
+                keep_out_of_pictures(sheet)
             sheet.setVisible(self.busy)
             sheet.update()
         if self.busy and not self._timer.isActive():
@@ -269,13 +271,21 @@ def shadow(painter: QPainter, path: QPainterPath, reach: int = 18) -> None:
         painter.drawPath(lower)
 
 
-def keep_out_of_pictures(widget: QWidget) -> None:
-    """Leave Ishara's own drawings out of screenshots and out of what an AI sees."""
-    if sys.platform != "win32" or os.environ.get("ISHARA_VISIBLE_IN_PICTURES"):
-        return
-    import ctypes
+_in_pictures = bool(os.environ.get("ISHARA_VISIBLE_IN_PICTURES"))
 
-    ctypes.windll.user32.SetWindowDisplayAffinity(int(widget.winId()), 0x11)
+
+def show_in_pictures(on: bool) -> None:
+    """Whether screenshots and screen recordings show Ishara. Takes effect as its windows appear."""
+    global _in_pictures
+    _in_pictures = on or bool(os.environ.get("ISHARA_VISIBLE_IN_PICTURES"))
+
+
+def keep_out_of_pictures(widget: QWidget) -> None:
+    """Leave Ishara's own drawings out of screenshots and out of what an AI sees, unless the person wants them there."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.SetWindowDisplayAffinity(int(widget.winId()), 0 if _in_pictures else 0x11)
 
 
 def wants_calm() -> bool:

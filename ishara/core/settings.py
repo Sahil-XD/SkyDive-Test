@@ -49,6 +49,7 @@ class Settings:
     share_screen: str = "ask"  # ask, always or never
 
     keep_history_days: int = 30
+    show_in_recordings: bool = False  # otherwise screenshots and recordings leave Ishara out
     setup_done: bool = False
 
     _choices: ClassVar[dict[str, tuple[str, ...]]] = {"language": ("en", "hi", "gu"), "reply_in": ("same", "en", "hi", "gu"), "speed": ("slow", "normal", "fast"),

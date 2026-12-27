@@ -89,11 +89,11 @@ class Tour:
         self.page.write_text(PAGE, encoding="utf-8")
         self.program: subprocess.Popen | None = None
 
-    def start(self, language: str, first_time: bool = False) -> None:
+    def start(self, language: str, first_time: bool = False, scale: str = "") -> None:
         self.stop()
         settings = {} if first_time else {"language": language, "setup_done": True, "speed": "slow", "speak": False}
         (self.home / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
-        environment = {**os.environ, "ISHARA_HOME": str(self.home), "ISHARA_VISIBLE_IN_PICTURES": "1"}
+        environment = {**os.environ, "ISHARA_HOME": str(self.home), "ISHARA_VISIBLE_IN_PICTURES": "1", **({"QT_SCALE_FACTOR": scale} if scale else {})}
         self.program = subprocess.Popen([self.exe] if self.exe else [sys.executable, "-m", "ishara"], env=environment)
         self._until(lambda: self._own_windows(), 60, "Ishara did not start")
         time.sleep(1.5)
@@ -153,8 +153,10 @@ class Tour:
         (self.out / f"{name}.png").write_bytes(mss.tools.to_png(shot.rgb, shot.size) or b"")
 
     def play(self, name: str) -> None:
-        language, actions = SCENES[name]
-        self.start(language)
+        # "teach@1.5" plays a scene as on a screen that enlarges everything by half.
+        scene, _, scale = name.partition("@")
+        language, actions = SCENES[scene]
+        self.start(language, scale=scale)
         if actions[0][0] == "page":
             os.startfile(self.page)  # type: ignore[attr-defined]
             self._until(lambda: any("fest" in w.title for w in toplevel.windows()), 40, "the page did not open")
@@ -184,7 +186,7 @@ def main() -> int:
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("out", type=Path)
     options.add_argument("--exe")
-    options.add_argument("--scenes", default=",".join(SCENES))
+    options.add_argument("--scenes", default=",".join([*SCENES, "teach@1.5", "asks-first@2"]))
     chosen = options.parse_args()
     chosen.out.mkdir(parents=True, exist_ok=True)
     tour, failed = Tour(chosen.out, chosen.exe), []

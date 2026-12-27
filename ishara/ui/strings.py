@@ -91,6 +91,8 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "share_screen": ("Pictures of the screen", "स्क्रीन की तस्वीरें", "સ્ક્રીનનાં ચિત્રો"),
     "share_ask": ("Ask me each time", "हर बार पूछें", "દર વખતે પૂછો"), "share_never": ("Never send", "कभी न भेजें", "ક્યારેય ન મોકલો"),
     "share_always": ("Send when needed", "ज़रूरत होने पर भेजें", "જરૂર પડે ત્યારે મોકલો"),
+    "show_in_recordings": ("Show Ishara in screenshots and screen recordings", "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग में इशारा दिखाएं",
+                           "સ્ક્રીનશોટ અને સ્ક્રીન રેકોર્ડિંગમાં ઇશારા બતાવો"),
     "privacy": ("Privacy", "निजता", "ગોપનીયતા"), "keep_history": ("Keep history for", "हिस्ट्री कब तक रखें", "હિસ્ટ્રી ક્યાં સુધી રાખવી"),
     "days_0": ("Until Ishara closes", "इशारा बंद होने तक", "ઇશારા બંધ થાય ત્યાં સુધી"), "days_7": ("7 days", "7 दिन", "7 દિવસ"), "days_30": ("30 days", "30 दिन", "30 દિવસ"),
     "free": ("Free", "मुफ़्त", "મફત"),
