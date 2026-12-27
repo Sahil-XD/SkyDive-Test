@@ -273,7 +273,8 @@ def test_stop_works_between_repeated_keys(bench):
     pressed = []
     b.computer.press_keys = lambda keys, count=1: (pressed.append(keys), len(pressed) == 3 and b.engine.stop())
     b.engine.run_actions([Action("press_keys", {"keys": "backspace", "count": 40})], "x")
-    b.engine.wait_until_idle()
+    b.until(lambda: len(pressed) == 3 and not b.engine._working)
+    b.engine.wait_until_idle()  # not before: "stop" clears the queue, this wait included
     assert len(pressed) == 3
 
 
