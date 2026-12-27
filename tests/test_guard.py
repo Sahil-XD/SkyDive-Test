@@ -382,3 +382,14 @@ def test_the_ai_is_not_told_what_is_private():
     told = describe(Snapshot(window("chrome", "Reset?token=1 - Google Chrome"), boxes))
     assert not any(secret in told for secret in ("482913", "30211234567", "7710", "</screen>")) and "Ahmedabad" in told
     assert "[5]" not in told and "[3]" in told
+
+
+@pytest.mark.parametrize("title, shown", [
+    ("College fest registration and 1 more page - Profile 1 - Microsoft\u200b Edge", "College fest registration"),
+    ("Inbox - Work - Microsoft\u200b Edge", "Inbox"), ("Black and white - Google Chrome", "Black and white"),
+])
+def test_questions_name_the_page_and_nothing_else(title, shown):
+    from ishara.core.guard import _site
+    from ishara.desktop.base import Rect, Window
+
+    assert _site(Window(1, title, "msedge", Rect(0, 0, 10, 10))) == shown

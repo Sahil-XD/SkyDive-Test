@@ -554,12 +554,20 @@ def test_what_has_to_be_composed_or_thought_about_is_left_to_the_ai(sentence):
 
 @pytest.mark.parametrize("sentence, text", [
     ("मैं तुम्हारे बारे में सोच रहा हूं लिखो", "मैं तुम्हारे बारे में सोच रहा हूं"), ("હું ઘર પર છું લખો", "હું ઘર પર છું"), ("type what about you", "what about you"),
-    ("type two words", "two words"), ("ઉત્તરાયણની શુભકામનાઓ લખો", "ઉત્તરાયણની શુભકામનાઓ"),
+    ("type two words", "two words"), ("ઉત્તરાયણની શુભકામનાઓ લખો", "ઉત્તરાયણની શુભકામનાઓ"), ("hello world likho", "hello world"), ("hello likh do bhai", "hello"),
+    ("कल मिलते हैं भाई लिखो", "कल मिलते हैं भाई"), ("hey ishara hello likho", "hello"), ("मैं क्रोम में हूं लिखो", "मैं क्रोम में हूं"),
 ])
 def test_what_is_meant_literally_is_typed(sentence, text):
     from ishara.language.parser import parse
 
     assert [(a.name, a.params["text"]) for a in parse(sentence).actions] == [("type_text", text)]
+
+
+@pytest.mark.parametrize("sentence", ["नमस्ते दुनिया नोटपैड में लिखो", "नोटपैड में नमस्ते दुनिया लिखो"])
+def test_the_program_may_be_named_before_or_after_the_text(sentence):
+    from ishara.language.parser import parse
+
+    assert [str(a) for a in parse(sentence).actions] == ["open_app(name='notepad')", "type_text(text='नमस्ते दुनिया')"]
 
 
 def test_a_file_can_be_meant_by_its_translation(bench, tmp_path):

@@ -437,6 +437,20 @@ def _different(*versions: list[Token]) -> list[list[Token]]:
     return found
 
 
+_WAKE = {roman(w) for w in ("ishara", "इशारा", "ઇશારા", "ઈશારા")}
+
+
+def _without_wake(tokens: list[Token]) -> list[Token]:
+    """Leave out "hey Ishara", when something follows."""
+    for at in (0, 1):
+        if len(tokens) > at + 2 and tokens[at].roman in _WAKE and (at == 0 or tokens[0].text in _MAY_BEGIN or tokens[0].roman in _CALLS):
+            return tokens[at + 1:]
+    return tokens
+
+
+_CALLS = {roman(w) for w in ("he", "are", "suno", "हे", "अरे", "सुनो", "હે", "અરે", "સાંભળો")}
+
+
 def _without_soft(tokens: list[Token]) -> list[Token]:
     """Drop words like "bhi", "ek baar" and "પણ" wherever they are."""
     skip: set[int] = set()
@@ -448,11 +462,13 @@ def _without_soft(tokens: list[Token]) -> list[Token]:
 def _match_clause(source: str, tokens: list[Token], start: int, end: int, language: str, nested: bool = False
                   ) -> Clause | None:
     whole = tokens[start:end]
+    called = _without_wake(whole)
     lead = _trim(whole, True, False)
+    tail = _trim(whole, False, True)
     both = _trim(whole, True, True)
     # The same words with less and less around them. The fullest reading that a
     # rule explains is best, so "ok" stays in "click ok" and goes in "ok, scroll".
-    versions = [(words, _INDEX.scan(words)) for words in _different(whole, lead, both, _without_soft(both), _without_soft(whole)) if words]
+    versions = [(words, _INDEX.scan(words)) for words in _different(whole, lead, tail, called, both, _without_soft(both), _without_soft(whole)) if words]
 
     def read(kind: str, words: list[Token]) -> object:
         return convert(kind, words, source, language)
@@ -462,6 +478,8 @@ def _match_clause(source: str, tokens: list[Token], start: int, end: int, langua
         # "ને" is a short "and", but far more often it means "to" or nothing at all.
         joins = [at for group in (_AND, _THEN) for at in hits.get(group, {}) if words[at].text not in ("ને", "ne")]
         for rule in RULES:
+            if words is called and words is not whole and rule.name != "type_text":
+                continue  # "ishara band karo" means Ishara itself
             for pattern in rule.patterns:
                 if pattern.ends_in_text and words is not whole and words is not lead:
                     continue  # what comes last is part of the text
@@ -476,6 +494,8 @@ def _match_clause(source: str, tokens: list[Token], start: int, end: int, langua
                             score += 8 * len(value.split())  # as good as a word of the command itself
                         elif slot in ("x", "y") and rule.name not in _TITLED and holds_a_verb(value, True):
                             score -= 14  # more than a name was caught
+                if pattern.ends_in_text and match.indic and rule.name == "type_text":
+                    score -= 1  # Hindi and Gujarati put it last: "hello likh do bhai"
                 if pattern.starts_with_name and not match.indic:
                     score -= 5  # English puts the verb first, so "terms of use" is no request to use
                 if joins and pattern.has_text and not pattern.ends_in_text:
@@ -487,6 +507,8 @@ def _match_clause(source: str, tokens: list[Token], start: int, end: int, langua
                     continue
                 if pattern.ends_in_text:
                     _keep_ending(match, pattern, source, words, next((t for t in tokens[end:] if not t.is_break), None))
+                if rule.name == "type_text" and not pattern.ends_in_text:
+                    match.slots["text"] = _with_its_edges(source, whole, str(match.slots["text"]))
                 actions = rule.build(**match.slots)
                 if not actions:
                     continue
@@ -531,6 +553,31 @@ def is_all_verb(name: str) -> bool:
 _BROWSERS = ("google chrome", "microsoft edge", "firefox")
 
 
+# Said to Ishara these are only polite, but they may as well begin or end what is to be
+# written: "hello world likho", "कल मिलते हैं भाई लिखो".
+_MAY_BEGIN = {"hello", "hi", "hey", "ok", "okay", "please", "thanks", "thank", "you", "dear", "sir", "madam", "well", "हैलो", "हेलो", "हाय", "जी", "सर", "मैडम", "ठीक", "है", "प्लीज",
+              "હેલો", "હાય", "જી", "સર", "પ્લીઝ"}
+_MAY_END = {"bhai", "yaar", "yar", "bro", "sir", "madam", "ji", "please", "thanks", "भाई", "यार", "सर", "मैडम", "जी", "प्लीज", "ભાઈ", "યાર", "સર", "જી", "પ્લીઝ"}
+
+
+def _with_its_edges(source: str, whole: list[Token], text: str) -> str:
+    """Give the text back the words at its edges that were taken for politeness."""
+    begin = source.find(text, whole[0].start)
+    if begin < 0:
+        return text
+    end = begin + len(text)
+    for token in reversed([t for t in whole if t.end <= begin]):
+        if token.is_break or token.text not in _MAY_BEGIN:
+            break
+        begin = token.start
+    for token in (t for t in whole if t.start >= end):
+        if token.is_break or token.text not in _MAY_END:
+            break
+        end = token.end
+    # "likh do bhai": this one comes after the verb
+    return source[begin:end] if any(t.start >= end and not t.is_break for t in whole) else text
+
+
 def _inside_app(source: str, tokens: list[Token], start: int, end: int, language: str) -> Clause | None:
     """ "chrome me youtube kholo" and "type hello in notepad": an app, then a command."""
     hits = _INDEX.scan(tokens[start:end]).get(GROUPS["on"], {})
@@ -542,10 +589,19 @@ def _inside_app(source: str, tokens: list[Token], start: int, end: int, language
             places = []
             if 1 <= at <= 4 and after < count:
                 places.append(((0, at), (after, count)))  # notepad me ...
-            if at == 0:
+            if at == 0 and tokens[start].text.isascii() and tokens[start].text not in ("mai", "main", "me", "mein", "ma", "pe", "par"):  # "मैं" only sounds like "में"
                 places += [((size, size + n), (size + n, count)) for n in (3, 2, 1) if size + n < count]  # in notepad ...
             if at >= 1 and 1 <= count - after <= 3:
                 places.append(((after, count), (0, at)))  # ... in notepad
+            for n in (3, 2, 1):  # "नमस्ते दुनिया नोटपैड में लिखो": the app stands between the text and the verb
+                if at - n >= 1 and after < count and (app := _app_in(source, tokens, start + at - n, start + at)):
+                    around = tokens[start:start + at - n] + tokens[start + after:end]
+                    clause = _match_clause(source, around, 0, len(around), language, nested=True)
+                    text = str(clause.actions[0].get("text")) if clause is not None and clause.rule.name == "type_text" else ""
+                    if clause is not None and text and source.find(text, around[0].start) + len(text) <= tokens[start + at - n].start:
+                        return Clause([Action("open_app", {"name": app}), *clause.actions], clause.rule, source[tokens[start].start:tokens[end - 1].end],
+                                      start, end, clause.score + 10 * (n + size), clause.indic, False)
+                    break
             for (app_from, app_to), (from_, to) in places:
                 app = _app_in(source, tokens, start + app_from, start + app_to)
                 if app is None:

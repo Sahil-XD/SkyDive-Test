@@ -35,7 +35,7 @@ commands, not everything.
 together with Gujarati. The study in `docs/SKYDIVE_AUDIT.md` names the closest ones.
 
 **How accurate is it?** For sentences it had never seen: 77 % of typed ones. About half of the others it does not
-understand and says so, and for the other half it would do something else. For speech, 86 to 96 % with computer voices.
+understand and says so, and for the other half it would do something else. For speech, 83 to 94 % with computer voices.
 With real people it has not been measured yet, unless you have done so by then. Say it exactly like this. A jury will
 respect it more than a round number.
 

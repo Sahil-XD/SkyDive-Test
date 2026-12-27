@@ -382,7 +382,9 @@ def _site(window: Window | None) -> str:
     if window.app in BROWSERS:
         if site := _CHAT_SITES.search(window.title):
             return site.group().strip(" /").title()
-        return window.title.rsplit(" - ", 1)[0][:60] or window.app
+        # Edge: "Registration and 1 more page - Profile 1 - Microsoft Edge"
+        page = re.sub(r"\s+and \d+ more pages?$", "", re.sub(r"\s+-\s+(?:Profile \d+|Personal|Work|InPrivate)$", "", window.title.rsplit(" - ", 1)[0]))
+        return page[:60] or window.app
     return window.title.rsplit(" - ", 1)[-1][:40] or window.app
 
 

@@ -1,7 +1,7 @@
 # Trying it on your own PC
 
 GitHub's test machines have no microphone, loudspeaker, Wi-Fi, screen brightness or WhatsApp, and nobody who speaks. So
-these things have never been tried. This list goes through them in order of importance. It takes about 30 minutes.
+these things have never been tried. This list goes through them in order of importance. It takes about 40 minutes.
 
 If something goes wrong, note what you said and what happened, and send the file `ishara.log`. To find it, press
 Windows + R and enter `%LOCALAPPDATA%\Ishara`. The log does not contain what you typed or said.
@@ -56,10 +56,26 @@ Windows + R and enter `%LOCALAPPDATA%\Ishara`. The log does not contain what you
       it. Is that understandable? If not, turn off "Read answers aloud". If you hear nothing, add the Hindi voice in
       Windows: Settings, Time and language, Speech.
 
-## 5. With AI, if you want it (5 minutes)
+## 5. Everyday things (7 minutes)
 
-- [ ] Settings, "AI for harder requests", Gemini, Get a key. The free plan is enough for trying. Press Test.
-- [ ] Say "write a short poem about rain in notepad".
-- [ ] Open any web page and say "what is this page about".
+- [ ] "मम्मी को व्हाट्सएप पर नमस्ते भेजो". WhatsApp must open with the text written and ask who gets it. Without the
+      WhatsApp app its web page opens instead. Close it without sending.
+- [ ] "remind me in 1 minute to drink water". After a minute there must be a sound and a message.
+- [ ] "પાંચ મિનિટનું ટાઇમર મૂકો", then "show my reminders", then "undo"
+- [ ] "what is 25 times 48" and "2000 ના 15 ટકા કેટલા થાય"
+- [ ] Write something in Notepad and say "save this as ishara test on the desktop". The file must be there.
+- [ ] Select a sentence on a web page and say "read this to me"
 
-No AI service has been tried with a real key yet, only with imitations of them.
+## 6. With AI, if you want it (10 minutes)
+
+- [ ] **Gemini:** Settings, "AI for harder requests", Google Gemini, Get a key. The free plan is enough for trying. Press
+      Test.
+- [ ] **A model on your own computer:** install [Ollama](https://ollama.com/download), open Terminal and enter
+      `ollama pull qwen3.5:4b` (3.3 GB). With 8 GB of memory take `ollama pull lfm3:1.7b` (1.1 GB). Then choose Ollama in
+      Settings, and Test. Without a graphics card one request takes a minute with the first model.
+- [ ] Say "write a short poem about the rain in notepad".
+- [ ] Say "મારી બહેન માટે જન્મદિવસની શુભેચ્છા નોટપેડમાં લખી આપો".
+- [ ] Open any web page and say "which of these links tells me how they use my data? open it".
+
+The two models have been tried with Ishara on an imitated computer. No service that needs a key has been tried yet, only
+imitations of them. What a small model writes may be untrue, so read it before you use it.

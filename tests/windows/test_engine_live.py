@@ -71,6 +71,15 @@ def test_undo_everything_closes_what_was_opened(desktop, talk, clean_notepad):
     assert until(lambda: desktop.find_window("notepad") is None), talk.replies
 
 
+def test_numbers_reach_a_page_that_has_just_opened(desktop, talk, web_page):
+    """A browser only begins to describe its pages when it is asked for the first time."""
+    talk("show numbers")
+    numbered = {c.name for c in talk.engine._labels.values()}
+    print("\nnumbered:", sorted(numbered))
+    assert {"Name", "Save details"} <= numbered
+    talk("hide numbers")
+
+
 def test_web_form(desktop, talk, web_page):
     from .test_desktop import named
 

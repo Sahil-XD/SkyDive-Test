@@ -706,6 +706,7 @@ _COMPOSE = re.compile(
     rf"|(?:^|\s)(?:ka|ki|ke|ko|ek|mate|liye|nu|ni|no|का|की|के|को|एक|लिए|નું|ની|નો|ને|એક|માટે|\S+(?:નું|ની|નો|ને))\s+(?:\S+\s+){{0,2}}?(?:{_WRITING})$"
     # "two sentences about Diwali", "about my college", "दिवाली पर दो वाक्य", "पाँच लाइन गाय पर"
     rf"|^(?:\S+\s+){{1,3}}?{_SO_MUCH}\s+(?:about|on|for|describing)\s|^(?:something\s+)?about\s|^something\s"
+    r"|\s(?:के लिए|के लिये|માટે|ke liye|mate|maate)\s+(?:\S+\s+){0,4}?(?:शुभकामना|शुभकामनाएं|शुभेच्छा|बधाई|શુભેચ્છા|શુભેચ્છાઓ|શુભકામના|શુભકામનાઓ|અભિનંદન|shubhkamna|shubhechha|badhai)(?!\w)"
     rf"|\s{_ABOUT}\s+(?:\S+\s+){{1,2}}?{_SO_MUCH}$|^(?:\S+\s+){{1,4}}?{_SO_MUCH}\s+(?:\S+\s+){{1,4}}?{_ABOUT}$"
     rf"|^(?:\S+\s+)?(?:[\d०-९૦-૯]+|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|दस|बीस|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|દસ|વીસ|do|teen|char|chaar|paanch|panch|be|tran|das)\s+(?!words?$|lines?$){_SO_MUCH}$"
     r"|\s(?:के बारे में|के विषय में|ke baare mein|ke baare me|ke bare me|ke bare mein|વિશે|વિષે|vishe)(?:\s+(?:कुछ|કંઈક|kuch|kuchh|kaik|kaink))?$",

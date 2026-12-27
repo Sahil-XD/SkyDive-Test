@@ -97,14 +97,14 @@ After writing, Ishara always reads the text back. If something is missing it und
 Hindi, Gujarati, and both Indian languages in English letters, in the style of students, shopkeepers, teachers and
 grandparents. Half of them were studied to improve the rules. The other half was sealed: the author of the rules saw only
 its total. On those 425 sealed phrases Ishara first got 69 % right and now gets 77 %. Of the rest, it says for 54 that it
-did not understand, and for 45 it would do something else than was wanted. On two fresh batches, before any
+did not understand, and for 44 it would do something else than was wanted. On two fresh batches, before any
 improvement, it got 62 % and 61 %. So for sentences of a kind it has never met, expect about six or seven out of ten.
 `python tools/score_parser.py` repeats the measurement.
 
-**Hearing (86, 96 and 87 %).** 788 recordings of 96 commands, spoken by computer voices from Microsoft, Google and the
+**Hearing (86, 94 and 83 %).** 788 recordings of 96 commands, spoken by computer voices from Microsoft, Google and the
 Piper project, were played to all three languages at once. An answer counted as right only if it led to exactly the
-right action. The scoring rule that chooses between the recognisers was adjusted on these recordings. On phrases that it
-had not been adjusted to, it was right in 85 to 91 % of cases. Two warnings: these are computer voices without
+right action. The scoring rule that chooses between the recognisers was adjusted on these recordings, so other
+sentences may do worse. Two warnings: these are computer voices without
 background noise, and 96 commands are few. With loud background noise the same recognisers fell to about a third.
 
 **Speed.** Measured on GitHub's machines with a script, from the finished sentence to the text in the window. Listening

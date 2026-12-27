@@ -6,6 +6,7 @@ import logging
 import os
 import time
 import zlib
+from collections import deque
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,15 @@ from .controls import Controls
 log = logging.getLogger(__name__)
 
 # These run what is pasted, or treat Ctrl+V as something else.
+_WITH_PAGES = {"Chrome_WidgetWin_1", "MozillaWindowClass"}
 _TERMINALS = {"cmd", "powershell", "pwsh", "windowsterminal", "conhost", "openconsole", "mintty", "wsl", "putty"}
+
+
+def _shows_a_page(controls: list[Control]) -> bool:
+    """Whether anything inside a web page has been described."""
+    pages = {c.id for c in controls if c.role == "document"}
+    return any(c.parent in pages for c in controls)
+
 
 class WindowsDesktop(Desktop):
     def __init__(self) -> None:
@@ -28,6 +37,7 @@ class WindowsDesktop(Desktop):
         self.controls = Controls()
         self.apps = apps.Apps()
         self.paster = system.Paster()
+        self._pages_seen: deque[tuple[int, str]] = deque(maxlen=50)
 
     # Looking ----------------------------------------------------------------------
 
@@ -63,11 +73,22 @@ class WindowsDesktop(Desktop):
         window = window or self.active_window()
         if window is None:
             return self.snapshot_area("desktop")
+        controls = self._read(window)
+        page = (window.handle, window.title)
+        if window.kind in _WITH_PAGES and page not in self._pages_seen:
+            # A browser only starts to describe its pages when somebody asks for the first time.
+            end = time.monotonic() + 1.8
+            while not _shows_a_page(controls) and time.monotonic() < end:
+                time.sleep(0.1)
+                controls = self._read(window)
+            self._pages_seen.append(page)
+        return Snapshot(window, controls)
+
+    def _read(self, window: Window) -> list[Control]:
         controls: list[Control] = []
         for popup in toplevel.popups_of(window):
             controls += self.controls.read_window(popup, "popup", len(controls) + 1)
-        controls += self.controls.read_window(window.handle, "window", len(controls) + 1)
-        return Snapshot(window, controls)
+        return controls + self.controls.read_window(window.handle, "window", len(controls) + 1)
 
     def snapshot_area(self, area: str) -> Snapshot:
         if area == "taskbar":
