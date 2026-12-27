@@ -127,4 +127,7 @@ def parse_ordinal(token: Token) -> int | None:
     """"second", "दूसरा" or "બીજું" gives 2. "last" gives -1."""
     if token.text in _ENGLISH_ORDINALS:
         return _ENGLISH_ORDINALS[token.text]
-    return _INDIC_ORDINALS.get(token.roman)
+    value = _INDIC_ORDINALS.get(token.roman)
+    if value == 4 and token.text.startswith(("छ", "છ", "chh")):
+        return None  # छोटा is small. Only चौथा is the fourth
+    return value

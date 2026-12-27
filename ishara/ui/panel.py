@@ -6,7 +6,7 @@ unless the person starts typing in it, and it fades once there is nothing to say
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent, QPainter, QPainterPath
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
@@ -99,6 +99,8 @@ class Panel(QWidget):
     stop = Signal()
     resume = Signal()
     open_window = Signal()
+    came = Signal()
+    gone = Signal()
 
     def __init__(self, language: str) -> None:
         super().__init__(None, _TOP | Qt.WindowType.WindowDoesNotAcceptFocus)
@@ -111,6 +113,7 @@ class Panel(QWidget):
         self._drag: QPoint | None = None
         self._moved_to: QPoint | None = None  # where the person has dragged it: middle of the bottom edge
         self._keep_open = False
+        self._at_top = False
 
         self.dots = Dots(46)
         self.dots.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -205,7 +208,7 @@ class Panel(QWidget):
         self._refresh()
 
     def show_note(self, text: str, tone: str) -> None:
-        if tone == "good" and any(step.text == text for step in self._steps):
+        if any(step.text == text for step in self._steps):
             text = ""  # the list already says so
         colour = {"problem": "#FF9AA6", "good": "#8FE0BA", "question": MOON}.get(tone, MOON)
         self.note.setStyleSheet(f"color: {colour};")
@@ -378,13 +381,32 @@ class Panel(QWidget):
         self.layout().activate()
         height = self.layout().heightForWidth(self.width()) if self.layout().hasHeightForWidth() else self.sizeHint().height()
         self.resize(self.width(), max(height, self.layout().minimumSize().height()))
+        self._place()
+        self.update()
+
+    def resizeEvent(self, _: object) -> None:
+        self._place()  # it also grows by itself, once new buttons know their size
+
+    def _place(self) -> None:
         if self._moved_to:
             middle = self._moved_to
         else:
             area = QGuiApplication.primaryScreen().availableGeometry()
-            middle = QPoint(area.center().x(), area.bottom() - 6)
+            middle = QPoint(area.center().x(), area.top() + self.height() - 6 if self._at_top else area.bottom() - 6)
         self.move(middle.x() - self.width() // 2, middle.y() - self.height())
-        self.update()
+
+    def make_room(self, spot: QRect) -> None:
+        """Move to the other end of the screen if something being pointed at is behind the panel."""
+        if self.isVisible() and self._moved_to is None and self.geometry().adjusted(_MARGIN, 0, -_MARGIN, 0).intersects(spot):
+            self._at_top = not self._at_top
+            self._place()
+
+    def hideEvent(self, _: object) -> None:
+        self._at_top = False
+        self.gone.emit()
+
+    def showEvent(self, _: object) -> None:
+        self.came.emit()
 
     # Drawing and dragging -----------------------------------------------------------------------------------------------------
 

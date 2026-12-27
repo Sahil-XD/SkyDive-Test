@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QRect, QTimer, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -39,7 +39,7 @@ from .ui.setup import Setup
 from .ui.strings import tr
 from .ui.window import Window
 from .voice import microphone, models
-from .voice.choose import Heard
+from .voice.choose import STILL_LISTENING, Heard
 from .voice.listener import Listener
 from .voice.speaker import Speaker
 
@@ -58,6 +58,7 @@ class App(QObject):
     happened = Signal(object)  # an engine event
     heard = Signal(object, bool)  # what was understood so far, settled
     sentence = Signal(object)
+    ignored = Signal()
     level = Signal(float)
     listening = Signal(bool)
     trouble = Signal(str, dict)  # a message key and its details
@@ -91,6 +92,7 @@ class App(QObject):
         self.overlay = Overlay()
         self.overlay.calm = self.panel.dots.calm = self.puck.dots.calm = wants_calm()
         self.overlay.travel = _TRAVEL[self.settings.speed]
+        self.overlay.avoid = lambda: self.panel.geometry() if self.panel.isVisible() else None
         self._start_watching()
         self._make_tray()
         self._connect()
@@ -123,6 +125,7 @@ class App(QObject):
         choices = list(dict.fromkeys([self.settings.hotkey, *HOTKEYS]))
         self.hotkey = Hotkey(choices, self.hotkey_pressed.emit)
         self.hotkey_name = show_keys(self.hotkey.active) if self.hotkey.active else ""
+        log.info("the shortcut is %s", self.hotkey.active)
 
     def _make_tray(self) -> None:
         self.menu = QMenu()
@@ -148,6 +151,7 @@ class App(QObject):
         self.happened.connect(self._on_event)
         self.heard.connect(self._on_heard)
         self.sentence.connect(self._on_sentence)
+        self.ignored.connect(self._on_ignored)
         self.level.connect(self._on_level)
         self.listening.connect(self._on_listening)
         self.trouble.connect(self._on_trouble)
@@ -161,6 +165,8 @@ class App(QObject):
         self.panel.stop.connect(self.engine.stop)
         self.panel.resume.connect(self.engine.resume)
         self.panel.open_window.connect(lambda: self.show_page("history"))
+        self.panel.came.connect(self.puck.hide)  # one set of dots at a time
+        self.panel.gone.connect(lambda: self.puck.setVisible(self.settings.setup_done))
         self.puck.clicked.connect(self.talk)
         self.puck.menu.connect(lambda where: self.menu.popup(where))
 
@@ -199,6 +205,7 @@ class App(QObject):
         listener.on_level = self.level.emit
         listener.on_partial = self.heard.emit
         listener.on_sentence = self.sentence.emit
+        listener.on_ignored = lambda heard: self.ignored.emit()
         listener.on_problem = lambda problem: self.trouble.emit(problem.key, problem.details)
         self.listener = listener
         listener.set_hands_free(self.settings.hands_free and self.settings.setup_done)
@@ -259,6 +266,10 @@ class App(QObject):
     def type(self) -> None:
         if self.listener:
             self.listener.stop()
+        if sys.platform == "win32":
+            from .desktop.windows.toplevel import close_start
+
+            close_start(0.6)  # nothing can take the keyboard while the Start menu has it
         self.panel.start_typing()
 
     def _on_listening(self, on: bool) -> None:
@@ -274,13 +285,18 @@ class App(QObject):
         self.panel.appear()
         if not self.engine.is_waiting:
             self.panel.show_heard(heard.text, final=False)
-        if heard.understood and heard.sure > 0.35:
+        if heard.understood and heard.sure >= STILL_LISTENING:
             self.engine.partial(heard.text, settled)
 
     def _on_sentence(self, heard: Heard) -> None:
         self.by_voice = True
         self.panel.appear()
         self.engine.submit(heard.text)
+
+    def _on_ignored(self) -> None:
+        """Talk that was not for Ishara. Take its words off the screen again."""
+        if self.engine_state == "idle":
+            self.panel.show_hint(tr("say_something", self.settings.language))
 
     def _on_typed(self, text: str) -> None:
         self.by_voice = False
@@ -292,7 +308,7 @@ class App(QObject):
     def _listen_while_working(self) -> None:
         """Keep hearing "stop" for as long as something is being done."""
         if self.by_voice and self.listener:
-            self.listener.listen(5.0)
+            self.listener.keep_listening(5.0)
 
     def _stop_everything(self) -> None:
         self.engine.stop()
@@ -369,6 +385,7 @@ class App(QObject):
             self.overlay.move_pointer(x, y, label, press)
 
     def _on_ring(self, rect: Any, label: str) -> None:
+        self.panel.make_room(QRect(*self.overlay.to_screen(rect)))
         self.overlay.show_ring(rect, label)
         QTimer.singleShot(9000, lambda: self.overlay.clear() if self.overlay.ring and self.overlay.ring[0] == rect and not self._is_busy() else None)
 
@@ -409,6 +426,7 @@ class App(QObject):
 
     def _on_page(self, name: str) -> None:
         self.show_page(name)
+        self.panel.fade_after(1.5)
 
     def _on_own_window(self, state: str) -> None:
         window = self._setup if self._setup and self._setup.isActiveWindow() else self._window

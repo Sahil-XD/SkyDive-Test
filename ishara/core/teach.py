@@ -65,7 +65,6 @@ class Teacher:
         self._bring_into_view(step)
         text = step.text[_LANGUAGES.index(engine.language)]
         engine.events.emit("lesson", title=title, step=number, total=total, text=text)
-        engine.tell(text)
         if step.keys:
             engine.events.emit("keys", text=_show_keys(step.keys))
         # Notice when the person gets ahead, unless it was already there to begin with.

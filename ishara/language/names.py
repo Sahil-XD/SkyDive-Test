@@ -41,7 +41,7 @@ terminal: terminal, windows terminal, टर्मिनल, ટર્મિન�
 windows powershell: powershell, power shell, पावरशेल, પાવરશેલ
 task manager: task manager, टास्क मैनेजर, ટાસ્ક મેનેજર
 snipping tool: snipping tool, snip, स्निपिंग टूल, સ્નિપિંગ ટૂલ
-camera: camera, कैमरा, કેમેરા, webcam
+camera: camera, कैमरा, કેમેરા, કેમેરો, webcam
 photos: photos app, photos, फोटोज, ફોટોઝ, gallery, गैलरी, ગેલેરી
 clock: clock, alarm, alarms, घड़ी, ઘડિયાળ, अलार्म, એલાર્મ, timer, टाइमर, ટાઇમર, stopwatch
 calendar: calendar, कैलेंडर, કેલેન્ડર

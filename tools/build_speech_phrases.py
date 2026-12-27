@@ -10,6 +10,7 @@ spelling, and only phrases that the command parser understands.
 
 from __future__ import annotations
 
+import json
 import random
 import re
 import struct
@@ -339,7 +340,8 @@ class Builder:
 
 def corpus() -> list[str]:
     found = [example for rule in grammar.RULES for example in rule.examples]
-    return found + [row["text"] for row in all_rows() if not is_exam(row)]
+    practice = (ROOT / "tests/data/practice_phrases.jsonl").read_text(encoding="utf-8").splitlines()
+    return found + [row["text"] for row in all_rows() if not is_exam(row)] + [json.loads(line)["text"] for line in practice]
 
 
 def main() -> None:

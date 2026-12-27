@@ -9,7 +9,7 @@ from itertools import groupby
 from typing import Any
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -134,8 +134,9 @@ class Window(QWidget):
         self._progress: dict[str, QProgressBar] = {}
         self.setWindowTitle("Ishara")
         self.setWindowIcon(app_icon())
-        self.resize(1040, 720)
-        self.setMinimumSize(780, 520)
+        room = QGuiApplication.primaryScreen().availableGeometry()
+        self.resize(min(1040, room.width() - 60), min(720, room.height() - 80))
+        self.setMinimumSize(780, 480)
 
         side = QWidget()
         side.setObjectName("sidebar")
@@ -200,6 +201,7 @@ class Window(QWidget):
         self._tabs.button(index).setChecked(True)
         self.pages.setCurrentIndex(index)
         self.refresh()
+        self._page[name].setFocus()  # so that the keyboard scrolls it
 
     def refresh(self) -> None:
         """Draw the current page again. Hidden pages wait until they are looked at."""

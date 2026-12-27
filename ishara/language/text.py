@@ -133,7 +133,8 @@ def to_latin(text: str) -> str:
 _ROMAN_RULES = [
     (re.compile(p), r)
     for p, r in (
-        (r"chh", "c"), (r"ch", "c"), (r"ph", "f"), (r"x", "ks"), (r"q", "k"),
+        (r"aai(?=[^aeiou])", "ax"),  # टाइप must not become टैप. The x only marks the difference
+        (r"chh", "c"), (r"ch", "c"), (r"ph", "f"), (r"(?<!a)x", "ks"), (r"q", "k"),
         (r"w", "v"), (r"z", "j"), (r"sh", "s"),
         (r"([kgcjtdpb])h", r"\1"),  # bandh = band, khol = kol
         (r"aa+", "a"), (r"ee+|ii+|iy(?=[aeiou])", "i"), (r"oo+|uu+", "u"),
@@ -154,6 +155,7 @@ _SHORT = {"kr": "kar", "kro": "karo", "krdo": "kardo", "krna": "karna", "krke": 
           "han": "ha", "hoon": "hu", "hun": "hu", "karein": "kare", "karen": "kare",
           "sb": "sab", "sbse": "sabse", "tk": "tak", "h": "hai", "k": "ke", "rha": "raha", "rhi": "rahi", "rhe": "rahe", "bna": "bana",
           "chla": "chala", "chlao": "chalao", "lga": "laga", "lgao": "lagao", "hta": "hata", "htao": "hatao", "khl": "khol", "khlo": "kholo",
+          "भाई": "bhaiya", "ભાઈ": "bhaiya", "bhai": "bhaiya", "भइया": "bhaiya", "भैया": "bhaiya", "भाइ": "bhaiya", "bhaiyya": "bhaiya",
           "bjao": "bajao", "jldi": "jaldi", "dkhao": "dikhao", "dikha": "dikha", "mjhe": "mujhe", "aur": "aur", "ek": "ek"}
 _CONTRACTIONS = {"whats": "what's", "wheres": "where's", "hows": "how's", "dont": "don't", "cant": "can't", "im": "i'm",
                  "lets": "let's", "plz": "please", "pls": "please"}

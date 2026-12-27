@@ -10,6 +10,7 @@ from pathlib import Path
 import comtypes.client
 
 from ..base import Problem
+from . import shell
 from .api import GUID, SHFILEOPSTRUCTW, ole32, shell32
 
 _FOLDERS = {
@@ -34,16 +35,19 @@ def folder(name: str) -> Path:
 
 def explorer_folder(handle: int) -> Path | None:
     """The folder an open File Explorer window is showing."""
-    try:
-        open_windows = comtypes.client.CreateObject("Shell.Application").Windows()
+    def look() -> Path | None:
+        open_windows = shell.application().Windows()
         for i in range(open_windows.Count):
             window = open_windows.Item(i)
             if window is not None and handle == window.HWND:
                 path = Path(window.Document.Folder.Self.Path)
                 return path if path.is_absolute() and path.is_dir() else None
+        return None
+
+    try:
+        return shell.run(look, timeout=4)
     except (OSError, AttributeError, ValueError):
-        pass  # a special place such as "This PC" has no path
-    return None
+        return None  # a special place such as "This PC" has no path
 
 
 def recycle(path: Path) -> None:
@@ -64,10 +68,17 @@ _SHELL_LIBRARY = ("{50A7E9B0-70EF-11D1-B75A-00A0C90564FE}", 1, 0)
 
 def unrecycle(path: Path) -> bool:
     """Put back the most recently deleted item that used to be at this path."""
-    if path.exists():
+    if path.exists() or not shell.run(_undelete, path):
         return False
+    end = time.monotonic() + 3
+    while not path.exists() and time.monotonic() < end:
+        time.sleep(0.05)
+    return path.exists()
+
+
+def _undelete(path: Path) -> bool:
     details = comtypes.client.GetModule(_SHELL_LIBRARY).FolderItem2
-    items = comtypes.client.CreateObject("Shell.Application").NameSpace(10).Items()
+    items = shell.application().NameSpace(10).Items()
     newest, newest_time = None, None
     for i in range(items.Count):
         item = items.Item(i).QueryInterface(details)
@@ -81,7 +92,4 @@ def unrecycle(path: Path) -> bool:
     if newest is None:
         return False
     newest.InvokeVerb("undelete")
-    end = time.monotonic() + 3
-    while not path.exists() and time.monotonic() < end:
-        time.sleep(0.05)
-    return path.exists()
+    return True

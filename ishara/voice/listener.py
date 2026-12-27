@@ -17,7 +17,7 @@ from typing import Protocol
 
 from ..desktop.base import Problem
 from ..language.text import normalize, roman
-from .choose import Heard
+from .choose import STILL_LISTENING, Heard
 from .microphone import PIECE, Microphone
 from .silence import Voice
 
@@ -73,9 +73,11 @@ class Listener:
         self.on_level: Callable[[float], None] = lambda level: None
         self.on_partial: Callable[[Heard, bool], None] = lambda heard, settled: None
         self.on_sentence: Callable[[Heard], None] = lambda heard: None
+        self.on_ignored: Callable[[Heard], None] = lambda heard: None
         self.on_problem: Callable[[Problem], None] = lambda problem: None
 
         self._until = 0.0  # listen at least until then
+        self._expecting = False  # the shortcut was pressed or a question asked, so the next words are for Ishara
         self._hushed_until = 0.0  # Ishara itself is speaking
         self._wake = threading.Condition()
         self._closed = False
@@ -86,6 +88,12 @@ class Listener:
 
     def listen(self, patience: float = PATIENCE) -> None:
         """Listen now, until nothing has been said for this long."""
+        with self._wake:
+            self._until, self._expecting = max(self._until, time.monotonic() + patience), True
+            self._wake.notify_all()
+
+    def keep_listening(self, patience: float = PATIENCE) -> None:
+        """Go on for a while, in case something follows. Now only clear commands count."""
         with self._wake:
             self._until = max(self._until, time.monotonic() + patience)
             self._wake.notify_all()
@@ -194,7 +202,7 @@ class Listener:
             return _PAUSE_MORE
         if self.dictating or heard.free_text:
             return _PAUSE_FREE
-        return _PAUSE_DONE if heard.understood and heard.sure > 0.3 else _PAUSE_USUAL
+        return _PAUSE_DONE if heard.understood and heard.sure > 0.4 else _PAUSE_USUAL
 
     def _tell_partial(self, heard: Heard, settled: bool) -> None:
         if self.listening:
@@ -207,13 +215,16 @@ class Listener:
         if heard is None:
             return
         rest = without_wake_word(heard.text)
-        if not self.listening:  # hands-free, so only what is meant for Ishara counts
-            if rest is None:
-                return
-            self.listen()
+        if rest is None and not self.listening:
+            return  # hands-free, and this was not meant for Ishara
         if rest is not None:
+            self.listen()
             if not rest:
                 return  # just "computer", and now it is listening
             heard = Heard(rest, heard.language, heard.understood, heard.sure, heard.free_text)
+        elif not self._expecting and not self.dictating and not (heard.understood and heard.sure >= STILL_LISTENING):
+            self.on_ignored(heard)  # probably said to somebody else
+            return
+        self._expecting = False
         self.on_sentence(heard)
-        self.listen()
+        self.keep_listening()

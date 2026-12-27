@@ -41,7 +41,7 @@ button{font:inherit;padding:10px 20px;margin:22px 12px 0 0;border-radius:6px;bor
 SCENES: dict[str, tuple[str, list[tuple]]] = {
     "hindi": ("hi", [("ask", "नोटपैड खोलो और नमस्ते दुनिया लिखो", 5)]),
     "gujarati": ("gu", [("ask", "નવી લાઇન", 2), ("ask", "આજે કોલેજમાં રજા છે લખો", 4)]),
-    "undo": ("en", [("ask", "undo", 3), ("ask", "undo everything", 3)]),
+    "undo": ("en", [("ask", "open notepad and type Good morning", 4), ("ask", "undo", 3), ("ask", "undo everything", 3)]),
     "form": ("en", [("page",), ("ask", "type Asha in the name box", 4), ("ask", "type Ahmedabad in the city box", 4), ("ask", "click save details", 4)]),
     "asks-first": ("gu", [("page",), ("ask", "send બટન દબાવો", 4), ("shot",), ("press", "ના", 3)]),
     "numbers": ("en", [("page",), ("ask", "show numbers", 4), ("shot",), ("ask", "hide numbers", 2)]),
@@ -97,6 +97,8 @@ class Tour:
         self.program = subprocess.Popen([self.exe] if self.exe else [sys.executable, "-m", "ishara"], env=environment)
         self._until(lambda: self._own_windows(), 60, "Ishara did not start")
         time.sleep(1.5)
+        toplevel.close_start()
+        toplevel.user32.SetForegroundWindow(toplevel.user32.FindWindowW("Progman", None))
 
     def stop(self) -> None:
         if self.program:
@@ -118,8 +120,15 @@ class Tour:
         return result
 
     def ask(self, text: str, wait: float) -> None:
-        keyboard_mouse.press_keys(HOTKEY)
-        self._until(lambda: toplevel.process_id(toplevel.foreground()) == self.program.pid, 5, "the panel did not open")
+        for attempt in range(3):
+            toplevel.close_start()  # the Start menu keeps shortcuts to itself
+            keyboard_mouse.press_keys(HOTKEY)
+            try:
+                self._until(lambda: toplevel.process_id(toplevel.foreground()) == self.program.pid, 3, "the panel did not open")
+                break
+            except RuntimeError:
+                if attempt == 2:
+                    raise
         time.sleep(0.4)
         keyboard_mouse.type_letters(text, 0.02)
         time.sleep(0.4)

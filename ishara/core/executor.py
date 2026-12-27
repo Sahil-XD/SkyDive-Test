@@ -695,7 +695,7 @@ class Executor:
 
     def do_say(self, action: Action, context: Context) -> Outcome:
         self.events.emit("say", text=action["text"], language=context.language, tone="answer")
-        return Outcome("waited")
+        return Outcome("said", {"text": action["text"]})
 
     def do_wait(self, action: Action, context: Context) -> Outcome:
         context.pause(max(0.2, min(10.0, action["seconds"])))

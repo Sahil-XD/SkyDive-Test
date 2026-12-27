@@ -85,7 +85,7 @@ def _say(sentences: list[str], demo: bool) -> int:
     failed = []
 
     def tell(event: object) -> None:
-        if event.kind in ("say", "ask"):  # type: ignore[attr-defined]
+        if event.kind in ("say", "ask", "lesson") and event.text:  # type: ignore[attr-defined]
             print(event.text, flush=True)  # type: ignore[attr-defined]
         if event.kind == "ask":  # type: ignore[attr-defined]
             engine.answer("no")  # nobody is there to answer

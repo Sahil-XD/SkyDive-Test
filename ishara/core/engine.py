@@ -462,7 +462,8 @@ class Engine:
             return None
         text = reply(outcome.message, self.language, **outcome.details)
         self.last_status, self.last_text = DONE, text
-        self.events.emit("step", index=index, status="done", text=text)
+        if action.name not in ("run_routine", "repeat"):  # these have shown steps of their own
+            self.events.emit("step", index=index, status="done", text=text)
         if action.name not in NOT_IN_ROUTINES:
             lasting = outcome.lasting or action
             said = self._said
@@ -674,7 +675,7 @@ class Engine:
 
     def _own_show_panel(self, action: Action) -> Outcome:
         self.events.emit("page", name=action["page"])
-        return Outcome("waited")
+        return Outcome("page_shown")
 
     def _own_set_language(self, action: Action) -> Outcome:
         self.language = self.settings.language = action["language"]

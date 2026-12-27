@@ -9,7 +9,7 @@ away: Hindi heard by a Gujarati recogniser makes the two disagree.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -88,40 +88,66 @@ def _is_free(text: str, language: str) -> bool:
     return any(action.name in _FREE for action in _read(text, language).actions)
 
 
-def candidates(guess: Guess, here: Sequence[str] = ()) -> list[tuple[float, Heard]]:
+# How much each sign counts. Fitted on recordings of computer voices saying 80
+# commands and 42 ordinary sentences, and checked on phrases left out of the fitting.
+_STRICT, _FREELY = -0.67, -1.2  # where each recogniser starts from
+_KNOWN_NAME, _UNKNOWN_NAME, _QUICK = 0.54, 0.43, 0.68
+_ALIKE, _LESS_LIKELY, _LENGTH, _OPEN_ENDED = 0.9, -1.2, -0.32, 0.55
+_OWN_LANGUAGE = 0.12  # the language of the person's settings
+_SAME_THING = 0.45  # how much worse it may be in their own language and still be taken as that
+
+# After pressing the shortcut a command is what comes next, so anything above zero
+# will do. While merely still listening, people may be talking to each other.
+STILL_LISTENING = 0.6
+
+
+def _points(makes: float) -> float:
+    return 0.0 if makes == 0 else _KNOWN_NAME if makes >= 0.95 else _QUICK if makes == 0.9 else _UNKNOWN_NAME
+
+
+def candidates(guess: Guess, here: Sequence[str] = ()) -> list[Heard]:
+    """Every reading that one language offers, each with how sure it is."""
     free = as_written(guess.free)
+    length = len(free.split())
     found = []
     top = guess.strict[0][1] if guess.strict else 0.0
     for text, likelihood in guess.strict:
-        text = as_written(text)
-        if not text:
+        if not (text := as_written(text)):
             continue
         makes = sense(text, guess.language, here)
-        score = makes + 0.9 * alike(text, free) - 0.03 * (top - likelihood) - 1.2
-        found.append((score, Heard(text, guess.language, makes > 0, score, _is_free(text, guess.language))))
+        sure = (_STRICT + _points(makes) + _ALIKE * alike(text, free) + _LESS_LIKELY * min(top - likelihood, 40) / 40
+                + _LENGTH * min(abs(len(text.split()) - length), 6) / 6)
+        found.append(Heard(text, guess.language, makes > 0, sure, _is_free(text, guess.language)))
     if free:
         makes = sense(free, guess.language, here)
+        open_ended = makes > 0 and _is_free(free, guess.language)
         nearest = max((alike(text, free) for text, _ in guess.strict[:3]), default=0.0)
-        open_ended = _is_free(free, guess.language)
-        score = makes + 0.9 * nearest + 0.3 * guess.confidence - 1.4 + (0.35 if open_ended and makes else 0)
-        found.append((score, Heard(free, guess.language, makes > 0, score, open_ended)))
+        sure = _FREELY + _points(makes) + _ALIKE * nearest + (_OPEN_ENDED if open_ended else 0.0)
+        found.append(Heard(free, guess.language, makes > 0, sure, open_ended))
     return found
 
 
 def choose(guesses: Sequence[Guess], preferred: str = "", here: Sequence[str] = ()) -> Heard | None:
-    """The likeliest sentence over all languages. preferred breaks near ties."""
-    found = [(score + (0.05 if heard.language == preferred else 0.0), heard) for guess in guesses for score, heard in candidates(guess, here)]
-    if not found:
-        return None
-    best = max(found, key=lambda pair: (pair[1].understood, pair[0]))
-    if best[1].understood and best[1].sure > 0:
-        return best[1]
+    """The likeliest sentence over all languages."""
+    found = [heard for guess in guesses for heard in candidates(guess, here) if heard.understood]
+    best = max(found, key=lambda h: h.sure + (_OWN_LANGUAGE if h.language == preferred else 0.0), default=None)
+    if best and best.sure > 0:
+        if best.language != preferred:
+            # "Notepad kholo" is the same in Hindi and Gujarati. Then it was probably said
+            # in the person's own language, and the answer should come in that one.
+            wanted = _read(best.text, best.language).actions
+            same = [h for h in found if h.language == preferred and h.sure > best.sure - _SAME_THING and _read(h.text, h.language).actions == wanted]
+            if same and wanted:
+                return max(same, key=lambda h: h.sure)
+        return best
     # Not a command. Then the free recognisers know best what was said.
     plain = [g for g in guesses if g.free]
     if not plain:
         return None
-    guess = max(plain, key=lambda g: g.confidence + 0.3 * max((alike(t, g.free) for t, _ in g.strict[:2]), default=0.0) + (0.05 if g.language == preferred else 0))
-    return Heard(as_written(guess.free), guess.language, False, min(-0.01, best[1].sure), False)
 
+    def likely(guess: Guess) -> float:
+        agrees = max((alike(text, guess.free) for text, _ in guess.strict[:2]), default=0.0)
+        return guess.confidence + 0.3 * agrees + (0.05 if guess.language == preferred else 0.0)
 
-Chooser = Callable[[Sequence[Guess]], Heard | None]
+    guess = max(plain, key=likely)
+    return Heard(as_written(guess.free), guess.language, False, min(-0.01, best.sure if best else -1.0))

@@ -373,9 +373,10 @@ class WindowsDesktop(Desktop):
         front = toplevel.describe(toplevel.foreground())
         if attempt >= 2 or front.app in _TERMINALS:
             keyboard_mouse.type_letters(text)
-        elif attempt == 1 or "\n" in text or not keyboard_mouse.type_with_keys(text):
-            # Pasting is exact in every script, and lines arrive together
-            # instead of a chat program sending them one by one.
+        elif attempt == 1 or len(text.split()) != 1 or not keyboard_mouse.type_with_keys(text):
+            # Pasting is exact in every script and arrives in one piece. Typed quickly,
+            # letters go missing after a space, when Notepad stops to correct the word
+            # before it, and a chat program would send line after line.
             self.paster.paste(text)
 
     def press_keys(self, keys: str, count: int = 1) -> None:

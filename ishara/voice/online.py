@@ -17,14 +17,13 @@ from typing import Any
 from ..ai.base import AiProblem
 from ..ai.web import post, send
 from ..language.text import script_of
-from .choose import Heard, sense
+from .choose import STILL_LISTENING, Heard, sense
 from .microphone import RATE
 from .offline import Offline
 
 log = logging.getLogger(__name__)
 
 _WAIT = 12.0  # seconds before giving up on the service
-_CLEAR = 0.45  # an offline result surer than this is not worth asking about
 _NAMES = 40
 
 
@@ -113,7 +112,7 @@ class Online:
 
     def finish(self) -> Heard | None:
         here = self.offline.finish() if self.offline else None
-        if here and here.understood and here.sure >= _CLEAR and not here.free_text:
+        if here and here.understood and here.sure >= STILL_LISTENING and not here.free_text:
             return here
         try:
             text = SERVICES[self.service](self.key, bytes(self._sound), self.languages, self._names[:_NAMES], **self._extra).strip()

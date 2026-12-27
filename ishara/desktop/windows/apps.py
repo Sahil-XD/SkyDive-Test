@@ -7,12 +7,10 @@ import threading
 import time
 from dataclasses import dataclass
 
-import comtypes.client
-
 from ...language import names
 from ...language.text import name_similarity, normalize
 from ..base import Window
-from . import api
+from . import api, shell
 from .toplevel import program_path
 
 log = logging.getLogger(__name__)
@@ -49,6 +47,11 @@ class App:
     target: str  # what to hand to Windows to start it
 
 
+def _installed() -> list[App]:
+    items = shell.application().NameSpace("shell:AppsFolder").Items()
+    return [App(item.Name, "shell:AppsFolder\\" + item.Path) for item in (items.Item(i) for i in range(items.Count))]
+
+
 class Apps:
     def __init__(self) -> None:
         self._apps: list[App] = []
@@ -60,10 +63,7 @@ class Apps:
         with self._lock:
             found = []
             try:
-                items = comtypes.client.CreateObject("Shell.Application").NameSpace("shell:AppsFolder").Items()
-                for i in range(items.Count):
-                    item = items.Item(i)
-                    found.append(App(item.Name, "shell:AppsFolder\\" + item.Path))
+                found = shell.run(_installed)
             except (OSError, AttributeError) as exc:
                 log.warning("could not read the app list: %s", exc)
             if found:

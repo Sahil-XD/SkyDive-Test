@@ -131,6 +131,8 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
     "dictation_on": ("Dictation on. Say “stop dictation” to finish", "डिक्टेशन चालू है। बंद करने के लिए “डिक्टेशन बंद करो” बोलिए",
                      "ડિક્ટેશન ચાલુ છે. બંધ કરવા “ડિક્ટેશન બંધ કરો” બોલો"),
     "dictation_off": ("Dictation off", "डिक्टेशन बंद", "ડિક્ટેશન બંધ"),
+    "said": ("{text}", "{text}", "{text}"),
+    "page_shown": ("Here it is", "यह रहा", "આ રહ્યું"),
     "waited": ("Waited", "रुके", "રાહ જોઈ"),
     "not_understood": ("I didn't understand “{text}”. Say “help” to see what works", "“{text}” समझ नहीं आया। क्या-क्या बोल सकते हैं, यह देखने के लिए “मदद” बोलिए",
                        "“{text}” સમજાયું નહીં. શું શું બોલી શકાય તે જોવા “મદદ” બોલો"),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -44,6 +45,7 @@ class History:
         self._next_request = 1
         if path and keep_days > 0:
             self._load()
+        self._first_today = self._next_id  # what came before was done by an earlier start and cannot be undone now
 
     def new_request(self) -> int:
         self._next_request += 1
@@ -58,17 +60,19 @@ class History:
         return entry
 
     def last_done(self) -> Entry | None:
-        """The most recent step that is still in effect."""
-        return next((e for e in reversed(self.entries) if e.status == DONE), None)
+        """The most recent step since the start that is still in effect."""
+        return next(iter(reversed(self._current())), None)
+
+    def _current(self) -> list[Entry]:
+        return [e for e in self.entries if e.status == DONE and e.id >= self._first_today]
 
     def last_request(self) -> list[Entry]:
         """The steps of the most recent sentence that did something."""
         last = self.last_done()
-        return [e for e in self.entries if e.request == last.request and e.status == DONE] if last else []
+        return [e for e in self._current() if e.request == last.request] if last else []
 
     def last_steps(self, count: int) -> list[Entry]:
-        done = [e for e in self.entries if e.status == DONE]
-        return done[-count:]
+        return self._current()[-count:]
 
     def by_id(self, number: int) -> Entry | None:
         return next((e for e in self.entries if e.id == number), None)
@@ -87,11 +91,9 @@ class History:
     def _append(self, entry: Entry) -> None:
         if not self.path or self.keep_days <= 0:
             return
-        row = {"id": entry.id, "request": entry.request, "said": entry.said, **entry.action.to_dict(), "text": entry.text,
-               "when": entry.when.isoformat(timespec="seconds"), "origin": entry.origin, "status": entry.status}
         try:
             with self.path.open("a", encoding="utf-8") as file:
-                file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                file.write(_as_line(entry))
         except OSError as exc:
             log.warning("history was not saved: %s", exc)
 
@@ -118,15 +120,18 @@ class History:
     def _rewrite(self) -> None:
         """Drop outdated lines once per start."""
         assert self.path is not None
-        kept, self.entries = self.entries, []
+        draft = self.path.with_suffix(".tmp")
         try:
-            self.path.unlink()
-        except OSError:
-            self.entries = kept
-            return
-        for entry in kept:
-            self.entries.append(entry)
-            self._append(entry)
+            draft.write_text("".join(_as_line(entry) for entry in self.entries), encoding="utf-8")
+            os.replace(draft, self.path)
+        except OSError as exc:
+            log.warning("old history was not tidied: %s", exc)
+
+
+def _as_line(entry: Entry) -> str:
+    row = {"id": entry.id, "request": entry.request, "said": entry.said, **entry.action.to_dict(), "text": entry.text,
+           "when": entry.when.isoformat(timespec="seconds"), "origin": entry.origin, "status": entry.status}
+    return json.dumps(row, ensure_ascii=False) + "\n"
 
 
 def _read_row(line: str) -> Entry | None:

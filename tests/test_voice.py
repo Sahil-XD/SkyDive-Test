@@ -197,6 +197,21 @@ def test_nothing_said_turns_it_off(listen):
     assert listener.heard == [] and listener.problems == []
 
 
+def test_talk_that_follows_a_command_is_left_alone(listen):
+    class Unsure(PretendRecogniser):
+        def finish(self):
+            heard = super().finish()
+            return heard and (Heard(heard.text, "en", True, 0.3) if heard.text == "mute" else heard)
+
+    listener = listen(speech(2) + speech(2) + speech(2), Unsure("mute", "mute", "open notepad"))
+    ignored = []
+    listener.on_ignored = ignored.append
+    listener.listen()
+    until(lambda: listener.states[-1:] == [False])
+    assert [h.text for h in listener.heard] == ["mute", "open notepad"], "the first was expected, the second only might be meant"
+    assert [h.text for h in ignored] == ["mute"]
+
+
 def test_hands_free_only_acts_after_the_wake_word(listen):
     listener = listen(speech(3) + speech(3) + speech(2), PretendRecogniser("what a day", "computer open notepad", "type hello"))
     listener.set_hands_free(True)

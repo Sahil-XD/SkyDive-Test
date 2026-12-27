@@ -104,6 +104,39 @@ def test_folders_and_undo(desktop, talk):
     assert not folder.exists(), talk.replies
 
 
+def test_files_through_the_engine(desktop, talk):
+    """Shell objects behave differently on the engine's thread, so this must run there."""
+    path = desktop.folder("documents") / "ishara notes.txt"
+    path.write_text("keep me", encoding="utf-8")
+    talk("delete the file ishara notes", wait=False)
+    assert until(lambda: talk.engine.is_waiting == "yes_no"), talk.replies
+    talk("yes")
+    assert until(lambda: not path.exists()), talk.replies
+    talk("undo")
+    assert until(lambda: path.exists()), talk.replies
+    assert path.read_text(encoding="utf-8") == "keep me"
+    path.unlink()
+
+
+def test_apps_are_found_on_the_engines_thread(desktop):
+    from ishara.desktop.windows.apps import Apps
+
+    engine, found = Engine(desktop, Settings()), []
+    fresh = Apps()
+    engine._jobs.put(lambda: found.extend(fresh.refresh()))
+    engine.wait_until_idle(40)
+    engine.close()
+    assert len(found) > 10, found
+    print("\n", len(found), "apps, such as", [a.name for a in found[:8]])
+
+
+def test_the_folder_on_screen_is_known(desktop, talk):
+    talk("open downloads folder")
+    assert until(lambda: (w := desktop.active_window()) and w.app == "explorer", 8), talk.replies
+    assert until(lambda: desktop.current_folder() == desktop.folder("downloads"), 8), desktop.current_folder()
+    talk("close this window")
+
+
 def test_windows_and_settings(desktop, talk, clean_notepad):
     talk("open notepad", "maximize")
     assert desktop.find_window("notepad").state == "maximized"

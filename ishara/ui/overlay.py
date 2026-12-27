@@ -8,9 +8,10 @@ from __future__ import annotations
 import os
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetricsF, QGuiApplication, QPainter, QPainterPath, QPen, QScreen
 from PySide6.QtWidgets import QWidget
 
@@ -48,6 +49,7 @@ class Overlay:
         self.keys_until = 0.0
         self.travel = 0.22
         self.calm = False
+        self.avoid: Callable[[], QRect | None] = lambda: None  # where the panel is, so that labels keep out of it
         self._sheets: list[_Sheet] = []
         self._timer = QTimer(interval=16)
         self._timer.timeout.connect(self._tick)
@@ -75,6 +77,15 @@ class Overlay:
             self.ring_since = time.monotonic()
         self.ring = rect, label
         self._wake()
+
+    def to_screen(self, rect: Rect) -> tuple[int, int, int, int]:
+        """Real pixels to the units that windows are placed in."""
+        for screen in QGuiApplication.screens():
+            area, ratio = screen.geometry(), screen.devicePixelRatio()
+            if QRect(area.x(), area.y(), round(area.width() * ratio), round(area.height() * ratio)).contains(*rect.center):
+                return (round(area.x() + (rect.x - area.x()) / ratio), round(area.y() + (rect.y - area.y()) / ratio),
+                        round(rect.width / ratio), round(rect.height / ratio))
+        return rect.x, rect.y, rect.width, rect.height
 
     def show_numbers(self, items: list[tuple[int, Rect]]) -> None:
         self.numbers = items
@@ -170,19 +181,25 @@ class _Sheet(QWidget):
         room = QRectF(0, 0, min(380.0, self.width() - 40), 300)
         text = QFontMetricsF(painter.font()).boundingRect(room, _WRAPPED, label)
         bubble = QRectF(0, 0, text.width() + 30, text.height() + 20)
-        x = min(max(12.0, box.center().x() - bubble.width() / 2), self.width() - bubble.width() - 12)
-        y = box.bottom() + 28
-        above = y + bubble.height() > self.height() - 12
-        if above:
-            y = box.top() - 28 - bubble.height()
-        if y < 12:  # the target fills the screen
-            y = self.height() - bubble.height() - 90
-        bubble.moveTo(x, y)
+        bubble.moveTo(self._free_place(box, bubble.width(), bubble.height()))
         painter.setPen(QPen(faded(MOON, 0.25), 1))
         painter.setBrush(QColor(INDIGO))
         painter.drawRoundedRect(bubble, 12, 12)
         painter.setPen(QColor(MOON))
         painter.drawText(bubble.adjusted(15, 10, -14, -10), _WRAPPED, label)
+
+    def _free_place(self, box: QRectF, width: float, height: float) -> QPointF:
+        """Below what is pointed at if there is room, or else above, right or left of it."""
+        taken = self.overlay.avoid()
+        panel = QRectF(taken.translated(-self._screen.geometry().topLeft())) if taken else QRectF()
+        across = min(max(12.0, box.center().x() - width / 2), self.width() - width - 12)
+        level = min(max(12.0, box.center().y() - height / 2), self.height() - height - 12)
+        inside = QRectF(self.rect()).adjusted(11, 11, -11, -11)
+        for x, y in ((across, box.bottom() + 28), (across, box.top() - 28 - height), (box.right() + 28, level), (box.left() - 28 - width, level)):
+            place = QRectF(x, y, width, height)
+            if inside.contains(place) and not place.intersects(panel):
+                return place.topLeft()
+        return QPointF(across, 24)  # it fills the screen
 
     def _paint_pointer(self, painter: QPainter, pointer: _Pointer, now: float) -> None:
         age = now - pointer.started
@@ -209,7 +226,11 @@ class _Sheet(QWidget):
         painter.setFont(font(14, SEMIBOLD))
         text = str(number)
         width = QFontMetricsF(painter.font()).horizontalAdvance(text) + 12
-        tag = QRectF(max(1.0, box.left() - 9), max(1.0, box.top() - 15), max(21.0, width), 20)
+        width = max(21.0, width)
+        if box.width() > 90 and box.height() < 70:  # beside a wide button or box, where it hides no words
+            tag = QRectF(max(1.0, box.left() - width * 0.6), box.center().y() - 10, width, 20)
+        else:
+            tag = QRectF(max(1.0, box.left() - 9), max(1.0, box.top() - 15), width, 20)
         painter.setPen(QPen(QColor(INDIGO_DEEP), 1.5))
         painter.setBrush(QColor(TURMERIC))
         painter.drawRoundedRect(tag, 6, 6)
