@@ -73,6 +73,7 @@ def remind_at(text: str, c: str) -> list[Action]:
 
 
 @rule("(<setup>) (<a>) <timer> (for|of) {d:duration}", "(<setup>) (<a>) {d:duration} <timer>", "{d:duration} (<ka>) (<a>) [<timer>|<alarm>] (<setup>)", "<timer> {d:duration} (<ka>|<ko>) (<setup>)", "<wake> (in|after) {d:duration}",
+      "{d:duration} (<ka>) [टाइम|ટાઇમ|time] <setup>",  # how a microphone hears "timer"
       "<remind> (in|after|for) {d:duration}", "(<me>) {d:duration} (<after>) [<remind>|<wake>]", "(<setup>) (<a>) <alarm> (for|in|after) {d:duration}",
       examples=["set a timer for 5 minutes", "दस मिनट का टाइमर लगाओ", "પાંચ મિનિટનું ટાઇમર મૂકો"], priority=7)
 def timer(d: int) -> list[Action]:

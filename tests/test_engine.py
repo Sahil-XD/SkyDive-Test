@@ -541,6 +541,12 @@ def test_reminders_are_set_shown_undone_and_told(bench):
     assert "did not understand the time" in b.replies[-1]
 
 
+def test_a_timer_that_was_misheard_is_still_one(bench):
+    b = bench()
+    answered(b, "पांच मिनट का टाइम लगाओ")
+    assert len(b.engine.reminders.items) == 1
+
+
 def test_a_reminder_that_is_due_is_told_once_and_survives_a_restart(tmp_path):
     import time
 
