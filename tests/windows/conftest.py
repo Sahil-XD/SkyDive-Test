@@ -25,6 +25,8 @@ def desktop():
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     computer = WindowsDesktop()
+    for window in computer.windows():
+        computer.set_window_state(window, "minimize")
     yield computer
     computer.close_all()
 

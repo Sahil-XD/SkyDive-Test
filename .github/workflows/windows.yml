@@ -35,13 +35,12 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install
         run: python -m pip install --quiet -e . pytest
-      - name: Close the new-user screens that cover the desktop
+      - name: Skip the welcome screens that a new Windows user gets
         shell: pwsh
         run: |
-          foreach ($name in 'WWAHost', 'UserOOBEBroker', 'WindowsTerminal') {
-            Get-Process $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          }
-          Get-Process | Where-Object MainWindowTitle | Format-Table ProcessName, MainWindowTitle
+          Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
+          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Edge | Set-ItemProperty -Name HideFirstRunExperience -Value 1 -Type DWord
       - name: Drive real programs
         run: python -m pytest tests/windows -v -s --durations=8
       - uses: actions/upload-artifact@v5

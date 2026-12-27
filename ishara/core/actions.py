@@ -65,6 +65,9 @@ class Action:
     def get(self, key: str, default: Any = None) -> Any:
         return self.params.get(key, default)
 
+    def __getitem__(self, key: str) -> Any:
+        return self.params[key]
+
     def to_dict(self) -> dict[str, Any]:
         return {"action": self.name, "params": dict(self.params)}
 

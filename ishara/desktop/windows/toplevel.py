@@ -15,6 +15,10 @@ from .api import dwmapi, kernel32, user32
 # Parts of Windows itself that look like windows but are not ones to list.
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow",
                   "ForegroundStaging", "XamlExplorerHostIslandWindow", "TopLevelWindowForOverflowXamlIsland"}
+# The Start menu and Windows Search. They take over the keyboard without being
+# ordinary windows, and text typed into them is searched for on the internet.
+_START_PROGRAMS = {"searchhost", "startmenuexperiencehost", "searchapp", "searchui", "shellexperiencehost"}
+START = "start menu"
 # Menus and drop-down lists open as separate windows of their own.
 _POPUP_CLASSES = ("#32768", "Xaml_WindowedPopupClass", "ComboLBox", "DropDown", "Chrome_WidgetWin_1", "Popup",
                   "Microsoft.UI.Content.PopupWindowSiteBridge", "NUIDialog", "Net UI Tool Window")
@@ -93,6 +97,8 @@ def describe(handle: int) -> Window:
     path = program_path(pid)
     app = os.path.splitext(os.path.basename(path))[0].lower()
     name = title(handle)
+    if app in _START_PROGRAMS:
+        app, name = START, name or "Start"
     if app == "applicationframehost":  # every Store app shares this program
         app = name.lower()
     state = "minimized" if user32.IsIconic(handle) else "maximized" if user32.IsZoomed(handle) else "normal"
@@ -114,6 +120,27 @@ def windows() -> list[Window]:
 
 def foreground() -> int:
     return user32.GetForegroundWindow() or 0
+
+
+def start_is_open() -> bool:
+    front = foreground()
+    path = program_path(process_id(front)) if front else ""
+    return os.path.splitext(os.path.basename(path))[0].lower() in _START_PROGRAMS
+
+
+def close_start(patience: float = 1.5) -> bool:
+    """Close the Start menu. Windows refuses to bring anything else forward while it is open."""
+    from .keyboard_mouse import press_keys
+
+    end = time.monotonic() + patience
+    while start_is_open():
+        if time.monotonic() > end:
+            return False
+        press_keys("escape")
+        pause = time.monotonic() + 0.25
+        while start_is_open() and time.monotonic() < pause:
+            time.sleep(0.02)
+    return True
 
 
 def popups_of(window: Window) -> list[int]:
@@ -138,6 +165,9 @@ def activate(handle: int) -> None:
     """
     from .keyboard_mouse import _key, _send
 
+    if foreground() == handle:
+        return
+    close_start()
     if user32.IsIconic(handle):
         user32.ShowWindow(handle, api.SW_RESTORE)
     for attempt in range(4):

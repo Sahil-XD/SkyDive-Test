@@ -151,6 +151,10 @@ class Desktop(ABC):
     def picture(self, window: Window | None = None, longest: int = 1280) -> Picture: ...
 
     @abstractmethod
+    def save_picture(self, path: Path) -> None:
+        """Save a picture of the whole screen."""
+
+    @abstractmethod
     def settle(self, timeout: float = 2.0) -> None:
         """Wait until the screen stops changing, or the time is up."""
 
@@ -264,6 +268,10 @@ class Desktop(ABC):
     @abstractmethod
     def folder(self, name: str) -> Path:
         """Where "desktop", "downloads" and the other personal folders are."""
+
+    @abstractmethod
+    def current_folder(self) -> Path | None:
+        """The folder shown in the front window, when that is File Explorer."""
 
     @abstractmethod
     def recycle(self, path: Path) -> None: ...

@@ -49,7 +49,8 @@ def test_replace_text_directly(desktop, notepad):
 def test_menu_opens_and_its_entries_are_readable(desktop, notepad):
     before = desktop.snapshot()
     assert desktop.press(named(before, "File", "menu item"))
-    entry = until(lambda: next((c for c in desktop.snapshot().controls if c.role == "menu item" and c.name.startswith("Save As")), None))
+    entry = until(lambda: next((c for c in desktop.snapshot().controls
+                                if c.role == "menu item" and c.name.lower().startswith("save as")), None))
     assert entry, [c.name for c in desktop.snapshot().controls]
     print("\nmenu entry:", entry)
     desktop.press_keys("escape", 2)
@@ -124,9 +125,27 @@ def test_minimized_window_comes_back_to_the_front(desktop, notepad):
     assert desktop.active_window().handle == notepad.handle
 
 
+def test_text_never_goes_to_windows_search(desktop, notepad):
+    """The Start menu takes the keyboard and searches the internet for what is typed."""
+    desktop.press_keys("win")
+    assert until(lambda: desktop.active_window().app == "start menu"), desktop.active_window()
+    desktop.activate(notepad)
+    assert desktop.active_window().handle == notepad.handle
+    desktop.type_text("private words")
+    assert until(lambda: desktop.read_text(text_box(desktop.snapshot(notepad))) == "private words")
+
+    desktop.press_keys("win")
+    assert until(lambda: desktop.active_window().app == "start menu")
+    again = desktop.open_app("notepad")
+    assert again.window and desktop.active_window().app == "notepad"
+
+
 def test_closing_unsaved_work_reports_the_question(desktop, notepad):
     desktop.type_text("do not lose me")
-    assert desktop.close(notepad) is False
+    if desktop.close(notepad):
+        # Notepad in Windows 11 keeps unsaved text by itself and brings it back.
+        assert "do not lose me" in (desktop.read_text(text_box(desktop.snapshot(desktop.open_app("notepad").window))) or "")
+        return
     snapshot = desktop.snapshot()
     choice = next((c for c in snapshot.controls if c.name.replace("&", "").lower() in ("don't save", "dont save")), None)
     assert choice, [c.name for c in snapshot.controls]

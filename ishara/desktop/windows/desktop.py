@@ -30,8 +30,13 @@ class WindowsDesktop(Desktop):
         return toplevel.windows()
 
     def active_window(self) -> Window | None:
+        """The window that would receive typing right now.
+
+        When the Start menu is open that is the Start menu, even though an
+        ordinary window may look as if it were in front.
+        """
         front = toplevel.foreground()
-        if front and toplevel.is_ordinary(front):
+        if front and (toplevel.is_ordinary(front) or toplevel.start_is_open()):
             return toplevel.describe(front)
         if front:
             # A dialog without a title, or a menu: use the window it belongs to.
@@ -178,8 +183,14 @@ class WindowsDesktop(Desktop):
         try:
             toplevel.activate(found.handle)
         except Problem:
-            log.info("%s opened behind other windows", name)
+            log.warning("%s opened behind other windows", name)
         self.settle(2.5)
+        # A program may take the front back while it is starting up.
+        if toplevel.foreground() != found.handle and toplevel.process_id(toplevel.foreground()) != found.pid:
+            try:
+                toplevel.activate(found.handle)
+            except Problem:
+                log.warning("%s could not be brought to the front", name)
         return toplevel.describe(found.handle)
 
     def activate(self, window: Window) -> None:
@@ -322,6 +333,10 @@ class WindowsDesktop(Desktop):
 
     def folder(self, name: str) -> Path:
         return recycle.folder(name)
+
+    def current_folder(self) -> Path | None:
+        front = self.active_window()
+        return recycle.explorer_folder(front.handle) if front and front.app == "explorer" else None
 
     def recycle(self, path: Path) -> None:
         recycle.recycle(path)

@@ -1,8 +1,9 @@
-"""Personal folders and the Recycle Bin."""
+"""Personal folders, File Explorer and the Recycle Bin."""
 
 from __future__ import annotations
 
 import ctypes
+import time
 import uuid
 from pathlib import Path
 
@@ -31,6 +32,20 @@ def folder(name: str) -> Path:
         ole32.CoTaskMemFree(address)
 
 
+def explorer_folder(handle: int) -> Path | None:
+    """The folder an open File Explorer window is showing."""
+    try:
+        open_windows = comtypes.client.CreateObject("Shell.Application").Windows()
+        for i in range(open_windows.Count):
+            window = open_windows.Item(i)
+            if window is not None and window.HWND == handle:
+                path = Path(window.Document.Folder.Self.Path)
+                return path if path.is_absolute() and path.is_dir() else None
+    except (OSError, AttributeError, ValueError):
+        pass  # a special place such as "This PC" has no path
+    return None
+
+
 def recycle(path: Path) -> None:
     """Delete to the Recycle Bin. Never permanently."""
     source = ctypes.create_unicode_buffer(str(path) + "\0")  # a list, so it ends with two zeros
@@ -44,19 +59,29 @@ def recycle(path: Path) -> None:
         raise Problem("cannot_delete", name=path.name)
 
 
+_SHELL_LIBRARY = ("{50A7E9B0-70EF-11D1-B75A-00A0C90564FE}", 1, 0)
+
+
 def unrecycle(path: Path) -> bool:
     """Put back the most recently deleted item that used to be at this path."""
-    bin_ = comtypes.client.CreateObject("Shell.Application").NameSpace(10)
+    if path.exists():
+        return False
+    details = comtypes.client.GetModule(_SHELL_LIBRARY).FolderItem2
+    items = comtypes.client.CreateObject("Shell.Application").NameSpace(10).Items()
     newest, newest_time = None, None
-    for i in range(bin_.Items().Count):
-        item = bin_.Items().Item(i)
+    for i in range(items.Count):
+        item = items.Item(i).QueryInterface(details)
         came_from = item.ExtendedProperty("System.Recycle.DeletedFrom")
         name = item.ExtendedProperty("System.ItemNameDisplay") or item.Name
+        # Explorer may be set to hide file endings.
         if came_from and Path(came_from) == path.parent and name in (path.name, path.stem):
             when = item.ExtendedProperty("System.Recycle.DateDeleted")
             if newest is None or when > newest_time:
                 newest, newest_time = item, when
-    if newest is None or path.exists():
+    if newest is None:
         return False
     newest.InvokeVerb("undelete")
+    end = time.monotonic() + 3
+    while not path.exists() and time.monotonic() < end:
+        time.sleep(0.05)
     return path.exists()
