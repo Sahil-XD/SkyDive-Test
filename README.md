@@ -4,7 +4,7 @@
 programs, clicks, writes and searches for you. It can also teach you to do it yourself, and it can take
 back what it did.
 
-![Ishara has opened Notepad and written in Hindi](docs/images/hindi.png)
+![Someone asks in Hindi for Notepad and a greeting. Ishara opens it and writes the words](docs/images/hindi.gif)
 
 The name means a hint or a gesture in Hindi and Gujarati. Everyday commands work without the internet,
 without an account and without an AI key.
@@ -69,7 +69,8 @@ holds for your own requests, for routines and for AI. It is checked by fixed rul
 
 **AI if you want it.** For requests the rules do not cover ("write a leave application and put it in Word"), you
 can connect Gemini, Claude, OpenAI, Groq, Grok or OpenRouter with your own key, or a model on your own computer with
-Ollama. Without one, Ishara tells you what it did not understand.
+Ollama. Without one, Ishara tells you what it did not understand. Two models for Ollama have been tried, see below. The
+services that need a key have only been tested against imitations of them.
 
 ## Privacy
 
@@ -95,6 +96,7 @@ These are measurements, not promises. How they were made is described in
 | Spoken commands, computer voices, all three languages listened for at once | English 86 %, Hindi 94 %, Gujarati 83 % right |
 | "Open Notepad and write…" from the sentence to the finished text, on Windows | under one second |
 | Clicking a button by name | about 0.05 seconds, without moving your mouse |
+| Harder requests with a model on the same computer, 12 tasks | qwen3.5:4b did 10, lfm3:1.7b did 8. Without a graphics card, about 55 and 12 seconds each |
 
 **Not measured yet:** real people speaking, and rooms with noise. Expect speech to be less accurate there than
 with computer voices. That is the most useful thing to test next.

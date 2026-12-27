@@ -72,10 +72,11 @@ Windows + R and enter `%LOCALAPPDATA%\Ishara`. The log does not contain what you
       Test.
 - [ ] **A model on your own computer:** install [Ollama](https://ollama.com/download), open Terminal and enter
       `ollama pull qwen3.5:4b` (3.3 GB). With 8 GB of memory take `ollama pull lfm3:1.7b` (1.1 GB). Then choose Ollama in
-      Settings, and Test. Without a graphics card one request takes a minute with the first model.
+      Settings, and Test. Without a graphics card one request takes about a minute with the first model, and about 15
+      seconds with the second.
 - [ ] Say "write a short poem about the rain in notepad".
 - [ ] Say "મારી બહેન માટે જન્મદિવસની શુભેચ્છા નોટપેડમાં લખી આપો".
 - [ ] Open any web page and say "which of these links tells me how they use my data? open it".
 
-The two models have been tried with Ishara on an imitated computer. No service that needs a key has been tried yet, only
+The two models have been tried with Ishara on an imitated computer, where they did 10 and 8 of 12 tasks. No service that needs a key has been tried yet, only
 imitations of them. What a small model writes may be untrue, so read it before you use it.

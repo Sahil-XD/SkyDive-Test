@@ -54,8 +54,8 @@ _DOING = f"""{_ABOUT}
 Use as few steps as you can. Opening an app or address directly beats clicking through menus. Call several tools in one \
 turn when the later ones do not depend on what the earlier ones show.
 
-When they want something written, compose it yourself and put it on the screen with type_text, in the language they asked \
-for or spoke.
+When they want something written, such as a letter or an application, compose all of it yourself, with greeting and ending, \
+and put it on the screen with type_text, in the language they asked for or spoke.
 
 {_RULES}
 

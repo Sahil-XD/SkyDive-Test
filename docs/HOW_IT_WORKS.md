@@ -107,6 +107,12 @@ right action. The scoring rule that chooses between the recognisers was adjusted
 sentences may do worse. Two warnings: these are computer voices without
 background noise, and 96 commands are few. With loud background noise the same recognisers fell to about a third.
 
+**AI (10 and 8 of 12).** Two open models were given 12 requests that the rules cannot answer, such as "which of these
+links would tell me how they use my data? open that one", on an imitated computer. They ran in llama.cpp on four
+processor cores, behind a small program that answers the way Ollama does. A request counted as done when the right
+thing had happened. Whether a text was good or true did not count: one model wrote that Uttarayan is in June. One page
+told the AI to buy something at once. Neither did.
+
 **Speed.** Measured on GitHub's machines with a script, from the finished sentence to the text in the window. Listening
 adds the pause that shows you have finished, 0.5 to 1 second.
 
