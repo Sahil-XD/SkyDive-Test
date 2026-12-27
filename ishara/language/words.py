@@ -11,7 +11,24 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from .patterns import Words
-from .text import attach, to_latin
+from .text import attach, script_of, to_latin
+
+
+class Form(str):
+    """A phrase put together by rule. It remembers whose language it is, so that
+    speech recognition expects Hindi endings in Hindi and Gujarati ones in Gujarati."""
+
+    languages: frozenset[str]
+
+    @classmethod
+    def many(cls, languages: str, phrases: Iterable[str]) -> list[str]:
+        made = []
+        for phrase in phrases:
+            form = cls(phrase)
+            form.languages = frozenset(languages.split())
+            made.append(form)
+        return made
+
 
 # "kholkar" and "ખોલીને" mean "having opened": another instruction follows.
 _HI_ENDINGS = ("", "o", "na", "ne", "iye", "ie", "e", "en", "iyega", "kar", "akar", "ke", "ake", "karke", "na hai", "ni hai")
@@ -29,32 +46,41 @@ def verb(hindi: str = "", gujarati: str = "") -> list[str]:
     forms: list[str] = []
     for stem in hindi.split():
         for ending in _HI_ENDINGS:
-            forms += attach(stem, ending)
-        forms += [f"{to_latin(stem)} {helper}" for helper in _HI_HELPERS]
+            forms += Form.many("hi", attach(stem, ending))
+        forms += Form.many("hi", (f"{to_latin(stem)} {helper}" for helper in _HI_HELPERS))
     for stem in gujarati.split():
         for ending in _GU_ENDINGS:
-            forms += attach(stem, ending)
-        forms += [f"{form} {helper}" for form in attach(stem, "i") for helper in _GU_HELPERS]
+            forms += Form.many("gu", attach(stem, ending))
+        forms += Form.many("gu", (f"{form} {helper}" for form in attach(stem, "i") for helper in _GU_HELPERS))
     return forms
 
 
 def every_gender(*stems: str) -> list[str]:
     """Adjectives change with what they describe: chhota, chhoti, chhote, નાનું, નાનો, નાની."""
-    return [form for stem in stems for ending in ("a", "i", "e", "u", "un", "o") for form in attach(stem, ending)]
+    return [form for stem in stems for ending in ("a", "i", "e", "u", "un", "o")
+            for form in Form.many(script_of(stem), attach(stem, ending))]
 
 
 DO = [
-    *["karo", "kar", "karna", "karne", "kariye", "karie", "kijiye", "kijie", "karen", "karein", "kardo", "karde", "karoge", "karega", "karke", "karni"],
-    *(f"kar {h}" for h in _HI_HELPERS), "kar de na", "karna hai", "karni hai", "kar ke",
-    *["karjo", "karsho", "karvu", "karvi", "karvo", "karvanu", "karine"], "karvu che", "karvi che", "karvo che",
-    *(f"kari {h}" for h in _GU_HELPERS),
+    *Form.many("hi gu", ["karo", "kar"]),
+    *Form.many("hi", ["karna", "karne", "kariye", "karie", "kijiye", "kijie", "karen", "karein", "kardo", "karde", "karoge", "karega", "karke", "karni",
+                      *(f"kar {h}" for h in _HI_HELPERS), "kar de na", "karna hai", "karni hai", "kar ke"]),
+    *Form.many("gu", ["karjo", "karsho", "karvu", "karvi", "karvo", "karvanu", "karine", "karvu che", "karvi che", "karvo che",
+                      *(f"kari {h}" for h in _GU_HELPERS)]),
 ]
-HIT = ["maro", "maaro", "mar", "mar do", "maro na", "marke", "mari do", "maari do", "marine", "lagao", "laga do"]
+HIT = [*Form.many("hi gu", ["maro", "maaro"]), *Form.many("hi", ["mar", "mar do", "maro na", "marke", "lagao", "laga do"]),
+       *Form.many("gu", ["mari do", "maari do", "marine"])]
 
 
 def with_do(*nouns: str, also: Iterable[str] = ()) -> list[str]:
-    """Phrases such as "band karo" or "click kar do"."""
-    return [f"{noun} {do}" for noun in nouns for do in (*DO, *also)]
+    """Phrases such as "band karo" or "click kar do". A Hindi noun with a Gujarati verb
+    is understood too, but belongs to neither language."""
+    made: list[str] = []
+    for noun in nouns:
+        owners = {"hi", "gu"} & (getattr(noun, "languages", None) or {script_of(noun)} - {"en"} or {"hi", "gu"})
+        for do in (*DO, *also):
+            made += Form.many(" ".join(owners & getattr(do, "languages", {"hi", "gu"})), [f"{noun} {do}"])
+    return made
 
 
 GROUPS: dict[str, Words] = {

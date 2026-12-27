@@ -60,6 +60,12 @@ def test_open_and_type(desktop, talk, clean_notepad, sentence, words):
     assert until(lambda: written(desktop) == words), written(desktop)
 
 
+def test_many_sentences_in_a_row_all_arrive(desktop, talk, clean_notepad):
+    talk("open notepad", *(f"type Line {n}: Hello World! (50%)" for n in range(4)), "type કેમ છો", "type that is all")
+    expected = "".join(f"Line {n}: Hello World! (50%)" for n in range(4)) + "કેમ છો" + "that is all"
+    assert until(lambda: written(desktop) == expected), (written(desktop), talk.replies)
+
+
 def test_undo_everything_closes_what_was_opened(desktop, talk, clean_notepad):
     talk("notepad kholo aur hello likho", "undo everything")
     assert until(lambda: desktop.find_window("notepad") is None), talk.replies

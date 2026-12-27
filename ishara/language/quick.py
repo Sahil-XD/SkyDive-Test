@@ -8,37 +8,46 @@ from __future__ import annotations
 
 from .text import normalize, roman, tokenize
 
+SPOKEN: dict[str, str] = {}  # as written, for teaching the speech recogniser
 
-def _forms(phrases: str) -> frozenset[str]:
+
+def _forms(name: str, phrases: str) -> frozenset[str]:
+    SPOKEN[name] = phrases
     return frozenset(" ".join(roman(w) for w in normalize(p).split()) for p in phrases.split(",") if p.strip())
 
 
 _STOP = _forms(
+    "stop",
     "stop, stop it, stop that, stop now, cancel, cancel it, cancel that, abort, wait stop, no stop, hold on, enough, "
     "रुको, रुक जाओ, रुक, रोको, रोक दो, बस, बस करो, बंद करो ये, कैंसिल, कैंसिल करो, रद्द करो, ठहरो, "
     "રોકો, રોકી દો, અટકો, અટકી જાઓ, બસ, બસ કરો, ઊભા રહો, ઉભા રહો, થોભો, રદ કરો, કેન્સલ, કેન્સલ કરો, "
     "ruko, ruk jao, ruk, roko, rok do, bas, bas karo, thehro, atko, atki jao, thobho, ubha raho, cancel karo, stop karo, radd karo")
 _YES = _forms(
+    "yes",
     "yes, yeah, yep, yup, sure, ok, okay, do it, go ahead, confirm, yes please, yes do it, correct, right, of course, please do, "
     "हां, हाँ, जी, जी हां, जी हाँ, हां जी, ठीक है, कर दो, करो, हां कर दो, हां करो, बिल्कुल, सही है, ओके, चलेगा, "
     "હા, હા જી, જી, ઠીક છે, કરો, કરી દો, હા કરો, હા કરી દો, બરાબર, ચાલશે, ઓકે, ભલે, "
     "haan, ha, haa, han, haan ji, ji, ji haan, theek hai, thik hai, kar do, karo, haan karo, haan kar do, bilkul, sahi hai, "
     "ha karo, ha kari do, kari do, barabar, chalse, bhale, thik che, theek chhe")
 _NO = _forms(
+    "no",
     "no, nope, nah, don't, do not, don't do it, no don't, never mind, nevermind, leave it, not now, no thanks, "
     "नहीं, ना, नही, मत करो, रहने दो, नहीं नहीं, जाने दो, अभी नहीं, नहीं मत करो, "
     "ના, નહીં, નહિ, ના ના, રહેવા દો, ના કરો, નથી કરવું, જવા દો, હમણાં નહીં, ના કરશો, "
     "nahi, nahin, na, nahi nahi, mat karo, rehne do, jaane do, abhi nahi, na karo, na na, raheva do, java do, nai")
 _CONTINUE = _forms(
+    "continue",
     "continue, go on, carry on, resume, keep going, proceed, "
     "जारी रखो, आगे बढ़ो, चलो, चालू रखो, आगे करो, ચાલુ રાખો, આગળ વધો, ચાલો, આગળ કરો, "
     "jaari rakho, jari rakho, aage badho, chalo, chalu rakho, chaalu raakho, aagal vadho")
 _NEXT = _forms(
+    "next",
     "next, next step, done, i did it, okay done, finished, skip, skip this, what next, and then, "
     "अगला, आगे, हो गया, कर दिया, अब क्या, अगला कदम, छोड़ो, आगे क्या, "
     "આગળ, પછી, થઈ ગયું, થઇ ગયું, કરી દીધું, હવે શું, આગલું, આગળ શું, છોડો, "
     "agla, aage, ho gaya, kar diya, ab kya, aage kya, thai gayu, kari didhu, have shu, aagal, chhodo")
 _DO_IT_FOR_ME = _forms(
+    "do_it_for_me",
     "do it for me, you do it, do it yourself, just do it, "
     "तुम कर दो, आप कर दो, खुद कर दो, तुम ही करो, मेरे लिए कर दो, તમે કરી દો, તમે કરો, તું કરી દે, મારા માટે કરી દો, "
     "tum kar do, aap kar do, tum karo, khud kar do, tame kari do, tame karo, mara mate kari do")

@@ -283,7 +283,7 @@ class Paster:
                              "CanUploadToCloudClipboard"):
                     _put(user32.RegisterClipboardFormatW(name), bytes(4))
             self._ours = user32.GetClipboardSequenceNumber()
-        press_keys("ctrl+v")
+        press_keys("ctrl+v", hold=0.09)
         # The program fetches the text when it gets round to it, so leave it for a
         # while. Putting the old content back too soon would paste that instead.
         self._timer = threading.Timer(1.5, self.restore)

@@ -16,6 +16,7 @@ from .strings import tr
 from .theme import (
     ASH,
     HENNA,
+    ICON_SIZE,
     INDIGO,
     INDIGO_DEEP,
     INDIGO_LIFT,
@@ -51,6 +52,7 @@ class _Icon(QPushButton):
         self.name = name
         self.relabel(label)
         self.setIcon(icon(name, MOON))
+        self.setIconSize(ICON_SIZE)
         self.setStyleSheet(f"QPushButton {{ background: transparent; border: 2px solid transparent; border-radius: 19px; }}"
                            f"QPushButton:hover {{ background: {INDIGO_LIFT}; }} QPushButton:focus {{ border-color: {TURMERIC}; }}")
 
@@ -72,10 +74,10 @@ class _Step(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colours = {"waiting": faded(ASH, 0.45), "running": TURMERIC, "done": HENNA, "failed": VERMILION, "declined": ASH, "undone": ASH}
         bright = {"waiting": ASH, "declined": ASH, "undone": ASH}.get(self.status, MOON)
-        paint_dot(painter, 10, 14, 6.5 if self.status == "running" else 5.5, colours.get(self.status, ASH), INDIGO)
+        paint_dot(painter, 11, 14, 6.5 if self.status == "running" else 5.5, colours.get(self.status, ASH), INDIGO)
         painter.setFont(font(16))
         painter.setPen(QColor(bright))
-        room = self.rect().adjusted(28, 0, 0, 0)
+        room = self.rect().adjusted(46, 0, 0, 0)  # in line with the words above
         painter.drawText(room, Qt.AlignmentFlag.AlignVCenter, painter.fontMetrics().elidedText(self.text, Qt.TextElideMode.ElideRight, room.width()))
 
 

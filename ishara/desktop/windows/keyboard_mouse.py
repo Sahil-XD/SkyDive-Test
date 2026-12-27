@@ -51,18 +51,29 @@ def _code(name: str) -> int:
     raise Problem("unknown_key", key=name)
 
 
-def press_keys(keys: str, count: int = 1) -> None:
-    """Press a shortcut such as "ctrl+shift+s"."""
+def press_keys(keys: str, count: int = 1, hold: float = 0.045) -> None:
+    """Press a shortcut such as "ctrl+shift+s".
+
+    A busy program looks at Ctrl only when it gets round to the letter. If Ctrl
+    has been let go by then, Ctrl+V types a "v". So hold on as long as a person would.
+    """
     names = [k for k in keys.lower().replace("++", "+plus").split("+") if k]
     codes = [_code("+" if name == "plus" else name) for name in names]
     if not codes:
         raise Problem("unknown_key", key=keys)
     release_modifiers()
+    *modifiers, last = codes
+    if modifiers:
+        _send([_key(c) for c in modifiers])
+        time.sleep(0.01)
     for _ in range(max(1, count)):
-        _send([_key(c) for c in codes])
+        _send([_key(last)])
+        time.sleep(hold if modifiers else 0.02)
+        _send([_key(last, up=True)])
         time.sleep(0.02)
-        _send([_key(c, up=True) for c in reversed(codes)])
-        time.sleep(0.02)
+    if modifiers:
+        _send([_key(c, up=True) for c in reversed(modifiers)])
+        time.sleep(0.01)
 
 
 def release_modifiers() -> None:
@@ -107,9 +118,9 @@ def type_with_keys(text: str) -> bool:
     if strokes is None:
         return False
     release_modifiers()
-    for start in range(0, len(strokes), 12):
-        _send([_key(code, up) for code in strokes[start:start + 12] for up in (False, True)])
-        time.sleep(0.006)
+    for start in range(0, len(strokes), 4):
+        _send([_key(code, up) for code in strokes[start:start + 4] for up in (False, True)])
+        time.sleep(0.005)
     return True
 
 

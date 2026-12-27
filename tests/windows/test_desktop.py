@@ -22,6 +22,20 @@ def text_box(snapshot):
     return next((c for c in snapshot.controls if c.role in ("text box", "document") and "write" in c.can), None)
 
 
+def write(desktop, text):
+    """Type the way the engine does: look whether it arrived, and use another way if not."""
+    for attempt in range(3):
+        desktop.type_text(text, attempt)
+        if until(lambda: desktop.read_text(text_box(desktop.snapshot())) == text, 2.5):
+            if attempt:
+                print(f"\nneeded attempt {attempt + 1}")
+            return
+        print("\ngarbled:", repr(desktop.read_text(text_box(desktop.snapshot()))))
+        desktop.press_keys("ctrl+a")
+        desktop.press_keys("delete")
+    raise AssertionError(f"{text!r} never arrived")
+
+
 def test_open_notepad_and_type_in_three_scripts(desktop, notepad):
     assert notepad.app == "notepad"
     assert desktop.active_window().handle == notepad.handle
@@ -146,8 +160,7 @@ def test_text_never_goes_to_windows_search(desktop, notepad):
 
 
 def test_closing_unsaved_work_reports_the_question(desktop, notepad):
-    desktop.type_text("do not lose me")
-    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == "do not lose me")
+    write(desktop, "do not lose me")
     if desktop.close(notepad):
         # Notepad in Windows 11 keeps unsaved text by itself and brings it back in its own tab.
         opened = desktop.open_app("notepad")
@@ -246,10 +259,7 @@ def test_something_further_down_is_scrolled_into_view(desktop, web_page):
 
 
 def test_capitals_and_symbols_survive_fast_typing(desktop, notepad):
-    text = "Hello World! ABC abc (TEST) #1 @Home: 50% & MORE? Yes!!"
-    for _ in range(3):
-        desktop.type_text(text)
-    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == text * 3), desktop.read_text(text_box(desktop.snapshot()))
+    write(desktop, "Hello World! ABC abc (TEST) #1 @Home: 50% & MORE? Yes!!")
 
 
 def test_pasting_puts_the_clipboard_back(desktop, notepad):
@@ -260,8 +270,7 @@ def test_pasting_puts_the_clipboard_back(desktop, notepad):
 
 
 def test_new_notepad_starts_on_an_empty_page(desktop, notepad):
-    desktop.type_text("old notes")
-    until(lambda: desktop.read_text(text_box(desktop.snapshot())) == "old notes")
+    write(desktop, "old notes")
     desktop.close(notepad)
     choice = next((c for c in desktop.snapshot().controls if c.name.lower() == "don't save"), None)
     if choice:

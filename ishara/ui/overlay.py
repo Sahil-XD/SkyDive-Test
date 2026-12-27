@@ -240,11 +240,12 @@ class _Sheet(QWidget):
 
 def shadow(painter: QPainter, path: QPainterPath, reach: int = 18) -> None:
     """A soft shadow, drawn in steps so that it needs no graphics effect."""
-    painter.setBrush(Qt.BrushStyle.NoBrush)
+    lower = path.translated(0, 4)
     for i in range(reach, 0, -2):
-        painter.setPen(QPen(faded("#0A0F30", 0.022 * (1 - i / (reach + 2)) + 0.006), i * 2, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        painter.drawPath(path.translated(0, 4))
+        colour = faded("#0A0F30", 0.03 * (1 - i / (reach + 2)) + 0.005)
+        painter.setPen(QPen(colour, i * 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(colour)
+        painter.drawPath(lower)
 
 
 def keep_out_of_pictures(widget: QWidget) -> None:

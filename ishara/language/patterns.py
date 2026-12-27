@@ -34,6 +34,9 @@ class Words:
     def __init__(self, english: str = "", indic: Sequence[str] = ()) -> None:
         self.english: dict[str, list[tuple[str, ...]]] = {}
         self.indic: dict[str, list[tuple[str, ...]]] = {}
+        # As written, for teaching the speech recogniser. English comes first.
+        self.spoken = [*filter(None, (p.strip() for p in english.split(","))), *indic]
+        self.english_count = len(self.spoken) - len(indic)
         for phrase in filter(None, (p.strip() for p in english.split(","))):
             words = tuple(t.text for t in tokenize(phrase)[1])
             self._add(self.english, words)

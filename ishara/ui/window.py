@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from datetime import datetime
 from itertools import groupby
@@ -190,6 +191,10 @@ class Window(QWidget):
             self._tabs.button(index).setText("  " + self.t(name))
         self.refresh()
 
+    @property
+    def current(self) -> str:
+        return PAGES[self.pages.currentIndex()]
+
     def show_page(self, name: str) -> None:
         index = PAGES.index(name)
         self._tabs.button(index).setChecked(True)
@@ -198,7 +203,7 @@ class Window(QWidget):
 
     def refresh(self) -> None:
         """Draw the current page again. Hidden pages wait until they are looked at."""
-        name = PAGES[self.pages.currentIndex()]
+        name = self.current
         page = self._page[name]
         place = page.verticalScrollBar().value()
         getattr(self, f"_build_{name}")(page)
@@ -228,7 +233,7 @@ class Window(QWidget):
             self._add_request(page.body, steps)
         page.body.addSpacing(8)
         line = QHBoxLayout()
-        line.addWidget(button(self.t("clear_history"), self._clear_history, "plain", "trash"))
+        line.addWidget(button(self.t("clear_history"), self._clear_history, "start", "trash"))
         line.addStretch(1)
         page.body.addLayout(line)
 
@@ -255,7 +260,7 @@ class Window(QWidget):
         done = [e for e in steps if e.status == DONE and e.said != "••••"]
         if len(done) > 1:
             line = QHBoxLayout()
-            line.addWidget(button(self.t("make_routine"), lambda: self._make_routine(done), "plain", "routine"))
+            line.addWidget(button(self.t("make_routine"), lambda: self._make_routine(done), "start", "routine"))
             line.addStretch(1)
             body.addLayout(line)
 
@@ -341,25 +346,25 @@ class Window(QWidget):
     def _build_help(self, page: _Page) -> None:
         page.begin(self.t("help"), self.t("help_lead"))
         for topic, rules in groupby(RULES, key=lambda r: r.topic):
-            chosen = [(r, e) for r in rules if (e := self._example(r.examples))]
+            chosen = [e for r in rules if (e := self._example(r.examples))]
             if not chosen:
                 continue
             page.body.addSpacing(10)
             page.body.addWidget(label(self.t(f"topic_{topic}"), "heading"))
+            examples = QVBoxLayout()
+            examples.setSpacing(0)
+            page.body.addLayout(examples)
             for start in range(0, len(chosen), 2):
                 line = QHBoxLayout()
                 line.setSpacing(10)
-                for one, example in chosen[start:start + 2]:
-                    words = button(f"“{example}”", lambda e=example: self.try_phrase.emit(e), "plain")
-                    actions = one.build.__name__
+                for example in chosen[start:start + 2]:
+                    words = button(f"“{_as_written(example)}”", lambda e=example: self.try_phrase.emit(e), "example")
                     words.setEnabled(not any(name in _NOT_BY_CLICK for name in _actions_of(example, self.language)))
                     words.setToolTip("" if words.isEnabled() else self.t("help_risky"))
-                    words.setStyleSheet("text-align: left; font-weight: 400;")
-                    words.setProperty("rule", actions)
                     line.addWidget(words, 1)
                 if len(chosen[start:start + 2]) == 1:
                     line.addStretch(1)
-                page.body.addLayout(line)
+                examples.addLayout(line)
 
     def _example(self, examples: tuple[str, ...]) -> str:
         """The example in the person's language, or in English if there is none."""
@@ -555,6 +560,11 @@ def _actions_of(example: str, language: str) -> list[str]:
     from ..language.parser import parse
 
     return [a.name for a in parse(example, language).actions]
+
+
+def _as_written(example: str) -> str:
+    """The rules are in small letters, because speech has no capitals."""
+    return re.sub(r"\bi\b", "I", example)
 
 
 def _browse(address: str) -> None:

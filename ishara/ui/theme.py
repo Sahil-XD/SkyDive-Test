@@ -21,7 +21,7 @@ PAPER, WASH, LINE = "#FFFFFF", "#F1F3FD", "#D9DEF4"  # light surfaces
 INK, SLATE = "#151B40", "#5A6390"  # text on light surfaces
 
 # One family drawn for all three scripts, so mixed sentences look like one voice.
-FAMILIES = ["Anek Latin", "Anek Devanagari", "Anek Gujarati", "Nirmala UI", "Segoe UI"]
+FAMILIES = ["Ishara Latin", "Ishara Devanagari", "Ishara Gujarati", "Nirmala UI", "Segoe UI"]
 
 
 def load_fonts() -> None:
@@ -88,6 +88,7 @@ def faded(colour: str, strength: float) -> QColor:
 def style() -> str:
     """Widget styles for the main window. The panel paints itself."""
     families = ", ".join(f'"{f}"' for f in FAMILIES)
+    art = (Path(__file__).parent / "art").as_posix()
     return f"""
     * {{ font-family: {families}; font-size: 16px; color: {INK}; }}
     QToolTip {{ background: {INDIGO_DEEP}; color: {MOON}; border: none; padding: 6px 9px; font-size: 14px; }}
@@ -114,12 +115,18 @@ def style() -> str:
     QPushButton#main:hover {{ background: {INDIGO_LIFT}; }}
     QPushButton#main:focus {{ border-color: {TURMERIC}; }}
     QPushButton#main:disabled {{ background: {LINE}; color: {MIST}; }}
-    QPushButton#plain {{ background: transparent; padding: 6px 8px; color: {INDIGO_LIFT}; }}
-    QPushButton#plain:hover {{ background: {WASH}; }}
+    QPushButton#plain, QPushButton#start {{ background: transparent; padding: 6px 8px; color: {INDIGO_LIFT}; }}
+    QPushButton#start {{ margin-left: -10px; }}  /* so that its picture lines up with the text above */
+    QPushButton#plain:hover, QPushButton#start:hover {{ background: {WASH}; }}
+    QPushButton#example {{ background: transparent; border-radius: 8px; padding: 3px 8px; margin-left: -8px; color: {INDIGO_LIFT};
+        text-align: left; font-weight: 400; }}
+    QPushButton#example:hover {{ background: {WASH}; }}
+    QPushButton#example:disabled {{ color: {INK}; }}
     QLineEdit, QComboBox, QPlainTextEdit {{ background: {PAPER}; border: 2px solid {LINE}; border-radius: 10px; padding: 8px 12px;
         selection-background-color: {INDIGO_LIFT}; selection-color: {MOON}; }}
     QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {INDIGO_LIFT}; }}
-    QComboBox::drop-down {{ border: none; width: 30px; }}
+    QComboBox::drop-down {{ border: none; width: 36px; }}
+    QComboBox::down-arrow {{ image: url("{art}/chevron.svg"); width: 15px; height: 15px; }}
     QComboBox QAbstractItemView {{ background: {PAPER}; border: 1px solid {LINE}; selection-background-color: {WASH};
         selection-color: {INK}; padding: 4px; outline: none; }}
     QCheckBox, QRadioButton {{ spacing: 10px; padding: 5px 0; }}
@@ -127,6 +134,7 @@ def style() -> str:
     QCheckBox::indicator {{ border-radius: 6px; }}
     QRadioButton::indicator {{ border-radius: 12px; }}
     QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {INDIGO}; border-color: {INDIGO}; }}
+    QCheckBox::indicator:checked {{ image: url("{art}/check.svg"); }}
     QCheckBox::indicator:focus, QRadioButton::indicator:focus {{ border-color: {TURMERIC}; }}
     QProgressBar {{ background: {WASH}; border: none; border-radius: 5px; height: 10px; text-align: center; color: transparent; }}
     QProgressBar::chunk {{ background: {TURMERIC}; border-radius: 5px; }}

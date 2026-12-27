@@ -141,6 +141,12 @@ def score(control: Control, wanted: Wanted) -> float:
     return best
 
 
+def names_on_screen(snapshot: Snapshot) -> list[str]:
+    """What people might name out loud, for speech recognition to expect."""
+    names = (clean_name(c.name) for c in reading_order([c for c in snapshot.controls if usable(c) and c.enabled]))
+    return [name for name in dict.fromkeys(names) if name and len(name) < 40]
+
+
 def reading_order(controls: list[Control]) -> list[Control]:
     """Top to bottom and left to right, treating nearly level controls as one line."""
     return sorted(controls, key=lambda c: (round((c.rect.y + c.rect.height / 2) / 14), c.rect.x))
