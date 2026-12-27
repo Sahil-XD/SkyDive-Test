@@ -136,6 +136,7 @@ _TARGET = _text(
     "The on-screen control: its visible name such as 'Save', or its [number] from the control list"
 )
 _ORDINAL = Param("integer", "Which one, when several match: 1 is the first, -1 the last", False)
+_BROWSER = _text("Browser to use, for example 'google chrome'. Leave out for the usual one", False)
 _WINDOW = _text("App or window name. Leave out for the current window", False)
 
 FOLDERS = ("desktop", "documents", "downloads", "pictures", "music", "videos")
@@ -147,7 +148,7 @@ _SPECS = [
     ActionSpec("open", "Open something by name when it is unclear whether it is an app, folder, "
                "website, settings page or something on the screen",
                {"name": _text("What to open")}, undoable=True, ai=False),
-    ActionSpec("close_window", "Close a window", {"name": _WINDOW}),
+    ActionSpec("close_window", "Close a window, or every window with the name 'all'", {"name": _WINDOW}),
     ActionSpec("switch_to", "Bring an open window to the front",
                {"name": _text("App or window name")}, undoable=True, early=True),
     ActionSpec("window_state", "Resize or move a window",
@@ -156,12 +157,13 @@ _SPECS = [
     ActionSpec("show_desktop", "Minimize every window, or bring them back", undoable=True),
     ActionSpec("next_window", "Switch to the previously used window", undoable=True),
     # Web -------------------------------------------------------------------
-    ActionSpec("open_url", "Open a web address in the default browser",
-               {"url": _text("Address, for example https://example.com")}, early=True),
+    ActionSpec("open_url", "Open a web address in a browser",
+               {"url": _text("Address, for example https://example.com"), "browser": _BROWSER}, early=True),
     ActionSpec("web_search", "Search the web or one site",
                {"query": _text("What to search for"),
                 "site": _choice("Where to search", "google", "youtube", "wikipedia", "maps",
-                                "amazon", "flipkart", "github", "images", required=False)}),
+                                "amazon", "flipkart", "github", "images", required=False),
+                "browser": _BROWSER}),
     # Pointing and clicking ---------------------------------------------------
     ActionSpec("click", "Click a button, link, menu, tab, checkbox or any other control",
                {"target": _TARGET,

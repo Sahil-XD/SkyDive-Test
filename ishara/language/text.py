@@ -138,6 +138,7 @@ _ROMAN_RULES = [
         (r"([a-z])\1+", r"\1"),  # pakka = paka
         (r"(?<=[aeiou])h$", ""),  # barah = bara
         (r"m(?=[bp])", "n"),
+        (r"eh(?=[a-z])", "ah"),  # pehla = pahla
     )
 ]
 
@@ -243,27 +244,45 @@ def edit_similarity(a: str, b: str) -> float:
     return 1.0 - last[-1] / max(len(a), len(b))
 
 
+@dataclass(frozen=True)
+class NameForms:
+    """A name in each of the forms that comparing needs, worked out once."""
+
+    plain: str
+    joined: str
+    sound: str
+    roman: str
+    english: bool
+
+
+@lru_cache(maxsize=16384)
+def name_forms(name: str) -> NameForms:
+    plain = normalize(name)
+    joined = plain.replace(" ", "")
+    return NameForms(plain, joined, sound_key(plain).replace(" ", ""), roman(joined), script_of(plain) == "en")
+
+
 def name_similarity(a: str, b: str) -> float:
     """How likely two names mean the same thing, across scripts. From 0 to 1."""
-    a, b = normalize(a), normalize(b)
-    if not a or not b:
+    return forms_similarity(name_forms(a), name_forms(b))
+
+
+def forms_similarity(a: NameForms, b: NameForms) -> float:
+    if not a.joined or not b.joined:
         return 0.0
-    if a == b:
+    if a.plain == b.plain:
         return 1.0
-    joined_a, joined_b = a.replace(" ", ""), b.replace(" ", "")
-    if joined_a == joined_b:
+    if a.joined == b.joined:
         return 0.98
-    spelling = edit_similarity(joined_a, joined_b)
-    key_a, key_b = sound_key(a).replace(" ", ""), sound_key(b).replace(" ", "")
-    sound = edit_similarity(key_a, key_b)
-    if key_a == key_b:
+    shortest = min(len(a.sound), len(b.sound))
+    if a.sound == b.sound:
         # Two consonants prove little: "fl" is file, fill, full and fly.
-        sound = 0.95 if len(key_a) >= 3 else 0.80 if len(key_a) == 2 else 0.5
-    elif len(min(key_a, key_b, key=len)) < 4:
-        sound *= 0.8
+        sound = 0.95 if shortest >= 3 else 0.80 if shortest == 2 else 0.5
+    elif shortest >= 3 and a.sound.rstrip("s") == b.sound.rstrip("s"):
+        sound = 0.92  # download and downloads
     else:
-        sound *= 0.92
-    if script_of(a) == script_of(b) == "en":
+        sound = edit_similarity(a.sound, b.sound) * (0.8 if shortest < 4 else 0.92)
+    if a.english and b.english:
         # Both already in English letters, so spelling is the better witness.
-        return max(spelling, sound * 0.88)
-    return max(sound, edit_similarity(roman(joined_a), roman(joined_b)))
+        return max(edit_similarity(a.joined, b.joined), sound * 0.88)
+    return max(sound, edit_similarity(a.roman, b.roman))
