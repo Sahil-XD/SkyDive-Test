@@ -16,7 +16,7 @@ from typing import Any
 
 from ..language import names
 from ..language.text import name_similarity
-from .base import Control, Desktop, Opened, Picture, Problem, Rect, Snapshot, Window
+from .base import LINKS, Control, Desktop, Opened, Picture, Problem, Rect, Snapshot, Window
 
 
 @dataclass
@@ -74,6 +74,8 @@ class FakeDesktop(Desktop):
         self.battery_level: tuple[int, bool] | None = (80, False)
         self.explorer_folder: Path | None = None
         self.ishara_in_front = False
+        self.marked = ""  # selected text
+        self.saves_with = "ctrl+shift+s"  # which shortcut opens a Save window
         self.garble: Callable[[str, int], str] = lambda text, attempt: text  # what a careless program makes of it
 
     # Building the imitation -------------------------------------------------------------------
@@ -135,6 +137,10 @@ class FakeDesktop(Desktop):
     def _send(self, box: FakeControl) -> None:
         self.done.append(f"sent: {box.text}")
         box.text = ""
+
+    def _save(self, name: FakeControl) -> None:
+        self.done.append(f"saved as {name.text}")
+        self.open.pop(0)
 
     def add(self, window: FakeWindow) -> FakeWindow:
         self._next_handle += 1
@@ -309,6 +315,11 @@ class FakeDesktop(Desktop):
 
     # Controls ------------------------------------------------------------------------------------------------
 
+    def open_link(self, address: str, name: str) -> Opened:
+        assert address.startswith(LINKS), address
+        self.done.append(f"link {address}")
+        return Opened(name, self._describe(self.add(FakeWindow(name.lower(), name, []))))
+
     def press(self, control: Control) -> bool:
         fake: FakeControl = control.handle
         self.done.append(f"pressed {fake.name}")
@@ -333,6 +344,9 @@ class FakeDesktop(Desktop):
 
     def read_text(self, control: Control) -> str | None:
         return None if control.password else control.handle.text
+
+    def selected_text(self) -> str:
+        return self.marked
 
     def write_text(self, control: Control, text: str) -> bool:
         control.handle.text = text
@@ -361,7 +375,10 @@ class FakeDesktop(Desktop):
         box = front.focus if front else None
         if box is None or front is None:
             return
-        if keys == "ctrl+z" and box.earlier:
+        if keys == self.saves_with and front.app in ("notepad", "word"):
+            name = _box("File name:", 200, 500, 400, 30)
+            self.add(FakeWindow(front.app, "Save As", [name, _button("Save", 700, 540, lambda: self._save(name))])).focus = name
+        elif keys == "ctrl+z" and box.earlier:
             box.text = box.earlier.pop()
         elif keys == "enter":
             if front.app == "whatsapp":
@@ -402,8 +419,8 @@ class FakeDesktop(Desktop):
     def set_dark_mode(self, on: bool) -> None:
         self._dark = on
 
-    def power(self, command: str) -> None:
-        self.done.append(f"power {command}")
+    def power(self, command: str, seconds: int | None = None) -> None:
+        self.done.append(f"power {command}" + (f" in {seconds}" if seconds else ""))
 
     def cancel_power(self) -> bool:
         self.done.append("power cancelled")
@@ -430,6 +447,16 @@ class FakeDesktop(Desktop):
         place = self.root / "Bin" / f"{len(self._recycled)}-{path.name}"
         shutil.move(str(path), str(place))
         self._recycled[path] = place
+
+    def bin_count(self) -> int:
+        return len(self._recycled)
+
+    def empty_bin(self) -> None:
+        self.done.append(f"emptied the bin of {len(self._recycled)}")
+        self._recycled.clear()
+
+    def chime(self) -> None:
+        self.done.append("chime")
 
     def unrecycle(self, path: Path) -> bool:
         place = self._recycled.pop(path, None)

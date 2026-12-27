@@ -38,6 +38,25 @@ def folder(name: str) -> Path:
         ole32.CoTaskMemFree(address)
 
 
+class _BinInfo(ctypes.Structure):
+    _fields_ = [("size", ctypes.c_uint32), ("bytes", ctypes.c_int64), ("things", ctypes.c_int64)]
+
+
+def bin_count() -> int:
+    """How many things are in the Recycle Bin, on all disks together."""
+    def look() -> int:
+        info = _BinInfo(size=ctypes.sizeof(_BinInfo))
+        # Windows reports an error when there has never been anything in it.
+        return int(info.things) if ctypes.windll.shell32.SHQueryRecycleBinW(None, ctypes.byref(info)) == 0 else 0  # type: ignore[attr-defined]
+
+    return shell.run(look, timeout=6)
+
+
+def empty_bin() -> None:
+    without_asking_showing_or_sound = 0x1 | 0x2 | 0x4  # Ishara has asked already
+    shell.run(lambda: ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, without_asking_showing_or_sound), timeout=60)  # type: ignore[attr-defined]
+
+
 def explorer_folder(handle: int, title: str = "") -> Path | None:
     """The folder an open File Explorer window is showing. None for places like "This PC"."""
     def look() -> list[tuple[str, str]]:

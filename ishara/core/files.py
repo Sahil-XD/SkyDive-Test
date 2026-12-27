@@ -37,6 +37,13 @@ def free_path(folder: Path, name: str) -> Path:
     return path
 
 
+def newest(folder: Path) -> Path | None:
+    """The file that came last, leaving out downloads that are still under way."""
+    found = [f for f in folder.iterdir() if f.is_file() and not f.name.startswith((".", "~$")) and f.name.lower() != "desktop.ini"
+             and f.suffix.lower() not in (".crdownload", ".part", ".tmp", ".partial", ".download")] if folder.is_dir() else []
+    return max(found, key=lambda f: max(f.stat().st_mtime, f.stat().st_ctime), default=None)
+
+
 def _score(entry: os.DirEntry[str], wanted: str, ending: str) -> float:
     stem, extension = os.path.splitext(entry.name)
     if ending:

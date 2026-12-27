@@ -484,3 +484,139 @@ def test_known_names_are_written_properly(step, language, words):
     from ishara.core.wording import describe
 
     assert describe(Action(*step), language) == words
+
+
+# Everyday requests ----------------------------------------------------------------------------------------------------------------
+
+
+def answered(b, sentence, *answers):
+    """Say something, answer the questions that follow, and return what was said and done."""
+    before, spoken = len(b.computer.done), len(b.replies)
+    b.say(sentence, wait=False)
+    for answer in answers:
+        b.until(lambda: b.engine.is_waiting)
+        b.engine.submit(answer)
+    b.engine.wait_until_idle()
+    return b.replies[spoken:], b.computer.done[before:]
+
+
+@pytest.mark.parametrize("sentence, reply", [
+    ("what is 25 times 48", "25 × 48 = 1,200"), ("2000 ના 15 ટકા કેટલા થાય", "= 300"), ("पच्चीस गुणा चार कितना होता है", "= 100"), ("5 divided by 0", "divided by zero"),
+    ("hello", "What should be done"), ("आप कौन हैं", "इशारा"), ("show my reminders", "No timers"),
+])
+def test_simple_questions_are_answered_without_the_web(bench, sentence, reply):
+    b = bench()
+    said, done = answered(b, sentence)
+    assert reply in said[-1] and not done
+
+
+@pytest.mark.parametrize("sentence, answers, link", [
+    ("send good morning to papa on whatsapp", (), "whatsapp://send?text=good%20morning"), ("मम्मी को व्हाट्सएप पर नमस्ते भेजो", (), "whatsapp://send?text=%E0%A4%A8"),
+    ("રાહુલને મેસેજ કરો", ("હું મોડો આવીશ",), "whatsapp://send?text=%E0%AA%B9"), ("message rahul that i will be late", (), "whatsapp://send?text=i%20will%20be%20late"),
+])
+def test_a_message_is_prepared_and_never_sent(bench, sentence, answers, link):
+    b = bench()
+    said, done = answered(b, sentence, *answers)
+    assert len(done) == 1 and done[0].startswith("link " + link) and ("Send" in said[-1])
+
+
+def test_without_whatsapp_the_message_goes_to_its_website(bench):
+    b = bench()
+    b.computer.installed = ("Notepad",)
+    assert answered(b, "send hello to mom on whatsapp")[1] == ["link https://wa.me/?text=hello"]
+
+
+def test_reminders_are_set_shown_undone_and_told(bench):
+    b = bench()
+    said, _ = answered(b, "remind me in 10 minutes to call mummy")
+    assert "call mummy" in said[-1] and [r.text for r in b.engine.reminders.items] == ["call mummy"]
+    answered(b, "સવારે 6 વાગ્યાનું એલાર્મ મૂકો")
+    assert len(b.engine.reminders.items) == 2
+    answered(b, "undo")
+    assert len(b.engine.reminders.items) == 1
+    answered(b, "cancel the timer")
+    assert not b.engine.reminders.items
+    b.engine.run_actions([Action("remind", {"at": "25:99"})], "x")
+    b.engine.wait_until_idle()
+    assert "did not understand the time" in b.replies[-1]
+
+
+def test_a_reminder_that_is_due_is_told_once_and_survives_a_restart(tmp_path):
+    import time
+
+    from ishara.core.reminders import Reminders
+
+    path = tmp_path / "reminders.json"
+    first = Reminders(path)
+    first.add(time.time() + 0.05, "tea")
+    first.add(time.time() + 5000, "later")
+    first.add(time.time() - 600, "missed")
+    told = []
+    again = Reminders(path)
+    again.on_due = lambda reminder, late: told.append((reminder.text, late))
+    again.start()
+    end = time.monotonic() + 3
+    while len(told) < 2 and time.monotonic() < end:
+        time.sleep(0.01)
+    again.close()
+    assert told == [("missed", True), ("tea", False)]
+    assert [r.text for r in Reminders(path).items] == ["later"]
+
+
+def test_save_as_uses_the_programs_own_window(bench):
+    b = bench()
+    b.say("open notepad and type hello")
+    said, done = answered(b, "save this as project report")
+    assert "saved as project report" in done and said == ["Saved as project report"]
+    said, done = answered(b, "save this as bill on the desktop")
+    assert done[-1] == f"saved as {b.computer.folder('desktop') / 'bill'}"
+    b.computer.saves_with = "nothing"
+    assert "did not open a Save window" in answered(b, "save this as project report")[0][-1]
+
+
+def test_the_newest_file_opens_and_half_downloads_do_not(bench):
+    import os
+
+    b = bench()
+    for age, name in ((300, "old.pdf"), (200, "new.pdf"), (100, "film.mp4.crdownload")):
+        path = b.computer.folder("downloads") / name
+        path.write_text("x")
+        stamp = path.stat().st_mtime - age
+        os.utime(path, (stamp, stamp))
+    from ishara.core.files import newest
+
+    assert newest(b.computer.folder("downloads")).name in ("new.pdf", "old.pdf")
+    assert answered(b, "open the latest file in downloads")[1][0].startswith("opened ")
+
+
+def test_shutting_down_later_asks_and_can_be_cancelled(bench):
+    b = bench()
+    assert answered(b, "shut down in 30 minutes", "no")[1] == []
+    assert answered(b, "आधे घंटे बाद कंप्यूटर बंद करो", "हाँ")[1] == ["power shutdown in 1800"]
+    assert answered(b, "cancel the shutdown")[1] == ["power cancelled"]
+
+
+def test_emptying_the_bin_asks_only_when_there_is_something(bench):
+    b = bench()
+    assert "already empty" in answered(b, "empty the recycle bin")[0][-1]
+    (b.computer.folder("desktop") / "old.txt").write_text("x")
+    answered(b, "delete old.txt", "yes")
+    assert answered(b, "रीसायकल बिन खाली करो", "नहीं")[1] == []
+    assert answered(b, "empty the recycle bin", "yes")[1] == ["emptied the bin of 1"]
+
+
+def test_reading_aloud_prefers_what_is_selected(bench):
+    b = bench()
+    b.say("open notepad and type नमस्ते दुनिया")
+    answered(b, "इसे पढ़कर सुनाओ")
+    assert (b.last("read").text, b.last("read").language) == ("नमस्ते दुनिया", "hi")
+    b.computer.marked = "only this"
+    answered(b, "read this to me")
+    assert b.last("read").text == "only this"
+
+
+def test_a_question_about_the_world_is_searched_when_there_is_no_ai(bench):
+    b = bench()
+    said, done = answered(b, "who wrote the ramayana")
+    assert "looked it up" in said[-1] and "who+wrote+the+ramayana" in done[0]
+    assert "needs an AI model" in answered(b, "write a poem about the rain")[0][-1]

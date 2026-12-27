@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import subprocess
 import threading
 import time
 import winreg
 from ctypes import POINTER, c_float, c_void_p
 from ctypes import wintypes as w
+from pathlib import Path
 
 import comtypes
 import comtypes.client
@@ -154,7 +156,21 @@ def set_dark_mode(on: bool) -> None:
 SHUTDOWN_DELAY = 20  # seconds in which "undo" can still stop it
 
 
-def power(command: str) -> None:
+def chime() -> None:
+    """The alarm sound of Windows, or a plain beep where it is missing."""
+    import winsound
+
+    sound = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "Media" / "Alarm01.wav"
+    try:
+        if sound.exists():
+            winsound.PlaySound(str(sound), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+        else:
+            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+    except RuntimeError:
+        pass  # no loudspeaker
+
+
+def power(command: str, seconds: int | None = None) -> None:
     if command == "lock":
         user32.LockWorkStation()
     elif command == "sleep":
@@ -163,7 +179,7 @@ def power(command: str) -> None:
         user32.ExitWindowsEx(0, 0)
     else:
         flag = "/r" if command == "restart" else "/s"
-        _quietly("shutdown.exe", flag, "/t", str(SHUTDOWN_DELAY))
+        _quietly("shutdown.exe", flag, "/t", str(max(SHUTDOWN_DELAY, min(seconds or 0, 30 * 86400))))
 
 
 def cancel_power() -> bool:

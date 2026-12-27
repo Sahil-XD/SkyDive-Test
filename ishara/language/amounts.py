@@ -338,12 +338,24 @@ _OCLOCK = {roman(w) for w in ["बजे", "બજે", "વાગે", "વા�
 _FILLING = {roman(w) for w in ["the", "in", "at", "को", "के", "की", "का", "પર", "ને", "ના", "ko", "ke", "ka", "of", "this"]}
 
 
+def _together(tokens: Sequence[Token]) -> list[Token]:
+    """Speech recognition writes "six p m" and not "6 pm"."""
+    joined: list[Token] = []
+    for token in tokens:
+        if token.text in ("m", "m.") and joined and joined[-1].text in ("a", "p", "a.", "p."):
+            half = joined.pop()
+            token = Token(f"{half.text[0]}m", f"{half.text[0]}m", half.start, token.end)
+        joined.append(token)
+    return joined
+
+
 def read_clock(tokens: Sequence[Token], language: str = "en") -> str | None:
     """A time of day as "18:30". With a "?" when it could be morning or evening, and
     "tomorrow " in front when that was said."""
     if not tokens or len(tokens) > 8 or any(t.is_break for t in tokens):
         return None
     part, day, spoken, rest = "", "", False, []
+    tokens = _together(tokens)
     for token in tokens:
         joined = re.fullmatch(r"(\d{1,2}(?:[:.]\d{2})?)(am|pm|a\.m|p\.m)\.?", token.text)
         if joined:  # 6pm

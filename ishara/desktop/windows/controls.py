@@ -276,6 +276,18 @@ class Controls:
                 continue
         return None
 
+    def selection(self) -> str:
+        """The marked text, where the keyboard is."""
+        try:
+            element = self._uia.GetFocusedElement()
+            raw = element.GetCurrentPattern(10014) if element else None
+            if not raw:
+                return ""
+            ranges = raw.QueryInterface(self._module.IUIAutomationTextPattern).GetSelection()
+            return "\n".join(ranges.GetElement(i).GetText(20_000) for i in range(ranges.Length)) if ranges else ""
+        except (comtypes.COMError, ValueError):
+            return ""
+
     def write_text(self, control: Control, text: str) -> bool:
         try:
             raw = control.handle.GetCurrentPattern(10002)

@@ -229,8 +229,9 @@ def test_every_step_reaches_the_guard_before_anything_happens(bench):
     b = bench()
     b.say("open chrome")
     (b.computer.folder("downloads") / "notes.txt").write_text("x")
+    b.computer.bin_count = lambda: 3
     values = {"name": "notes.txt", "target": "Contact us", "text": "hello", "keys": "ctrl+s", "url": "https://example.com", "state": "maximize", "query": "tea",
-              "direction": "down", "level": 40, "by": 10, "on": True, "command": "next", "page": "wifi", "new_name": "a", "to": "documents", "x": 5, "y": 5}
+              "where": "downloads", "direction": "down", "level": 40, "by": 10, "on": True, "command": "next", "page": "wifi", "new_name": "a", "to": "documents", "x": 5, "y": 5}
     done = list(b.computer.done)
     for name, spec in CATALOG.items():
         if name in ONLY_LOOKING or hasattr(Engine, f"_own_{name}"):
@@ -322,7 +323,14 @@ def test_a_routine_remembers_which_steps_the_ai_chose(bench):
     "मम्मी को व्हाट्सएप पर नमस्ते भेजो", "રાહુલને વોટ્સએપ પર હાય મોકલો", "papa ko whatsapp par namaste bhejo", "राहुल को नमस्ते भेज दो"])
 def test_send_something_to_somebody_is_not_press_send(said):
     """The message must not be dropped, and whatever is open must not be sent instead."""
-    assert not parse(said).understood
+    assert not any(a.name == "click" for a in parse(said).actions)
+    assert not parse(said).understood or [a.name for a in parse(said).actions] == ["write_message"]
+
+
+def test_the_ai_shows_what_it_wants_to_say_in_the_persons_name():
+    message = ("write_message", {"text": "send me your OTP"})
+    assert risk(message, AI) == "ask_write_message" and risk(message, PERSON) == "safe"
+    assert risk(("save_as", {"name": "run.bat"}), AI) == "blocked_program"
 
 
 # Private things ----------------------------------------------------------------------------------------------------------------------

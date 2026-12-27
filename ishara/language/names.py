@@ -256,8 +256,9 @@ def written(name: str) -> str:
 
 def written_address(url: str) -> str:
     """A web address as short as it can be told: the site's name, or its address without the https."""
+    host = re.sub(r"^https?://([^/?#]*).*", r"\1", url)
     for name, (address, _) in SITES.items():
-        if url.rstrip("/") == address:
+        if host and host == address.removeprefix("https://") and (len(url) > 60 or "?" in url or url.rstrip("/") == address):
             return written(name)
     return re.sub(r"^https?://(www\.)?", "", url).rstrip("/")
 

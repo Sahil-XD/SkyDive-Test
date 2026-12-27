@@ -337,6 +337,38 @@ GROUPS: dict[str, Words] = {
     "again": Words("again, once more, one more time, another time, over again",
                    ["फिर से", "दोबारा", "एक बार और", "एक बार फिर", "एक बार फिर से", "ફરીથી", "ફરી", "ફરી વાર", "ફરી એક વાર", "બીજી વાર", "dobara", "farithi"]),
     # Said before the real request, to explain it.
+    "whatsapp": Words("whatsapp, whats app, wp, watsapp, whatsap", ["व्हाट्सएप", "व्हाट्सऐप", "वाट्सएप", "व्हाट्सप्प", "वॉट्सऐप", "વોટ્સએપ", "વ્હોટ્સએપ", "વોટસએપ", "વોટ્સેપ", "whatsapp", "wp", "watsapp", "whatsap"]),
+    "message": Words("message, msg, text message, whatsapp message, text", ["मैसेज", "मेसेज", "संदेश", "મેસેજ", "સંદેશો", "સંદેશ", "message", "msg", "masej"]),
+    "saying": Words("saying, that, saying that, that says, which says, with the text", ["कि", "કે", "ki", "ke", "लिखकर", "લખીને"]),
+    "remind": Words(
+        "remind me, remind me to, remind me that, remind me about, give me a reminder, set a reminder, set a reminder to, set a reminder for, add a reminder, add a reminder to, "
+        "set me a reminder, set me a reminder to",
+        [f"{word} {form}" for word, forms in (("याद", verb("दिला करा करवा")), ("યાદ", verb("", "કરાવ અપાવ દેવડાવ"))) for form in forms]
+        + with_do("रिमाइंड", "રિમાઇન્ડ", "remind") + ["रिमाइंडर लगाओ", "रिमाइंडर लगा दो", "रिमाइंडर सेट करो", "रिमाइंडर लगाना", "રિમાઇન્ડર મૂકો", "રિમાઇન્ડર સેટ કરો", "રિમાઇન્ડર મૂકી દો",
+                                                      "reminder lagao", "reminder set karo", "reminder muko"]),
+    "reminder": Words("reminder, reminders, all reminders, my reminders, the reminder", ["रिमाइंडर", "રિમાઇન્ડર", "રીમાઇન્ડર", "reminder", "reminders"]),
+    "timer": Words("timer, a timer, countdown, the timer", ["टाइमर", "ટાઇમર", "ટાઈમર", "timer"]),
+    "alarm": Words("alarm, an alarm, the alarm", ["अलार्म", "એલાર્મ", "અલાર્મ", "alarm"]),
+    "wake": Words("wake me, wake me up", verb("जगा उठा", "જગાડ ઉઠાડ")),
+    "setup": Words("set, set up, start, put, make, create, begin", ["लगाओ", "लगा दो", "लगाना", "लगा देना", "लगाइए", "रखो", "रख दो", "मुको", "મૂકો", "મૂકી દો", "મૂકજો", "લગાવો", "લગાવી દો", "રાખો",
+                                                                  "રાખજો", "lagao", "laga do", "muko", "muki do", "rakho", "lagavo"]
+                   + with_do("set", "सेट", "સેટ", "start", "स्टार्ट", "સ્ટાર્ટ", "चालू", "ચાલુ", "शुरू", "શરૂ")),
+    "after": Words("in, after", ["बाद", "के बाद", "में", "પછી", "માં", "બાદ", "baad", "ke baad", "bad", "pachi", "pachhi", "me", "ma"]),
+    "cancel": Words("cancel, stop, delete, remove, clear, turn off", with_do("cancel", "कैंसिल", "કેન્સલ", "रद्द", "રદ", "बंद", "બંધ", "stop") + verb("हटा", "હટાવ કાઢ") + ["કાઢી નાખો", "kadhi nakho"]),
+    "install": Words("install, get, download and install", with_do("install", "इंस्टॉल", "ઇન્સ્ટોલ", "ઇન્સ્ટૉલ", "इन्स्टॉल")),
+    "download": Words("download", with_do("download", "डाउनलोड", "ડાઉનલોડ")),
+    "appword": Words("app, application, software, game, the app, program", ["ऐप", "एप", "एप्लीकेशन", "सॉफ्टवेयर", "गेम", "એપ", "એપ્લિકેશન", "સોફ્ટવેર", "ગેમ", "app", "software", "game"]),
+    "bin": Words("recycle bin, the recycle bin, bin, trash, the trash, dustbin", ["रीसायकल बिन", "रिसाइकल बिन", "रिसायकल बिन", "રિસાયકલ બિન", "રીસાયકલ બિન", "कचरा पेटी", "કચરાપેટી", "recycle bin"]),
+    "howmuch": Words("how much, how many", [*every_gender("कितन", "કેટલ"), "kitna", "kitne", "kitni", "ketla", "ketlu", "ketli", "क्या", "શું", "kya", "shu"]),
+    "makes": Words("is, are, equals, makes, equal to, is equal to", ["होता है", "होते हैं", "होगा", "होंगे", "हुआ", "हुए", "है", "हैं", "बनता है", "થાય", "થાય છે", "થશે", "થયા", "થયું", "છે", "hota hai", "hote hain",
+                                                                  "hoga", "hai", "thay", "thay che", "thase", "thaya", "che"]),
+    "newest": Words("latest, newest, last, most recent, recent, last downloaded, latest downloaded, recently downloaded, newly downloaded",
+                    [*every_gender("सबसे नय", "સૌથી નવ", "છેલ્લ"), "सबसे नई", "लेटेस्ट", "आखिरी", "लास्ट", "अभी वाली", "अभी डाउनलोड की हुई", "आखिरी डाउनलोड की हुई", "લેટેસ્ટ", "છેલ્લે ડાઉનલોડ કરેલી", "છેલ્લી ડાઉનલોડ કરેલી",
+                     "હમણાં ડાઉનલોડ કરેલી", "latest", "last", "sabse nayi", "aakhri", "chelli", "chhelli"]),
+    "private": Words("incognito, private, inprivate, incognito mode, private browsing, private mode", ["इनकॉग्निटो", "इनकॉग्निटो मोड", "प्राइवेट", "ઇન્કોગ્નિટો", "ઇનકોગ્નિટો", "પ્રાઇવેટ", "incognito", "private"]),
+    "translate": Words("translate", with_do("translate", "ट्रांसलेट", "ટ્રાન્સલેટ", "अनुवाद", "અનુવાદ", "ભાષાંતર")),
+    "readout": Words("read, read out, read aloud, read out loud, read to me, read me", verb("पढ़ सुना", "વાંચ સંભળાવ") + ["पढ़कर सुनाओ", "पढ़ के सुनाओ", "पढ़कर बताओ", "વાંચીને સંભળાવો", "વાંચી સંભળાવો",
+                                                                                                "padhkar sunao", "padh ke sunao", "vanchi sambhlavo", "vanchine sambhlavo"]),
     "remark": Words(
         "oops, sorry, wrong, that was wrong, my mistake, not this, not that, no not that, that's wrong, no no, oh no",
         ["गलती हो गई", "गलत हो गया", "अरे नहीं", "ये नहीं", "यह नहीं", "नहीं नहीं", "ये नहीं चाहिए", "सॉरी", "ભૂલ થઈ ગઈ", "ભૂલ થઈ", "ખોટું થઈ ગયું", "આ નહીં", "ના ના",

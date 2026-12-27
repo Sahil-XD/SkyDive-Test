@@ -349,7 +349,10 @@ class Window(QWidget):
 
     def _build_help(self, page: _Page) -> None:
         page.begin(self.t("help"), self.t("help_lead"))
-        for topic, rules in groupby(RULES, key=lambda r: r.topic):
+        topics: dict[str, list[Any]] = {name: [] for name in ("open", "message", "search", "type", "remind", "ask")}  # the most wanted first
+        for one in RULES:
+            topics.setdefault(one.topic, []).append(one)
+        for topic, rules in topics.items():
             chosen = [e for r in rules if (e := self._example(r.examples))]
             if not chosen:
                 continue

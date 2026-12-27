@@ -54,6 +54,7 @@ TEXT: dict[str, tuple[str, str, str]] = {
     "topic_click": ("Clicking", "क्लिक करना", "ક્લિક કરવું"), "topic_scroll": ("Scrolling", "स्क्रोल करना", "સ્ક્રોલ કરવું"),
     "topic_type": ("Writing", "लिखना", "લખવું"), "topic_sound": ("Sound and screen", "आवाज़ और स्क्रीन", "અવાજ અને સ્ક્રીન"),
     "topic_computer": ("The computer", "कंप्यूटर", "કમ્પ્યુટર"), "topic_ask": ("Asking", "पूछना", "પૂછવું"),
+    "topic_message": ("Messages", "मैसेज", "મેસેજ"), "topic_remind": ("Reminders and timers", "रिमाइंडर और टाइमर", "રિમાઇન્ડર અને ટાઇમર"),
     "topic_files": ("Files and folders", "फाइलें और फोल्डर", "ફાઇલો અને ફોલ્ડર"), "topic_teach": ("Learning how", "सीखना", "શીખવું"),
     "topic_routines": ("Undo and routines", "वापस करना और रूटीन", "પાછું કરવું અને રૂટિન"), "topic_ishara": ("Ishara itself", "इशारा खुद", "ઇશારા પોતે"),
     # Settings

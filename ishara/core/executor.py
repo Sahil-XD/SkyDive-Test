@@ -8,20 +8,24 @@ from __future__ import annotations
 
 import logging
 import re
+import shutil
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
-from ..desktop.base import Control, Desktop, Picture, Problem, Rect, Snapshot, Window
+from ..desktop.base import LINKS, Control, Desktop, Picture, Problem, Rect, Snapshot, Window
 from ..language import names
-from ..language.replies import folder_name, reply, say_date, say_time
+from ..language.amounts import show_number, show_sum, work_out
+from ..language.replies import folder_name, reply, say_date, say_time, say_when
+from ..language.text import script_of
 from . import files, match
 from .actions import FOLDERS, Action
 from .events import Events
-from .guard import AI
+from .guard import AI, FILE_BOX
 from .private import HIDDEN, is_private
 from .shortcuts import canonical, plain_text, shown
 from .wording import shorten
@@ -95,8 +99,9 @@ _SPEEDS = {"slow": 0.75, "normal": 0.22, "fast": 0.0}  # seconds Ishara's pointe
 
 
 # These look first at what exactly they are about to do, and then ask the guard.
-_CHECK_THEMSELVES = {"open", "open_file", "close_window", "click", "click_at", "type_text", "clear_text", "press_keys", "delete_file", "power"}
+_CHECK_THEMSELVES = {"open", "open_file", "open_newest", "close_window", "click", "click_at", "type_text", "clear_text", "press_keys", "delete_file", "power", "empty_bin"}
 _MOST_PRESSES = 50
+_LONGEST_READING = 4000  # letters, about five minutes
 
 
 class Executor:
@@ -486,6 +491,57 @@ class Executor:
 
         return undo
 
+    # A new file, through the program's own window for saving -----------------------------------
+
+    def do_save_as(self, action: Action, context: Context) -> Outcome:
+        window = self._window(None)
+        name = files.check_name(action["name"])
+        path = str(self.desktop.folder(action["where"]) / name) if action.get("where") else name
+        ways = ("f12", "ctrl+shift+s", "ctrl+s") if window.app in ("winword", "excel", "powerpnt") else ("ctrl+shift+s", "ctrl+s")
+        box = next((found for keys in ways if (found := self._save_box(keys, context))), None)
+        if box is None:
+            raise Problem("no_save_window")
+        dialog = self.desktop.active_window()
+        if not self.desktop.write_text(box, path):
+            self.desktop.focus(box)
+            self.desktop.press_keys("ctrl+a")
+            self.desktop.type_text(path)
+        button = next((c for c in self.desktop.snapshot().controls if c.role in ("button", "split button")
+                       and (c.key == "1" or match.clean_name(c.name).lower() in ("save", "सहेजें", "સાચવો"))), None)
+        if button is None or not self.desktop.press(button):
+            self.desktop.press_keys("enter")
+        end = time.monotonic() + 4
+        while time.monotonic() < end:
+            context.pause(0.1)
+            now = self.desktop.active_window()
+            if now is None or dialog is None or now.handle != dialog.handle:
+                if now is not None and now.handle != window.handle and now.pid == window.pid and now.kind == "#32770":
+                    break  # another question, such as whether to replace the file
+                return Outcome("saved_as", {"name": name})
+        return Outcome("save_asks", answer=True)
+
+    def _save_box(self, keys: str, context: Context) -> Control | None:
+        """Press a shortcut and wait for the box in which the name of the file goes."""
+        self.desktop.press_keys(keys)
+        end = time.monotonic() + 2.5
+        while True:
+            for control in self.desktop.snapshot().controls:
+                if control.role == "text box" and (FILE_BOX.search(control.name) or control.key == "FileNameControlHost"):
+                    return control
+            if time.monotonic() > end:
+                return None
+            context.pause(0.1)
+
+    def do_write_message(self, action: Action, context: Context) -> Outcome:
+        """Hand a text to WhatsApp, which then asks who should get it. Ishara never chooses that, and never sends it."""
+        text = plain_text(action["text"]).strip()
+        if len(text) > 1500:
+            raise Problem("too_long")
+        address = LINKS[0] if self.desktop.app_exists("whatsapp") else LINKS[1]
+        self.desktop.open_link(address + quote(text), "WhatsApp")
+        who = action.get("to")
+        return Outcome("message_ready_for" if who else "message_ready", {"name": who}, answer=True)
+
     def do_clear_text(self, action: Action, context: Context) -> Outcome:
         window = self._window(None)
         box = self._text_box(action.get("target"), context)
@@ -600,14 +656,32 @@ class Executor:
 
     def do_power(self, action: Action, context: Context) -> Outcome:
         context.check(action, None)
-        command = action["command"]
-        self.desktop.power(command)
+        command, seconds = action["command"], action.get("seconds")
+        if command == "cancel":
+            if not self.desktop.cancel_power():
+                raise Problem("nothing_to_cancel")
+            return Outcome("power_cancel")
+        self.desktop.power(command, seconds)
         undo = None
         if command in ("restart", "shutdown"):
             def undo() -> None:
                 if not self.desktop.cancel_power():
                     raise Problem("cannot_undo", what="")
+        if command == "shutdown" and seconds:
+            now = datetime.now()
+            return Outcome("power_shutdown_later", {"time": say_when(now + timedelta(seconds=seconds), now, context.language)}, undo, answer=True)
         return Outcome(f"power_{command}", {"seconds": 20}, undo, answer=command in ("restart", "shutdown"))
+
+    def do_get_app(self, action: Action, context: Context) -> Outcome:
+        self.desktop.open_link(LINKS[2] + quote(action["name"]), "Microsoft Store")
+        return Outcome("store_searched", {"name": action["name"]}, answer=True)
+
+    def do_empty_bin(self, action: Action, context: Context) -> Outcome:
+        if self.desktop.bin_count() == 0:
+            return Outcome("bin_was_empty")
+        context.check(action, None)
+        self.desktop.empty_bin()
+        return Outcome("bin_emptied")
 
     # Files --------------------------------------------------------------------------------------------------------
 
@@ -629,6 +703,18 @@ class Executor:
 
     def do_open_file(self, action: Action, context: Context) -> Outcome:
         return self._open_path(self._file(action["name"], None, folders=False), "open_file", context)
+
+    def do_open_newest(self, action: Action, context: Context) -> Outcome:
+        where = action["where"]
+        if where == "screenshots":
+            pictures = self.desktop.folder("pictures")
+            own = [p for p in pictures.glob("Screenshot*") if p.is_file()] if pictures.is_dir() else []
+            path = max([p for p in (files.newest(pictures / "Screenshots"), *own) if p], key=lambda p: p.stat().st_mtime, default=None)
+        else:
+            path = files.newest(self.desktop.folder(where))
+        if path is None:
+            raise Problem("file_not_found", name=folder_name(where, context.language))
+        return self._open_path(path, "open_file", context)
 
     def _target_folder(self, where: str | None) -> tuple[Path, str]:
         if where:
@@ -700,6 +786,9 @@ class Executor:
         if what == "clipboard":
             text = self.desktop.clipboard().strip()
             return Outcome("clipboard", {"text": shorten(text, 200)}, answer=True) if text else Outcome("clipboard_empty", answer=True)
+        if what == "storage":
+            space = shutil.disk_usage(Path.home())
+            return Outcome("storage", {"free": round(space.free / 1e9), "total": round(space.total / 1e9)}, answer=True)
         window = self.desktop.active_window()
         if window is None:
             return Outcome("window_none", answer=True)
@@ -709,6 +798,28 @@ class Executor:
                   if match.usable(c) and c.enabled and 1 < len(c.name) <= 40 and c.role != "document"]
         items = list(dict.fromkeys(labels))[:12]
         return Outcome("screen", {"name": window.title, "items": ", ".join(items)}, answer=True)
+
+    def do_calculate(self, action: Action, context: Context) -> Outcome:
+        try:
+            result = work_out(action["sum"])
+        except ZeroDivisionError:
+            raise Problem("divide_by_zero") from None
+        except ValueError:
+            raise Problem("failed") from None
+        return Outcome("sum", {"sum": show_sum(action["sum"]), "result": show_number(result)}, answer=True)
+
+    def do_read_aloud(self, action: Action, context: Context) -> Outcome:
+        text = self.desktop.selected_text().strip()
+        if not text:
+            pages = [c for c in self.desktop.snapshot().controls if c.role in ("document", "text box") and not is_private(c) and c.rect.area]
+            for page in sorted(pages, key=lambda c: -c.rect.area)[:2]:
+                if text := (self.desktop.read_text(page) or "").strip():
+                    break
+        if not text:
+            raise Problem("nothing_to_read")
+        text = " ".join(text.split())[:_LONGEST_READING]
+        self.events.emit("read", text=text, language=script_of(text))
+        return Outcome("reading", {"text": shorten(text, 90)})
 
     def do_say(self, action: Action, context: Context) -> Outcome:
         self.events.emit("say", text=action["text"], language=context.language, tone="answer")
@@ -746,8 +857,6 @@ def _move_back(now: Path, before: Path) -> Callable[[], None]:
 
 
 def _move_across_drives(source: Path, target: Path) -> None:
-    import shutil
-
     shutil.move(str(source), str(target))
 
 

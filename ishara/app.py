@@ -27,6 +27,7 @@ from .core.events import Event
 from .core.history import History
 from .core.keys import Keys
 from .core.match import names_on_screen
+from .core.reminders import Reminders
 from .core.routines import Routines
 from .core.settings import Settings, data_folder
 from .desktop.base import Desktop, Problem
@@ -75,7 +76,7 @@ class App(QObject):
         self.history = History(folder / "history.jsonl", self.settings.keep_history_days)
         self.routines = Routines(folder / "routines.json")
         self.keys = Keys(folder / "keys.json")
-        self.engine = Engine(desktop, self.settings, self.history, self.routines)
+        self.engine = Engine(desktop, self.settings, self.history, self.routines, reminders=Reminders(folder / "reminders.json"))
         self.engine.events.listen(self.happened.emit)
         self.engine.brain = self._make_brain()
         self.listener: Listener | None = None
@@ -98,6 +99,9 @@ class App(QObject):
         self._start_watching()
         self._make_tray()
         self._connect()
+        self._ringing = QTimer(self, interval=6500)
+        self._ringing.timeout.connect(self._ring)
+        self._rings = 0
         self._keep_ears_open = QTimer(self, interval=2000)
         self._keep_ears_open.timeout.connect(self._listen_while_working)
         self._load_speech()
@@ -168,6 +172,7 @@ class App(QObject):
         self.panel.resume.connect(self.engine.resume)
         self.panel.open_window.connect(lambda: self.show_page("history"))
         self.panel.dismissed.connect(lambda: self.listener and self.listener.stop())
+        self.panel.dismissed.connect(self._on_hush)
         self.panel.came.connect(self.puck.hide)  # one set of dots at a time
         self.panel.gone.connect(lambda: self.puck.setVisible(self.settings.setup_done))
         self.puck.clicked.connect(self.talk)
@@ -175,6 +180,7 @@ class App(QObject):
 
     def start(self) -> None:
         self.tray.show()
+        self.engine.reminders.start()
         if self.settings.setup_done:
             self.puck.show()
         else:
@@ -403,6 +409,32 @@ class App(QObject):
 
     def _on_clear(self) -> None:
         self.overlay.clear()
+
+    def _on_read(self, text: str, language: str) -> None:
+        self.speaker.say(text, language)
+
+    def _on_hush(self) -> None:
+        self.speaker.stop()
+        self._ringing.stop()
+
+    def _on_reminder(self, text: str, language: str) -> None:
+        """Heard, seen on top of everything, and kept by Windows for somebody who is away."""
+        self.panel.appear()
+        if not self.engine.is_waiting:
+            self.panel.set_steps([])
+            self.panel.show_heard(text)
+        self.panel.fade_after(60)
+        self.tray.showMessage(APP_NAME, text, app_icon(), 20_000)
+        self._rings = 3
+        self._ring()
+        self._ringing.start()
+        QTimer.singleShot(2500, lambda: self.speaker.say(text, language))
+
+    def _ring(self) -> None:
+        self._rings -= 1
+        self.desktop.chime()
+        if self._rings <= 0:
+            self._ringing.stop()
 
     def _on_lesson(self, title: str, step: int, total: int, text: str) -> None:
         self.panel.show_lesson(text, step, total)

@@ -92,9 +92,9 @@ def web_page(desktop, tmp_path):
     # Ishara opens web addresses only, and not files by way of a browser.
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietPages, directory=str(tmp_path)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    opened = desktop.open_url(f"http://127.0.0.1:{server.server_port}/page.html", "google chrome")
-    assert opened.window
-    assert until(lambda: "Ishara test page" in (desktop.active_window() or opened.window).title, 20)
+    desktop.open_url(f"http://127.0.0.1:{server.server_port}/page.html", "google chrome")
+    # The first start of Chrome on a new machine can take longer than Ishara waits for a window.
+    assert until(lambda: (w := desktop.active_window()) and "Ishara test page" in w.title, 40)
     yield desktop.active_window()
     kill("chrome.exe")
     server.shutdown()

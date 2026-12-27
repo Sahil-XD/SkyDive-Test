@@ -61,6 +61,21 @@ THINGS = {
 }
 ROUTINES = {"en": "morning, study, work, college, evening, project, music", "hi": "सुबह, पढ़ाई, काम, कॉलेज, शाम, प्रोजेक्ट",
             "gu": "સવાર, અભ્યાસ, કામ, કૉલેજ, સાંજ, પ્રોજેક્ટ"}
+PEOPLE = {"en": "mummy, papa, mom, dad, my brother, my sister, my friend, rahul, priya, amit", "hi": "मम्मी, पापा, भाई, दीदी, दोस्त, राहुल, प्रिया, अमित, सर",
+          "gu": "મમ્મી, પપ્પા, ભાઈ, બહેન, મિત્ર, રાહુલ, પ્રિયા, અમિત, સર"}
+MESSAGES = {"en": "hello, good morning, i will be late, i have reached, happy birthday, call me, where are you, thank you, i am coming",
+            "hi": "नमस्ते, मैं देर से आऊंगा, मैं पहुंच गया, जन्मदिन मुबारक, मुझे फोन करो, मैं आ रहा हूं, आप कहां हो, धन्यवाद",
+            "gu": "કેમ છો, હું મોડો આવીશ, હું પહોંચી ગયો, મને ફોન કરો, હું આવું છું, તમે ક્યાં છો, આભાર"}
+REMINDERS = {"en": "call mummy, drink water, submit the assignment, take medicine, study, pay the fees, go to class, charge the phone",
+             "hi": "दवाई लेना, पानी पीना, मम्मी को फोन करना, पढ़ाई करना, फीस भरना, क्लास जाना, काम करना",
+             "gu": "દવા લેવાનું, પાણી પીવાનું, મમ્મીને ફોન કરવાનું, ભણવાનું, ફી ભરવાનું, ક્લાસમાં જવાનું, કામ કરવાનું"}
+# {} is a number. The first list is for durations, the second for times of day, the third for sums.
+AMOUNTS = {"en": ("{} minutes, {} minutes, {} seconds, {} hours, one hour, one minute, half an hour, an hour", "{} a m, {} p m, {} o'clock, {} in the morning, {} in the evening",
+                  "{} times {}, {} plus {}, {} minus {}, {} divided by {}, {} percent of {}, {} into {}"),
+           "hi": ("{} मिनट, {} मिनट, {} सेकंड, {} घंटे, एक घंटे, एक मिनट, आधे घंटे, डेढ़ घंटे", "सुबह {} बजे, शाम {} बजे, रात {} बजे, {} बजे, कल सुबह {} बजे",
+                  "{} गुणा {}, {} प्लस {}, {} माइनस {}, {} भाग {}, {} जोड़ {}, {} का {} प्रतिशत, {} का {} परसेंट"),
+           "gu": ("{} મિનિટ, {} મિનિટ, {} સેકન્ડ, {} કલાક, એક કલાક, એક મિનિટ, અડધા કલાક, દોઢ કલાક", "સવારે {} વાગે, સાંજે {} વાગે, રાત્રે {} વાગે, {} વાગે, કાલે સવારે {} વાગે",
+                  "{} ગુણ્યા {}, {} વત્તા {}, {} ઓછા {}, {} ભાગ્યા {}, {} પ્લસ {}, {} ના {} ટકા")}
 MENUS = {"en": "file, edit, view, insert, format, tools, help, start", "hi": "फाइल, एडिट, व्यू, इन्सर्ट, फॉर्मेट, हेल्प, स्टार्ट",
          "gu": "ફાઇલ, એડિટ, વ્યૂ, ઇન્સર્ટ, ફોર્મેટ, હેલ્પ, સ્ટાર્ટ"}
 CONTROLS = {"en": "first, second, third, link, button, video, photo, picture, result, tab, option, search box, name box",
@@ -175,6 +190,7 @@ class Builder:
         self.labels = spelled(v for v in self._label_lists())
         self.things, self.routines, self.menus, self.controls, self.queries, self.writing = (
             spelled([split(t[language])]) for t in (THINGS, ROUTINES, MENUS, CONTROLS, QUERIES, WRITING))
+        self.people, self.messages, self.reminders = (spelled([split(t[language])]) for t in (PEOPLE, MESSAGES, REMINDERS))
         index = LANGUAGES.index(language)
         self.tasks = spelled([[lesson.title[index] for lesson in LESSONS]])
         self.numbers = {n: w for n in range(101) if (w := self.speller.spell(number_word(n, language) or ""))}
@@ -281,7 +297,31 @@ class Builder:
             self._options[id(group)] = sorted(found, key=lambda p: found[p])[:14]
         return self._options[id(group)]
 
+    def _amounts(self, kind: str) -> list[str]:
+        """A few durations, times or sums, with other numbers each time."""
+        which = ("duration", "clock", "sum").index(kind)
+        usual = [(2, 3, 5, 10, 15, 20, 25, 30, 40, 45, 50), tuple(range(1, 13)), tuple(range(2, 101))][which]
+        made = []
+        for frame in split(AMOUNTS[self.language][which]):
+            for _ in range(3):
+                filled = re.sub(r"\{\}", lambda _: number_word(self.random.choice(usual), self.language) or "", frame)
+                if spelled := self.speller.spell(filled):
+                    made.append(spelled)
+        return made
+
     def _fill(self, slot: Slot, rule: str) -> list[str]:
+        if slot.kind in ("duration", "clock", "sum"):
+            return self._amounts(slot.kind)
+        if slot.kind in ("who", "one"):
+            return self.people if slot.kind == "who" else [p for p in self.people if " " not in p]
+        if slot.kind == "tongue":
+            return self.languages
+        if slot.kind == "text" and rule.startswith(("write_message", "translate")):
+            return self.messages
+        if slot.kind == "text" and rule.startswith("remind"):
+            return self.reminders
+        if rule == "get_app":
+            return self.apps
         if slot.kind == "number":
             wanted = range(1, 60) if "number" in rule else range(1, 11) if rule in ("undo_several", "wait", "save_last_steps", "press_keys_times") else range(0, 101, 5)
             return [self.numbers[n] for n in wanted if n in self.numbers]

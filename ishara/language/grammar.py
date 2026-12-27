@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..core.actions import Action
-from . import names
+from . import amounts, names
 from .labels import translations
 from .numbers import parse_number, parse_ordinal
 from .patterns import Pattern
@@ -113,10 +113,20 @@ def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> A
     raw = source[tokens[0].start:tokens[-1].end]
     if kind == "text":
         return None if tokens[0].is_break else raw
+    if kind == "sum":  # "12,500 + 300": here a comma belongs to a number
+        return amounts.read_sum(raw, language) if len(tokens) <= 16 else None
     if any(t.is_break for t in tokens):
         return None
     if kind == "number":
         return parse_number(tokens, language)
+    if kind == "duration":
+        return amounts.read_duration(tokens, language)
+    if kind == "clock":
+        return amounts.read_clock(tokens, language)
+    if kind in ("who", "one"):
+        return _person(tokens, raw) if len(tokens) <= (1 if kind == "one" else 4) else None
+    if kind == "tongue":
+        return _TONGUES.get(normalize(raw))
     if kind == "filename":
         name = tidy(raw)
         return name if names.is_file_name(name) and len(tokens) <= 8 else None
@@ -148,6 +158,28 @@ def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> A
     if kind == "language":
         return _LANGUAGES.get(normalize(name))
     raise ValueError(f"unknown slot kind {kind}")
+
+
+_NOT_IN_PEOPLE = {"i", "i'm", "i'll", "we", "you", "he", "she", "it", "am", "is", "are", "have", "has", "will", "was", "that", "saying", "to", "and", "at", "in", "on",
+                  "मैं", "हम", "कि", "હું", "અમે", "કે", "main", "hum", "hu", "ki", "message", "मैसेज", "મેસેજ", "whatsapp"}
+
+
+def _person(tokens: Sequence[Token], raw: str) -> str | None:
+    """Somebody to write to: "my brother", "राहुल भाई"."""
+    name = tidy(raw)
+    if any(t.text in _NOT_IN_PEOPLE for t in tokens):
+        return None  # "mummy i have reached" is a name and the beginning of what to write
+    if not name or is_known(name) or _holds_a_verb(raw) or _is_all_verb(raw) or all(t.text in _SMALL or t.text in _POINTING for t in tokens):
+        return None
+    return name
+
+
+# Languages that Google Translate knows, by what people here call them.
+_TONGUES = {word: code for code, words in {
+    "en": "english angrezi अंग्रेजी अंग्रेज़ी इंग्लिश અંગ્રેજી ઇંગ્લિશ", "hi": "hindi हिंदी हिन्दी હિન્દી હિંદી", "gu": "gujarati गुजराती ગુજરાતી",
+    "mr": "marathi मराठी મરાઠી", "sa": "sanskrit संस्कृत સંસ્કૃત", "pa": "punjabi पंजाबी પંજાબી", "bn": "bengali बंगाली બંગાળી", "ta": "tamil तमिल તમિલ",
+    "te": "telugu तेलुगु તેલુગુ", "ur": "urdu उर्दू ઉર્દૂ", "fr": "french फ्रेंच ફ્રેન્ચ", "de": "german जर्मन જર્મન", "es": "spanish स्पेनिश સ્પેનિશ",
+    "ja": "japanese जापानी જાપાની", "ar": "arabic अरबी અરબી"}.items() for word in words.split()}
 
 
 def _asks_how(tokens: Sequence[Token]) -> bool:

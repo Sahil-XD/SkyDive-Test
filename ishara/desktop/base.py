@@ -123,6 +123,11 @@ class Picture:
     top: int = 0
 
 
+# The only addresses besides web pages that Ishara hands to Windows. Such an address
+# starts a program, so nothing else gets through, wherever it comes from.
+LINKS = ("whatsapp://send?text=", "https://wa.me/?text=", "ms-windows-store://search/?query=")
+
+
 class Desktop(ABC):
     """A computer that can be looked at and operated."""
 
@@ -208,6 +213,10 @@ class Desktop(ABC):
     @abstractmethod
     def open_settings(self, address: str) -> Opened: ...
 
+    @abstractmethod
+    def open_link(self, address: str, name: str) -> Opened:
+        """Hand something over to WhatsApp or the Microsoft Store. No other kind of address is taken."""
+
     # Controls ------------------------------------------------------------------------
     @abstractmethod
     def press(self, control: Control) -> bool:
@@ -221,6 +230,10 @@ class Desktop(ABC):
 
     @abstractmethod
     def read_text(self, control: Control) -> str | None: ...
+
+    @abstractmethod
+    def selected_text(self) -> str:
+        """What is marked in the program in front. Empty if nothing is, or if it does not say."""
 
     @abstractmethod
     def write_text(self, control: Control, text: str) -> bool:
@@ -269,7 +282,7 @@ class Desktop(ABC):
     def set_dark_mode(self, on: bool) -> None: ...
 
     @abstractmethod
-    def power(self, command: str) -> None: ...
+    def power(self, command: str, seconds: int | None = None) -> None: ...
 
     @abstractmethod
     def cancel_power(self) -> bool: ...
@@ -298,6 +311,16 @@ class Desktop(ABC):
 
     @abstractmethod
     def unrecycle(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def bin_count(self) -> int:
+        """How many things are in the Recycle Bin."""
+
+    @abstractmethod
+    def empty_bin(self) -> None: ...
+
+    def chime(self) -> None:  # noqa: B027 - optional
+        """A sound that a reminder is due."""
 
     def close_all(self) -> None:  # noqa: B027 - optional
         """Release resources when Ishara exits."""

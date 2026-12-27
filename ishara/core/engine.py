@@ -14,13 +14,15 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from ..desktop.base import Control, Desktop, Picture, Problem, Snapshot, Window
-from ..language import quick
+from ..language import chat, quick
+from ..language.amounts import next_time
 from ..language.numbers import parse_number
 from ..language.parser import Parsed, parse
-from ..language.replies import reply
+from ..language.replies import reply, say_when
 from ..language.text import tokenize
 from . import match
 from .actions import Action, Risk
@@ -29,6 +31,7 @@ from .executor import Blocked, Cancelled, Context, Declined, Executor, NeedsChoi
 from .guard import AI, PERSON, ROUTINE, Situation, judge
 from .history import DECLINED, DONE, FAILED, UNDONE, Entry, History
 from .private import HIDDEN, SECRET_BOX, is_private
+from .reminders import Reminder, Reminders
 from .routines import NOT_IN_ROUTINES, Routines
 from .settings import Settings
 from .teach import Teacher
@@ -73,11 +76,14 @@ class _Question:
 
 class Engine:
     def __init__(self, desktop: Desktop, settings: Settings, history: History | None = None, routines: Routines | None = None,
-                 events: Events | None = None, brain: Brain | None = None, watcher: Watching | None = None) -> None:
+                 events: Events | None = None, brain: Brain | None = None, watcher: Watching | None = None,
+                 reminders: Reminders | None = None) -> None:
         self.desktop, self.settings = desktop, settings
         self.history, self.routines = history or History(), routines or Routines()
         self.events = events or Events()
         self.brain, self.watcher = brain, watcher
+        self.reminders = reminders or Reminders()
+        self.reminders.on_due = self._on_due
         self.executor = Executor(desktop, self.events, lambda: settings.speed)
         self.teacher = Teacher(self)
         self.language = settings.language
@@ -141,6 +147,7 @@ class Engine:
         with self._wake:
             self._wake.notify_all()
         self.events.emit("clear")
+        self.events.emit("hush")
         self._labels = {}
         self.events.emit("numbers", items=[])
         if not busy:
@@ -188,6 +195,7 @@ class Engine:
         return done.wait(timeout)
 
     def close(self) -> None:
+        self.reminders.close()
         self._stop.set()
         self._forget_jobs()
         self._jobs.put(None)
@@ -342,8 +350,16 @@ class Engine:
         if parsed.understood:
             self._run(parsed.actions, text, language)
             return
+        if answer := chat.small_talk(text):
+            self.events.emit("request", text=text, language=language)
+            self._say(answer, "answer")
+            return
         if self.brain and self.brain.available:
             self._think(text, language, early)
+            return
+        if not parsed.clauses and chat.is_question(text):
+            if self._run([Action("web_search", {"query": text.strip(" ?")})], text, language, quiet=True):
+                self._say("searched_instead", "answer")
             return
         # Without AI, do the part that is clear only if it is harmless on its own.
         # "close it but save first" must not turn into "close it".
@@ -564,7 +580,11 @@ class Engine:
             raise Blocked(verdict.reason, verdict.details, verdict.try_again)
         if control and control.rect.area:
             self.events.emit("ring", rect=control.rect, label="")
-        answer = self.ask(reply(verdict.reason, self.language, **verdict.details))
+        details = dict(verdict.details)
+        if seconds := details.get("seconds"):
+            now = datetime.now()
+            details["time"] = say_when(now + timedelta(seconds=seconds), now, self.language)
+        answer = self.ask(reply(verdict.reason, self.language, **details))
         self.events.emit("clear")
         if answer != "yes":
             raise Declined(answered=answer is not None)
@@ -640,6 +660,56 @@ class Engine:
                 self._say("undone", what=entry.text)
         except Problem as exc:
             self._say(exc.key, "problem", **exc.details)
+
+    def _own_write_message(self, action: Action) -> Outcome | None:
+        """Ask what to write when only the person was named. The rest is a step like any other."""
+        if action["text"].strip():
+            return None
+        text = self.ask(reply("ask_message", self.language), "name", timeout=90)
+        if not text:
+            raise Declined(answered=text is not None)
+        full = Action("write_message", {**action.params, "text": text})
+        outcome = self._external(full, self.context())
+        outcome.lasting = full
+        return outcome
+
+    # --- Reminders, which need no computer to be operated -----------------------------------------------------------
+
+    def _own_remind(self, action: Action) -> Outcome:
+        now, text = datetime.now(), action.get("text", "").strip()
+        try:
+            when = now + timedelta(seconds=action["seconds"]) if action.get("seconds") else next_time(action.get("at") or "", now)
+        except (ValueError, OverflowError):
+            raise Problem("bad_time") from None
+        made = self.reminders.add(when.timestamp(), text)
+        self.events.emit("reminders")
+        return Outcome("reminder_set" if text else "timer_set", {"time": say_when(when, now, self.language), "text": text},
+                       lambda: self.reminders.remove(made), answer=True)
+
+    def _own_cancel_reminders(self, action: Action) -> Outcome:
+        items = self.reminders.items
+        if not items:
+            return Outcome("reminders_none")
+        self.reminders.remove(*items)
+        return Outcome("reminders_cancelled", {"items": self._list(items)}, lambda: self.reminders.put_back(items))
+
+    def _own_tell(self, action: Action) -> Outcome | None:
+        if action["what"] != "reminders":
+            return None
+        items = self.reminders.items
+        return Outcome("reminders_list", {"items": self._list(items)}, answer=True) if items else Outcome("reminders_none", answer=True)
+
+    def _list(self, items: list[Reminder]) -> str:
+        now = datetime.now()
+        return "; ".join(" ".join(filter(None, (say_when(datetime.fromtimestamp(r.when), now, self.language), r.text))) for r in items[:8])
+
+    def _on_due(self, reminder: Reminder, late: bool) -> None:
+        """Comes on a thread of its own, at any moment, so it only announces."""
+        language = self.settings.language_for(self.settings.language)
+        key = "timer_due" if not reminder.text else "reminder_late" if late else "reminder_due"
+        if late and not reminder.text:
+            return  # a timer that ran out while the computer was off
+        self.events.emit("reminder", text=reply(key, language, text=reminder.text), language=language)
 
     def _own_repeat(self, action: Action) -> Outcome:
         if self._last_plan is None:

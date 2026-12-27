@@ -16,7 +16,10 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from ..core.actions import Action
-from . import names
+from . import (
+    everyday,  # noqa: F401 - adds its rules to the others
+    names,
+)
 from .grammar import RULES, Rule, convert, is_known, open_target
 from .patterns import Index, Match, Pattern, Words
 from .text import Token, edit_similarity, roman, script_of, tokenize
@@ -497,7 +500,7 @@ def _match_clause(source: str, tokens: list[Token], start: int, end: int, langua
 # Rules whose names are given by the person, so they may be anything.
 _TITLED = {"create_folder", "create_folder_in", "create_folder_there", "rename", "save_routine", "save_last_steps", "run_routine", "delete_routine", "name_it", "type_into"}
 _STRONG = [GROUPS[name] for name in ("open", "close", "minimize", "maximize", "scroll", "type", "save", "copy", "paste", "screenshot")]
-_ANY = [*_STRONG, *(GROUPS[name] for name in ("look", "takeout", "print", "delete", "send", "press", "click", "select", "restart", "switch"))]
+_ANY = [*_STRONG, *(GROUPS[name] for name in ("look", "takeout", "print", "delete", "send", "press", "click", "select", "restart", "switch", "install", "download", "translate"))]
 _IN_PROGRESS = re.compile(r"(?:रहा|रही|रहे|गया|गई|गए|લાગ્યું|રહ્યો|રહી|રહ્યું|ગયું|ગઈ|ગયો)\s+(?:है|हैं|था|थी|छे|છે|હતું)(?:\s|$)|(?<!\S)(?:raha|rahi|rahe|gaya|gayi|gai)\s+(?:hai|hain|hu|hoon|h|che|chhe)(?:\s|$)")
 
 

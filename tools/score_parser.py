@@ -93,6 +93,16 @@ def same_step(got: dict, want: dict) -> bool:
     return True
 
 
+# Learned after the phrases were written. Their authors could only answer "leave that to
+# the AI" for such requests, so they can no longer be marked, neither as right nor as wrong.
+LEARNED_LATER = {"write_message", "remind", "cancel_reminders", "calculate", "get_app", "save_as", "open_newest", "empty_bin", "read_aloud"}
+
+
+def is_out_of_date(row: dict) -> bool:
+    parsed = parse(row["text"], LANGUAGE[row["lang"]])
+    return not row["expect"] and parsed.understood and any(a.name in LEARNED_LATER for a in parsed.actions)
+
+
 def is_right(row: dict) -> bool:
     parsed = parse(row["text"], LANGUAGE[row["lang"]])
     if not row["expect"]:
@@ -115,7 +125,8 @@ def main() -> None:
     rows = all_rows()
     for title, half in (("practice", [r for r in rows if not is_exam(r)]), ("exam", [r for r in rows if is_exam(r)])):
         total, right, wrong = Counter(), Counter(), 0
-        for row in half:
+        left_out = [row for row in half if is_out_of_date(row)]
+        for row in [row for row in half if row not in left_out]:
             group = row["lang"] if row["expect"] else "left to AI"
             total[group] += 1
             if is_right(row):
@@ -128,7 +139,8 @@ def main() -> None:
                 print(f"{row['id']:>3} {row['text']}\n      want {want}\n      got  {[str(a) for a in parsed.actions]} {parsed.rest!r}")
         everything = f"{sum(right.values())}/{sum(total.values())} = {100 * sum(right.values()) / sum(total.values()):.0f}%"
         print(f"{title:9} {everything:15}", "  ".join(f"{g} {right[g]}/{total[g]}" for g in sorted(total)))
-        print(f"          of the others, {wrong} would have done something else, and {sum(total.values()) - sum(right.values()) - wrong} were not understood")
+        print(f"          of the others, {wrong} would have done something else, and {sum(total.values()) - sum(right.values()) - wrong} were not understood"
+              + (f". {len(left_out)} left out: learned since" if left_out else ""))
 
 
 if __name__ == "__main__":

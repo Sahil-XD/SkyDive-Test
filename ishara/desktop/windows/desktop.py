@@ -12,7 +12,7 @@ from typing import Any
 
 import mss
 
-from ..base import Control, Desktop, Opened, Picture, Problem, Rect, Snapshot, Window
+from ..base import LINKS, Control, Desktop, Opened, Picture, Problem, Rect, Snapshot, Window
 from . import api, apps, keyboard_mouse, recycle, system, toplevel
 from .api import user32
 from .controls import Controls
@@ -329,6 +329,11 @@ class WindowsDesktop(Desktop):
         window = self._start("Settings", lambda: api.shell_open("ms-settings:" + address), "settings", 6.0)
         return Opened("Settings", window or existing, was_open=existing is not None)
 
+    def open_link(self, address: str, name: str) -> Opened:
+        if not address.startswith(LINKS):
+            raise Problem("blocked_address")
+        return Opened(name, self._start(name, lambda: api.shell_open(address), name.lower(), 8.0))
+
     # Controls ------------------------------------------------------------------------------
 
     def press(self, control: Control) -> bool:
@@ -360,6 +365,9 @@ class WindowsDesktop(Desktop):
 
     def read_text(self, control: Control) -> str | None:
         return self.controls.read_text(control)
+
+    def selected_text(self) -> str:
+        return self.controls.selection()
 
     def write_text(self, control: Control, text: str) -> bool:
         return self.controls.write_text(control, text)
@@ -434,8 +442,8 @@ class WindowsDesktop(Desktop):
     def set_dark_mode(self, on: bool) -> None:
         system.set_dark_mode(on)
 
-    def power(self, command: str) -> None:
-        system.power(command)
+    def power(self, command: str, seconds: int | None = None) -> None:
+        system.power(command, seconds)
 
     def cancel_power(self) -> bool:
         return system.cancel_power()
@@ -463,6 +471,15 @@ class WindowsDesktop(Desktop):
 
     def unrecycle(self, path: Path) -> bool:
         return recycle.unrecycle(path)
+
+    def bin_count(self) -> int:
+        return recycle.bin_count()
+
+    def empty_bin(self) -> None:
+        recycle.empty_bin()
+
+    def chime(self) -> None:
+        system.chime()
 
     def close_all(self) -> None:
         self.controls.close()

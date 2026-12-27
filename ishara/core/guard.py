@@ -90,7 +90,7 @@ _SECURITY = re.compile(
     r"વાયરસ|સુરક્ષા|ફાયરવોલ", re.I)
 _MESSAGE_BOX = re.compile(r"\b(?:message|messages|reply|replies|comment|chat|write to|say something)\b|संदेश|मैसेज|जवाब|टिप्पणी|સંદેશ|મેસેજ|જવાબ|ટિપ્પણી", re.I)
 _SEARCH_BOX = re.compile(r"search|find|खोज|सर्च|ढूंढ|શોધ|સર્ચ", re.I)
-_FILE_BOX = re.compile(r"file ?name|(?:फ़ा|फा)इल (?:का )?नाम|ફાઇલ(?:નું)? નામ", re.I)
+FILE_BOX = re.compile(r"file ?name|(?:फ़ा|फा)इल (?:का )?नाम|ફાઇલ(?:નું)? નામ", re.I)
 
 # Documents, pictures, music and films only show something when opened. Anything
 # else may start a program, and new kinds of those keep appearing, so the list is
@@ -105,7 +105,8 @@ def is_document(name: str) -> bool:
 
 # Nothing on the computer changes, so careful mode need not ask about these.
 ONLY_LOOKING = {"tell", "say", "wait", "scroll", "point_at", "show_numbers", "hide_numbers", "undo", "show_panel", "teach",
-                "set_language", "dictation", "repeat", "run_routine", "save_routine", "record_routine"}  # fmt: skip
+                "set_language", "dictation", "repeat", "run_routine", "save_routine", "record_routine", "calculate", "read_aloud", "remind",
+                "cancel_reminders"}  # fmt: skip
 
 
 def judge(action: Action, situation: Situation, careful: bool = False) -> Verdict:
@@ -119,7 +120,17 @@ def judge(action: Action, situation: Situation, careful: bool = False) -> Verdic
 def _judge(action: Action, at: Situation) -> Verdict:
     name = action.name
     if name == "power":
-        return Verdict(Risk.CONFIRM, f"ask_{action['command']}") if action["command"] in ("shutdown", "restart", "signout") else SAFE
+        if action["command"] not in ("shutdown", "restart", "signout"):
+            return SAFE
+        if action["command"] == "shutdown" and (seconds := action.get("seconds")):
+            return Verdict(Risk.CONFIRM, "ask_shutdown_later", {"seconds": seconds})
+        return Verdict(Risk.CONFIRM, f"ask_{action['command']}")
+    if name == "empty_bin":
+        return Verdict(Risk.CONFIRM, "ask_empty_bin")
+    if name == "write_message" and at.origin == AI:
+        return Verdict(Risk.CONFIRM, "ask_write_message", {"text": _both_ends(action["text"], 300)})
+    if name == "save_as" and at.origin == AI and PurePath(action["name"]).suffix and not is_document(action["name"]):
+        return Verdict(Risk.BLOCK, "blocked_program")
     if name == "close_window" and action.get("name") == "all":
         return Verdict(Risk.CONFIRM, "ask_close_all", {"count": at.window_count})
     if name == "delete_file":
@@ -159,7 +170,7 @@ def _judge_typing(action: Action, at: Situation) -> Verdict:
             return Verdict(Risk.CONFIRM, "ask_command", {"text": _both_ends(text)})
         return SAFE
     if at.origin == AI and action.name == "type_text":
-        if control is not None and (_FILE_BOX.search(control.name) or control.key in ("FileNameControlHost", "1001", "1148")
+        if control is not None and (FILE_BOX.search(control.name) or control.key in ("FileNameControlHost", "1001", "1148")
                                     or (window is not None and window.kind == _DIALOG)):
             # A script saved in the right place runs by itself at the next start.
             if re.search(r"[\\/:%]", text) or (PurePath(text.strip(' "')).suffix and not is_document(text.strip(' "'))):

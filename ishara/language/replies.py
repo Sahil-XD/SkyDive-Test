@@ -91,6 +91,40 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
     "screen": ("{name} is open. You can use {items}", "{name} खुला है। आप इनका इस्तेमाल कर सकते हैं: {items}",
                "{name} ખુલ્લું છે. તમે આ વાપરી શકો છો: {items}"),
     # Undo and routines ----------------------------------------------------------------------------------
+    "sum": ("{sum} = {result}", "{sum} = {result}", "{sum} = {result}"),
+    "storage": ("{free} GB of {total} GB are free", "{total} GB में से {free} GB जगह खाली है", "{total} GBમાંથી {free} GB જગ્યા ખાલી છે"),
+    "reading": ("Reading: {text}", "पढ़कर सुनाया जा रहा है: {text}", "વાંચીને સંભળાવાય છે: {text}"),
+    "nothing_to_read": ("I found no text to read here. Select some, and ask again", "यहाँ पढ़ने के लिए कुछ नहीं मिला। कुछ सिलेक्ट करके फिर बोलिए",
+                        "અહીં વાંચવા માટે કંઈ મળ્યું નથી. કંઈક સિલેક્ટ કરીને ફરીથી કહો"),
+    "message_ready": ("The message is ready in WhatsApp. Choose who gets it, then press Send", "मैसेज WhatsApp में तैयार है। किसे भेजना है वह चुनिए, फिर Send दबाइए",
+                      "મેસેજ WhatsAppમાં તૈયાર છે. કોને મોકલવો છે તે પસંદ કરો, પછી Send દબાવો"),
+    "message_ready_for": ("The message is ready in WhatsApp. Choose {name} there, then press Send", "मैसेज WhatsApp में तैयार है। वहाँ {name} चुनिए, फिर Send दबाइए",
+                          "મેસેજ WhatsAppમાં તૈયાર છે. ત્યાં {name} પસંદ કરો, પછી Send દબાવો"),
+    "ask_message": ("What should the message say?", "मैसेज में क्या लिखना है?", "મેસેજમાં શું લખવું છે?"),
+    "store_searched": ("Here is “{name}” in the Microsoft Store. Check who made it before you install it", "Microsoft Store में “{name}” यह रहा। इंस्टॉल करने से पहले देखिए कि किसने बनाया है",
+                       "Microsoft Storeમાં “{name}” આ રહ્યું. ઇન્સ્ટોલ કરતાં પહેલાં જુઓ કે કોણે બનાવ્યું છે"),
+    "reminder_set": ("I will remind you {time}: {text}", "{time} याद दिलाया जाएगा: {text}", "{time} યાદ કરાવવામાં આવશે: {text}"),
+    "timer_set": ("The alarm rings {time}", "{time} अलार्म बजेगा", "{time} એલાર્મ વાગશે"),
+    "reminder_due": ("It is time: {text}", "समय हो गया: {text}", "સમય થઈ ગયો: {text}"),
+    "timer_due": ("Time is up", "समय पूरा हुआ", "સમય પૂરો થયો"),
+    "reminder_late": ("While Ishara was off, it was time for: {text}", "जब इशारा बंद था, तब इसका समय था: {text}", "જ્યારે ઇશારા બંધ હતું, ત્યારે આનો સમય હતો: {text}"),
+    "reminders_list": ("Set: {items}", "ये लगे हैं: {items}", "આ મૂકેલાં છે: {items}"),
+    "reminders_none": ("No timers or reminders are set", "कोई टाइमर या रिमाइंडर नहीं लगा है", "કોઈ ટાઇમર કે રિમાઇન્ડર મૂકેલું નથી"),
+    "reminders_cancelled": ("Cancelled: {items}", "रद्द किया: {items}", "રદ કર્યું: {items}"),
+    "bad_time": ("I did not understand the time. Say for example “in 10 minutes” or “at 6 pm”", "समय समझ नहीं आया। जैसे “10 मिनट बाद” या “शाम 6 बजे” बोलिए",
+                 "સમય સમજાયો નહીં. જેમ કે “10 મિનિટ પછી” અથવા “સાંજે 6 વાગે” કહો"),
+    "divide_by_zero": ("Nothing can be divided by zero", "शून्य से भाग नहीं दिया जा सकता", "શૂન્યથી ભાગાકાર થઈ શકતો નથી"),
+    "saved_as": ("Saved as {name}", "{name} नाम से सेव कर दिया", "{name} નામથી સેવ કર્યું"),
+    "save_asks": ("The Save window is asking something. Tell me which button to press", "सेव वाली विंडो कुछ पूछ रही है। बताइए कौन सा बटन दबाना है",
+                  "સેવ કરવાની વિન્ડો કંઈક પૂછે છે. કયું બટન દબાવવું તે કહો"),
+    "no_save_window": ("This program did not open a Save window", "इस प्रोग्राम ने सेव करने की विंडो नहीं खोली", "આ પ્રોગ્રામે સેવ કરવાની વિન્ડો ખોલી નહીં"),
+    "bin_emptied": ("The Recycle Bin is empty now", "रीसायकल बिन अब खाली है", "રિસાયકલ બિન હવે ખાલી છે"),
+    "bin_was_empty": ("The Recycle Bin was already empty", "रीसायकल बिन पहले से खाली था", "રિસાયકલ બિન પહેલેથી ખાલી હતું"),
+    "power_shutdown_later": ("Shutting down {time}. Say “cancel the shutdown” to stop it", "{time} कंप्यूटर बंद होगा। रोकने के लिए “शटडाउन रद्द करो” बोलिए",
+                             "{time} કમ્પ્યુટર બંધ થશે. રોકવા માટે “શટડાઉન રદ કરો” કહો"),
+    "power_cancel": ("The computer stays on", "कंप्यूटर चालू रहेगा", "કમ્પ્યુટર ચાલુ રહેશે"),
+    "nothing_to_cancel": ("No shutdown was planned", "कोई शटडाउन तय नहीं था", "કોઈ શટડાઉન નક્કી નહોતું"),
+    "too_long": ("That is too long for one message", "यह एक मैसेज के लिए बहुत लंबा है", "આ એક મેસેજ માટે બહુ લાંબું છે"),
     "undone": ("Undone: {what}", "वापस कर दिया: {what}", "પાછું કર્યું: {what}"),
     "undone_many": ("Undid {count} steps", "{count} स्टेप वापस कर दिए", "{count} સ્ટેપ પાછાં કર્યાં"),
     "nothing_to_undo": ("There is nothing to undo", "वापस करने के लिए कुछ नहीं है", "પાછું કરવાનું કંઈ નથી"),
@@ -136,6 +170,15 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
     "waited": ("Waited", "इंतज़ार किया", "રાહ જોઈ"),
     "not_understood": ("I didn't understand “{text}”. Say “help” to see what works", "“{text}” समझ नहीं आया। क्या-क्या बोल सकते हैं, यह देखने के लिए “मदद” बोलिए",
                        "“{text}” સમજાયું નહીં. શું શું બોલી શકાય તે જોવા “મદદ” બોલો"),
+    "searched_instead": ("I can't answer that myself, so I looked it up on the web", "इसका जवाब मेरे पास नहीं है, इसलिए वेब पर खोजा है",
+                         "આનો જવાબ મારી પાસે નથી, એટલે વેબ પર શોધ્યું છે"),
+    "chat_hello": ("Hello. What should be done?", "नमस्ते। क्या करना है?", "નમસ્તે. શું કરવું છે?"),
+    "chat_fine": ("All well, thank you. What should be done?", "सब ठीक है, धन्यवाद। क्या करना है?", "મજામાં, આભાર. શું કરવું છે?"),
+    "chat_welcome": ("You are welcome", "आपका स्वागत है", "તમારું સ્વાગત છે"),
+    "chat_who": ("I am Ishara, a program that operates this computer for you and can teach you to do it yourself. Say “help” to see what works",
+                 "मेरा नाम इशारा है। इस कंप्यूटर के काम आपके कहने पर होते हैं, और उन्हें खुद करना भी सीखा जा सकता है। “मदद” बोलिए",
+                 "મારું નામ ઇશારા છે. આ કમ્પ્યુટરનાં કામ તમારા કહેવાથી થાય છે, અને તે જાતે કરવાનું પણ શીખી શકાય છે. “મદદ” કહો"),
+    "chat_bye": ("Goodbye", "फिर मिलेंगे", "આવજો"),
     "needs_ai": ("“{text}” needs an AI model. You can add one in Settings", "“{text}” के लिए AI मॉडल चाहिए। उसे सेटिंग में जोड़ सकते हैं",
                  "“{text}” માટે AI મોડેલ જોઈએ. તેને સેટિંગમાં ઉમેરી શકો છો"),
     "which_one": ("I found {count}. Which number?", "{count} मिले। कौन सा नंबर?", "{count} મળ્યાં. કયો નંબર?"),
@@ -151,6 +194,9 @@ MESSAGES: dict[str, tuple[str, str, str]] = {
                   "“{name}” દબાવવું એટલે કોઈ વાતની હા પાડવી કે મંજૂરી આપવી. દબાવીએ?"),
     "ask_lose_work": ("“{name}” may throw away work. Press it?", "“{name}” दबाने से आपका काम मिट सकता है। दबाएं?", "“{name}” દબાવવાથી તમારું કામ જતું રહી શકે છે. દબાવીએ?"),
     "ask_shutdown": ("Shut down the computer?", "कंप्यूटर बंद करें?", "કમ્પ્યુટર બંધ કરીએ?"),
+    "ask_shutdown_later": ("Shut down the computer {time}?", "{time} कंप्यूटर बंद करें?", "{time} કમ્પ્યુટર બંધ કરીએ?"),
+    "ask_empty_bin": ("Delete everything in the Recycle Bin for good?", "रीसायकल बिन में जो कुछ है उसे हमेशा के लिए डिलीट करें?", "રિસાયકલ બિનમાં જે કંઈ છે તે હંમેશ માટે ડિલીટ કરીએ?"),
+    "ask_write_message": ("Put this message into WhatsApp? “{text}”", "यह मैसेज WhatsApp में डालें? “{text}”", "આ મેસેજ WhatsAppમાં મૂકીએ? “{text}”"),
     "ask_restart": ("Restart the computer?", "कंप्यूटर रीस्टार्ट करें?", "કમ્પ્યુટર રીસ્ટાર્ટ કરીએ?"),
     "ask_signout": ("Sign out? Open programs will close", "साइन आउट करें? खुले प्रोग्राम बंद हो जाएंगे", "સાઇન આઉટ કરીએ? ખુલ્લા પ્રોગ્રામ બંધ થઈ જશે"),
     "ask_close_all": ("Close all {count} windows?", "सभी {count} विंडो बंद करें?", "બધી {count} વિન્ડો બંધ કરીએ?"),
@@ -312,3 +358,21 @@ def say_time(moment: Any, language: str) -> str:
     if language == "en":
         return f"{hour}:{moment.minute:02d} {'AM' if moment.hour < 12 else 'PM'}"
     return f"{hour}:{moment.minute:02d}"
+
+
+_PARTS_OF_DAY = {  # until which hour, and what it is called
+    "hi": ((4, "रात"), (12, "सुबह"), (16, "दोपहर"), (20, "शाम"), (24, "रात")),
+    "gu": ((4, "રાત્રે"), (12, "સવારે"), (16, "બપોરે"), (20, "સાંજે"), (24, "રાત્રે")),
+}
+
+
+def say_when(moment: Any, now: Any, language: str) -> str:
+    """ "at 5:30 PM", "tomorrow at 7:00 AM", "कल सुबह 7:00 बजे"."""
+    days = (moment.date() - now.date()).days
+    if language == "en":
+        day = "" if days == 0 else "tomorrow " if days == 1 else f"on {moment.day} {_MONTHS['en'][moment.month - 1]} "
+        return f"{day}at {say_time(moment, 'en')}"
+    language = language if language in LANGUAGES else "hi"
+    part = next(name for until, name in _PARTS_OF_DAY[language] if moment.hour < until)
+    day = "" if days == 0 else {"hi": "कल ", "gu": "કાલે "}[language] if days == 1 else f"{moment.day} {_MONTHS[language][moment.month - 1]} "
+    return f"{day}{part} {say_time(moment, language)} {'बजे' if language == 'hi' else 'વાગે'}"
