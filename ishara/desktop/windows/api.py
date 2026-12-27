@@ -102,6 +102,10 @@ for _name, _result, *_arguments in (
     ("SendInput", w.UINT, w.UINT, ctypes.POINTER(INPUT), ctypes.c_int),
     ("MapVirtualKeyW", w.UINT, w.UINT, w.UINT),
     ("VkKeyScanW", ctypes.c_short, w.WCHAR),
+    ("VkKeyScanExW", ctypes.c_short, w.WCHAR, ctypes.c_void_p),
+    ("MapVirtualKeyExW", w.UINT, w.UINT, w.UINT, ctypes.c_void_p),
+    ("GetKeyboardLayout", ctypes.c_void_p, w.DWORD),
+    ("GetKeyState", ctypes.c_short, ctypes.c_int),
     ("GetAsyncKeyState", ctypes.c_short, ctypes.c_int),
     ("GetCursorPos", w.BOOL, ctypes.POINTER(w.POINT)),
     ("SetCursorPos", w.BOOL, ctypes.c_int, ctypes.c_int),
@@ -117,6 +121,9 @@ for _name, _result, *_arguments in (
     ("EmptyClipboard", w.BOOL),
     ("GetClipboardData", w.HANDLE, w.UINT),
     ("SetClipboardData", w.HANDLE, w.UINT, w.HANDLE),
+    ("EnumClipboardFormats", w.UINT, w.UINT),
+    ("RegisterClipboardFormatW", w.UINT, w.LPCWSTR),
+    ("GetClipboardSequenceNumber", w.DWORD),
     ("SetProcessDpiAwarenessContext", w.BOOL, ctypes.c_void_p),
 ):
     _declare(user32, _name, _result, *_arguments)
@@ -130,6 +137,7 @@ for _name, _result, *_arguments in (
     ("GlobalLock", w.LPVOID, w.HGLOBAL),
     ("GlobalUnlock", w.BOOL, w.HGLOBAL),
     ("GlobalFree", w.HGLOBAL, w.HGLOBAL),
+    ("GlobalSize", ctypes.c_size_t, w.HGLOBAL),
     ("GetSystemPowerStatus", w.BOOL, ctypes.POINTER(SYSTEM_POWER_STATUS)),
 ):
     _declare(kernel32, _name, _result, *_arguments)

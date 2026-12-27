@@ -6,6 +6,8 @@ programs, so run them on a test machine or when you are not using the computer:
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -17,35 +19,73 @@ if sys.platform != "win32":
     collect_ignore_glob = ["*"]
 
 OUTPUT = Path("test-output/windows")
+_computer = None
 
 
 @pytest.fixture(scope="session")
 def desktop():
+    global _computer
     from ishara.desktop.windows.desktop import WindowsDesktop
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    computer = WindowsDesktop()
-    for window in computer.windows():
-        computer.set_window_state(window, "minimize")
-    yield computer
-    computer.close_all()
+    _computer = WindowsDesktop()
+    for window in _computer.windows():
+        _computer.set_window_state(window, "minimize")
+    yield _computer
+    _computer.close_all()
 
 
-@pytest.fixture(autouse=True)
-def photograph(request, desktop):
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
     """Leave a picture of the screen after every test, for people to look at."""
-    yield
-    name = request.node.name.replace("[", "-").replace("]", "")
-    desktop.save_picture(OUTPUT / f"{name}.png")
+    try:
+        return (yield)
+    finally:
+        if _computer:
+            name = "".join(c if c.isalnum() or c in "-_" else "-" for c in item.name)[:90]
+            _computer.save_picture(OUTPUT / f"{name}.png")
+
+
+def forget_notepad() -> None:
+    """Close Notepad and drop what it would bring back next time."""
+    kill("notepad.exe")
+    state = Path(os.environ["LOCALAPPDATA"]) / "Packages/Microsoft.WindowsNotepad_8wekyb3d8bbwe/LocalState"
+    for name in ("TabState", "WindowState"):
+        shutil.rmtree(state / name, ignore_errors=True)
 
 
 @pytest.fixture
 def notepad(desktop):
-    kill("notepad.exe")
+    forget_notepad()
     opened = desktop.open_app("notepad")
     assert opened.window, "Notepad did not open"
     yield opened.window
-    kill("notepad.exe")
+    forget_notepad()
+
+
+PAGE = """<!doctype html><meta charset="utf-8"><title>Ishara test page</title>
+<style>body{font:18px sans-serif;margin:24px} input,button{font:inherit;margin:4px} .tall{height:2500px}</style>
+<h1>Test page</h1>
+<p><a href="#one" onclick="say('first link')">First link</a> <a href="#two" onclick="say('contact')">Contact us</a></p>
+<label>Name <input aria-label="Name" id="name"></label>
+<button onclick="say('saved ' + document.getElementById('name').value)">Save details</button>
+<label><input type="checkbox" onchange="say('box ' + this.checked)"> Remember me</label>
+<button onclick="say('sent')">Send</button> <button onclick="say('સાચવ્યું')">સાચવો</button>
+<p id="out">nothing yet</p><div class="tall"></div><p>The very end</p>
+<script>function say(t){document.getElementById('out').textContent = t; document.title = t}</script>"""
+
+
+@pytest.fixture
+def web_page(desktop, tmp_path):
+    """A page of our own in Chrome, so nothing depends on somebody's website."""
+    kill("chrome.exe")
+    path = tmp_path / "page.html"
+    path.write_text(PAGE, encoding="utf-8")
+    opened = desktop.open_url(path.as_uri(), "google chrome")
+    assert opened.window
+    assert until(lambda: "Ishara test page" in (desktop.active_window() or opened.window).title, 20)
+    yield desktop.active_window()
+    kill("chrome.exe")
 
 
 def kill(program: str) -> None:

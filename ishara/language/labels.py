@@ -63,7 +63,8 @@ continue: continue | कंटिन्यू, जारी रखें, आग
 accept: accept, i agree, agree, allow | एक्सेप्ट, स्वीकार करें, मंजूर, सहमत, अनुमति दें | એક્સેપ્ટ, સ્વીકારો, મંજૂર, સહમત, પરવાનગી આપો
 install: install | इंस्टॉल | ઇન્સ્ટોલ
 update: update | अपडेट | અપડેટ
-buy: buy, buy now, add to cart | खरीदें, खरीदो | ખરીદો | kharido
+buy: buy, buy now | खरीदें, खरीदो | ખરીદો | kharido
+add to cart: add to cart, add to bag | कार्ट में डालें, कार्ट में डालो | કાર્ટમાં ઉમેરો, કાર્ટમાં નાખો
 pay: pay, pay now | पे, भुगतान करें, पैसे दो | પે, ચૂકવો, પૈસા આપો | bhugtan
 name: name | नाम | નામ | naam, nam
 password: password | पासवर्ड | પાસવર્ડ

@@ -106,7 +106,7 @@ class Match:
 Converter = Callable[[str, Sequence[Token]], Any]
 # Slots of these kinds accept anything. The others check their words, so a match
 # there is as good as matching a word of the pattern itself.
-FREE = ("name", "text")
+FREE = ("name", "title", "text")
 
 
 class Pattern:

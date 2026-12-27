@@ -51,7 +51,9 @@ def test_menu_opens_and_its_entries_are_readable(desktop, notepad):
     assert desktop.press(named(before, "File", "menu item"))
     entry = until(lambda: next((c for c in desktop.snapshot().controls
                                 if c.role == "menu item" and c.name.lower().startswith("save as")), None))
-    assert entry, [c.name for c in desktop.snapshot().controls]
+    from ishara.desktop.windows import toplevel
+    assert entry, "\n".join(f"{toplevel.class_name(h)} {toplevel.process_id(h)} {toplevel.title(h)}" for h in toplevel.all_handles()
+                            if toplevel.user32.IsWindowVisible(h))
     print("\nmenu entry:", entry)
     desktop.press_keys("escape", 2)
 
@@ -173,18 +175,52 @@ def test_taskbar_and_desktop_are_readable(desktop):
     print("\ndesktop icons:", [c.name for c in icons.controls if c.role == "list item"])
 
 
-def test_web_page_links_can_be_followed(desktop):
-    opened = desktop.open_url("https://example.com", "google chrome")
-    assert opened.window
-    link = until(lambda: next((c for c in desktop.snapshot(opened.window).controls if c.role == "link"
-                               and c.name.lower().startswith(("more info", "learn more"))), None), 20)
-    assert link, [f"{c.role}:{c.name}" for c in desktop.snapshot(opened.window).controls][:80]
+def test_web_page_can_be_read_and_used(desktop, web_page):
+    link = until(lambda: named(desktop.snapshot(), "Contact us", "link"), 15)
+    assert link, "\n".join(f"{c.role}: {c.name}" for c in desktop.snapshot().controls)
     start = time.perf_counter()
-    count = len(desktop.snapshot(opened.window).controls)
-    print(f"\nread a browser window of {count} controls in {(time.perf_counter() - start) * 1000:.0f} ms")
+    count = len(desktop.snapshot().controls)
+    print(f"\nread {count} controls in {(time.perf_counter() - start) * 1000:.0f} ms (browser)")
     assert desktop.press(link)
-    assert until(lambda: "example" not in desktop.active_window().title.lower(), 15), desktop.active_window().title
-    kill("chrome.exe")
+    assert until(lambda: "contact" in desktop.active_window().title)
+    box = named(desktop.snapshot(), "Name", "text box")
+    desktop.focus(box)
+    desktop.type_text("રાહુલ")
+    assert until(lambda: desktop.read_text(box) == "રાહુલ"), desktop.read_text(box)
+    assert desktop.press(named(desktop.snapshot(), "Save details", "button"))
+    assert until(lambda: "saved રાહુલ" in desktop.active_window().title), desktop.active_window().title
+
+
+def test_web_page_scrolls_without_the_pointer(desktop, web_page):
+    from ishara.desktop.windows.keyboard_mouse import pointer
+
+    until(lambda: named(desktop.snapshot(), "Contact us", "link"), 15)
+    where = pointer()
+    desktop.scroll("bottom", None)
+    assert until(lambda: named(desktop.snapshot(), "The very end"))
+    assert not named(desktop.snapshot(), "Contact us", "link"), "it should have scrolled out of sight"
+    desktop.scroll("top", None)
+    assert until(lambda: named(desktop.snapshot(), "Contact us", "link"))
+    print("\npointer moved:", pointer() != where)
+
+
+def test_pasting_puts_the_clipboard_back(desktop, notepad):
+    desktop.set_clipboard("my own copied text")
+    desktop.type_text("ગુજરાતી")
+    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == "ગુજરાતી")
+    assert until(lambda: desktop.clipboard() == "my own copied text", 4)
+
+
+def test_new_notepad_starts_on_an_empty_page(desktop, notepad):
+    desktop.type_text("old notes")
+    desktop.close(notepad)
+    choice = next((c for c in desktop.snapshot().controls if c.name.lower() == "don't save"), None)
+    if choice:
+        desktop.press(choice)
+    until(lambda: desktop.find_window("notepad") is None)
+    opened = desktop.open_app("notepad")
+    print("\nneeded a new tab:", opened.new_tab)
+    assert not desktop.read_text(text_box(desktop.snapshot(opened.window)))
 
 
 def test_settings_page_opens(desktop):

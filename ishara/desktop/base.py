@@ -107,6 +107,7 @@ class Opened:
     name: str
     window: Window | None
     was_open: bool = False
+    new_tab: bool = False  # inside a window that was there before
 
 
 @dataclass(frozen=True)
@@ -215,7 +216,8 @@ class Desktop(ABC):
     def scroll(self, direction: str, amount: int | None) -> None: ...
 
     @abstractmethod
-    def type_text(self, text: str) -> None: ...
+    def type_text(self, text: str, slowly: bool = False) -> None:
+        """Type into whatever has the keyboard. slowly is for programs that lose letters."""
 
     @abstractmethod
     def press_keys(self, keys: str, count: int = 1) -> None: ...

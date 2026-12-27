@@ -75,25 +75,60 @@ def release_modifiers() -> None:
         _send([_key(c, up=True) for c in held])
 
 
-def type_text(text: str) -> None:
-    """Type any text, in any script, whatever the keyboard layout is."""
+def _keystrokes(text: str) -> list[INPUT] | None:
+    """The key presses that write this text, or None if the keyboard cannot.
+
+    Depends on the layout in use: a Gujarati layout has no Latin letters, and on
+    some layouts a quote mark waits for the next letter to combine with.
+    """
+    front = user32.GetForegroundWindow()
+    layout = user32.GetKeyboardLayout(user32.GetWindowThreadProcessId(front, None)) or 0
+    if layout & 0x3FF != 0x09:  # not an English layout
+        return None
+    caps = bool(user32.GetKeyState(0x14) & 1)
+    events: list[INPUT] = []
+    for char in text:
+        scan = user32.VkKeyScanExW(char, layout)
+        code, modifiers = scan & 0xFF, (scan >> 8) & 0xFF
+        if scan == -1 or modifiers not in (0, 1) or user32.MapVirtualKeyExW(code, 2, layout) & 0x80000000:
+            return None
+        shift = bool(modifiers) != (caps and char.isalpha())
+        press = [_key(code), _key(code, up=True)]
+        events += [_key(0x10), *press, _key(0x10, up=True)] if shift else press
+    return events
+
+
+def type_with_keys(text: str) -> bool:
+    """Type with ordinary key presses. False if this keyboard has no such letters."""
+    events = _keystrokes(text)
+    if events is None:
+        return False
     release_modifiers()
-    batch: list[INPUT] = []
+    for i in range(0, len(events), 24):
+        _send(events[i:i + 24])
+        time.sleep(0.006)
+    return True
+
+
+def type_letters(text: str, pause: float = 0.012) -> None:
+    """Send the letters themselves, whatever the keyboard. Works for any script.
+
+    Windows keeps only the latest such letter at hand, so a program that reads
+    them late gets the same one several times. Notepad in Windows 11 does this,
+    which is why each letter is given a moment.
+    """
+    release_modifiers()
     for char in text.replace("\r\n", "\n").replace("\r", "\n"):
         if char in "\n\t":
             code = 0x0D if char == "\n" else 0x09
-            batch += [_key(code), _key(code, up=True)]
+            _send([_key(code), _key(code, up=True)])
         else:
             data = char.encode("utf-16-le")
             for i in range(0, len(data), 2):
                 unit = int.from_bytes(data[i:i + 2], "little")
-                batch += [INPUT(type=_KEYBOARD, ki=KEYBDINPUT(0, unit, _UNICODE | up, 0, 0)) for up in (0, _KEYUP)]
-        if len(batch) >= 16:
-            _send(batch)
-            batch = []
-            time.sleep(0.008)  # some programs drop letters that arrive faster
-    if batch:
-        _send(batch)
+                _send([INPUT(type=_KEYBOARD, ki=KEYBDINPUT(0, unit, _UNICODE | up, 0, 0)) for up in (0, _KEYUP)])
+                time.sleep(pause)
+        time.sleep(pause)
 
 
 def pointer() -> tuple[int, int]:

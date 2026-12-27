@@ -16,6 +16,20 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
+  logic:
+    name: Logic
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install --quiet -e . pytest pytest-xdist pytest-timeout
+      - run: python -m pytest tests --ignore tests/windows -q -n 4 --timeout 30
+
   desktop:
     name: Real desktop (${{ matrix.os }})
     strategy:
@@ -34,7 +48,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
-        run: python -m pip install --quiet -e . pytest
+        run: python -m pip install --quiet -e . pytest pytest-timeout
       - name: Skip the welcome screens that a new Windows user gets
         shell: pwsh
         run: |
@@ -42,7 +56,7 @@ jobs:
           New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
           reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Edge /v HideFirstRunExperience /t REG_DWORD /d 1 /f
       - name: Drive real programs
-        run: python -m pytest tests/windows -v -s --durations=8
+        run: python -m pytest tests/windows -v -s --timeout 180 --durations=8
       - uses: actions/upload-artifact@v5
         if: always()
         with:

@@ -17,12 +17,15 @@ from .controls import Controls
 
 log = logging.getLogger(__name__)
 
+# These run what is pasted, or treat Ctrl+V as something else.
+_TERMINALS = {"cmd", "powershell", "pwsh", "windowsterminal", "conhost", "openconsole", "mintty", "wsl", "putty"}
 
 class WindowsDesktop(Desktop):
     def __init__(self) -> None:
         api.use_real_pixels()
         self.controls = Controls()
         self.apps = apps.Apps()
+        self.paster = system.Paster()
 
     # Looking ----------------------------------------------------------------------
 
@@ -157,7 +160,36 @@ class WindowsDesktop(Desktop):
         if existing and known not in apps.FRESH:
             self.activate(existing)
             return Opened(app.name, existing, was_open=True)
-        return Opened(app.name, self._start(app.name, lambda: self.apps.start(app), known))
+        before = {w.handle for w in self.windows()}
+        window = self._start(app.name, lambda: self.apps.start(app), known)
+        new_tab = self._make_blank(window, known) if window else False
+        return Opened(app.name, window, new_tab=new_tab or bool(window and window.handle in before))
+
+    def _make_blank(self, window: Window, known: str) -> bool:
+        """Get to an empty page. Returns True if that took a new tab.
+
+        Notepad in Windows 11 brings back what was written last time, and Office
+        first shows a page of templates. Neither is the place to start typing.
+        """
+        if known == "notepad":
+            controls = self.snapshot(window).controls
+            page = next((c for c in controls if c.role in ("document", "text box") and "write" in c.can), None)
+            if page and self.read_text(page) and any(c.role in ("tab", "tab list") for c in controls):
+                keyboard_mouse.press_keys("ctrl+n")
+                self.settle(1.5)
+                return True
+        elif known in ("word", "excel", "powerpoint"):
+            end = time.monotonic() + 6
+            while time.monotonic() < end:
+                blank = next((c for c in self.snapshot().controls if c.name.lower() in (
+                    "blank document", "blank workbook", "blank presentation")), None)
+                if blank and self.press(blank):
+                    self.settle(2.5)
+                    break
+                if any(c.role == "document" and "write" in c.can for c in self.snapshot().controls):
+                    break
+                time.sleep(0.3)
+        return False
 
     def _start(self, name: str, start: Any, known: str, patience: float = 12.0) -> Window | None:
         """Start something and wait for its window, which is what the next step needs."""
@@ -279,8 +311,14 @@ class WindowsDesktop(Desktop):
             self.on_pointer(*back)
         keyboard_mouse.move_pointer(*back)
 
-    def type_text(self, text: str) -> None:
-        keyboard_mouse.type_text(text)
+    def type_text(self, text: str, slowly: bool = False) -> None:
+        front = toplevel.describe(toplevel.foreground())
+        if slowly or front.app in _TERMINALS:
+            keyboard_mouse.type_letters(text)
+        elif "\n" in text or not keyboard_mouse.type_with_keys(text):
+            # Pasting is exact in every script, and lines arrive together
+            # instead of a chat program sending them one by one.
+            self.paster.paste(text)
 
     def press_keys(self, keys: str, count: int = 1) -> None:
         keyboard_mouse.press_keys(keys, count)

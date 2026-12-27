@@ -125,7 +125,8 @@ def _name_score(wanted: str, name: str) -> float:
 def score(control: Control, wanted: Wanted) -> float:
     label = normalize(clean_name(control.name))
     if wanted.names:
-        best = max(_name_score(name, label) for name in wanted.names)
+        # What was actually said counts for more than a translation of it.
+        best = max(_name_score(name, label) - 0.05 * (i > 0) for i, name in enumerate(wanted.names))
         if control.role in ("text box", "document", "dropdown") and not label and wanted.roles:
             best = max(best, 0.6)  # an unnamed box, when a box was asked for
     else:

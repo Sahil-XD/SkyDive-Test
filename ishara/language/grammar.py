@@ -88,6 +88,8 @@ def convert(kind: str, tokens: Sequence[Token], source: str, language: str) -> A
         return raw if _asks_how(tokens) else None
     if len(tokens) > 8:
         return None
+    if kind == "title":  # a name being given, so every word of it counts
+        return raw.strip(" \"'") or None
     name = tidy(raw)
     if kind == "name":
         return name or None
@@ -805,14 +807,14 @@ def tell_clipboard() -> list[Action]:
 topic("files")
 
 
-@rule("<make> (<a>) (<new>) <folder> (<named>) {x}", "{x} <named> (<a>) <folder> <make>", "(<a>) (<new>) <folder> <make> {x} (<named>)",
+@rule("<make> (<a>) (<new>) <folder> (<named>) {x:title}", "{x:title} <named> (<a>) <folder> <make>", "(<a>) (<new>) <folder> <make> {x:title} (<named>)",
       examples=["create a folder called college", "प्रोजेक्ट नाम का फोल्डर बनाओ", "કૉલેજ નામનું ફોલ્ડર બનાવો"], priority=2)
 def create_folder(x: str) -> list[Action]:
     return [Action("create_folder", {"name": x})]
 
 
-@rule("<make> (<a>) (<new>) <folder> (<named>) {x} <on> {f:folder}", "<make> (<a>) (<new>) <folder> <on> {f:folder} (<named>) {x}",
-      "{f:folder} (<on>) {x} <named> (<a>) <folder> <make>", "{x} <named> (<a>) <folder> {f:folder} (<on>) <make>",
+@rule("<make> (<a>) (<new>) <folder> (<named>) {x:title} <on> {f:folder}", "<make> (<a>) (<new>) <folder> <on> {f:folder} (<named>) {x:title}",
+      "{f:folder} (<on>) {x:title} <named> (<a>) <folder> <make>", "{x:title} <named> (<a>) <folder> {f:folder} (<on>) <make>",
       examples=["create a folder called notes on the desktop", "डेस्कटॉप पर काम नाम का फोल्डर बनाओ", "ડેસ્કટોપ પર કામ નામનું ફોલ્ડર બનાવો"], priority=4)
 def create_folder_in(x: str, f: str) -> list[Action]:
     return [Action("create_folder", {"name": x, "where": f})]
@@ -824,8 +826,8 @@ def create_folder_unnamed() -> list[Action]:
     return [Action("create_folder", {"name": "New folder"})]
 
 
-@rule("<rename> (<a>) (<file>|<folder>) {x} [to|as] {y}", "{x} (<file>|<folder>) (<ka>) [नाम|naam|nam|નામ|name] (बदलकर|badal kar|બદલીને|badalkar) {y} [<do>|<move>|<set>]",
-      "{x} (<ko>) {y} (<named>) <rename>",
+@rule("<rename> (<a>) (<file>|<folder>) {x} [to|as] {y:title}", "{x} (<file>|<folder>) (<ka>) [नाम|naam|nam|નામ|name] (बदलकर|badal kar|બદલીને|badalkar) {y:title} [<do>|<move>|<set>]",
+      "{x} (<ko>) {y:title} (<named>) <rename>",
       examples=["rename notes to final notes", "फोटो का नाम बदलकर पासपोर्ट करो", "ફોટોનું નામ પાસપોર્ટ કરો"], priority=3)
 def rename(x: str, y: str) -> list[Action]:
     return [Action("rename_file", {"name": x, "new_name": y})]
@@ -883,15 +885,15 @@ def repeat() -> list[Action]:
     return [Action("repeat")]
 
 
-@rule("[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) <routine> (<named>) {x}", "[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) {x} <routine>",
-      "[remember|store] [this|that|it|these|those] as {x}", "[<save>|<make>] (<a>) <routine> (as|<named>) {x}",
-      "[इसे|यह|આને|આ|ise|isko] {x} (<named>) (<routine>) [याद रखो|યાદ રાખો|yaad rakho|yad rakho|yaad rakhjo]", "{x} (<named>) (<ka>) <routine> [<make>|<save>]",
+@rule("[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) <routine> (<named>) {x:title}", "[<save>|remember|store|keep] [this|that|it|these|those] as (<a>) {x:title} <routine>",
+      "[remember|store] [this|that|it|these|those] as {x:title}", "[<save>|<make>] (<a>) <routine> (as|<named>) {x:title}",
+      "[इसे|यह|આને|આ|ise|isko] {x:title} (<named>) (<routine>) [याद रखो|યાદ રાખો|yaad rakho|yad rakho|yaad rakhjo]", "{x:title} (<named>) (<ka>) <routine> [<make>|<save>]",
       examples=["save this as a routine called study mode", "इसे पढ़ाई नाम से याद रखो", "સવાર નામનું રૂટિન બનાવો"], priority=5)
 def save_routine(x: str) -> list[Action]:
     return [Action("save_routine", {"name": x})]
 
 
-@rule("[<save>|remember|store|keep] (the) last {n:number} (<step>) as (<a>) (<routine>) (<named>) {x}", "[आखिरी|છેલ્લા|last|pichhle|पिछले] {n:number} (<step>) (<ko>) {x} (<named>) (<routine>) [<save>|याद रखो|યાદ રાખો]",
+@rule("[<save>|remember|store|keep] (the) last {n:number} (<step>) as (<a>) (<routine>) (<named>) {x:title}", "[आखिरी|છેલ્લા|last|pichhle|पिछले] {n:number} (<step>) (<ko>) {x:title} (<named>) (<routine>) [<save>|याद रखो|યાદ રાખો]",
       examples=["save the last 3 steps as morning setup", "पिछले तीन स्टेप सुबह नाम से सेव करो"], priority=7)
 def save_last_steps(n: int, x: str) -> list[Action]:
     return [Action("save_routine", {"name": x, "count": max(1, min(n, 100))})]

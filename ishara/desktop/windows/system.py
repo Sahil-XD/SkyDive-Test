@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import subprocess
+import threading
 import time
 import winreg
 from ctypes import POINTER, c_float, c_void_p
@@ -211,14 +212,93 @@ def clipboard() -> str:
             kernel32.GlobalUnlock(handle)
 
 
+def _put(format_: int, data: bytes) -> bool:
+    """Add one form of the content. The clipboard must be open."""
+    handle = kernel32.GlobalAlloc(0x0002, max(1, len(data)))
+    address = kernel32.GlobalLock(handle)
+    if not address:
+        return False
+    ctypes.memmove(address, data, len(data))
+    kernel32.GlobalUnlock(handle)
+    if not user32.SetClipboardData(format_, handle):
+        kernel32.GlobalFree(handle)
+        return False
+    return True
+
+
 def set_clipboard(text: str) -> None:
-    data = text.encode("utf-16-le") + b"\0\0"
     with _Clipboard():
         user32.EmptyClipboard()
-        handle = kernel32.GlobalAlloc(0x0002, len(data))
-        address = kernel32.GlobalLock(handle)
-        ctypes.memmove(address, data, len(data))
-        kernel32.GlobalUnlock(handle)
-        if not user32.SetClipboardData(_TEXT, handle):
-            kernel32.GlobalFree(handle)
+        if text and not _put(_TEXT, text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le") + b"\0\0"):
             raise Problem("clipboard_busy")
+
+
+# Forms that are not plain memory. Windows makes them again from the others.
+_NOT_MEMORY = {2, 3, 9, 14, 0x80, 0x81, 0x82, 0x83, 0x8E}
+_MOST_SAVED = 64 * 1024 * 1024
+
+
+def _save_clipboard() -> list[tuple[int, bytes]]:
+    """Everything on the clipboard: text, pictures, files, formatting."""
+    saved, total, format_ = [], 0, 0
+    with _Clipboard():
+        while format_ := user32.EnumClipboardFormats(format_):
+            if format_ in _NOT_MEMORY or 0x200 <= format_ <= 0x3FF:
+                continue
+            handle = user32.GetClipboardData(format_)
+            size = kernel32.GlobalSize(handle) if handle else 0
+            address = kernel32.GlobalLock(handle) if size else None
+            if not address:
+                continue
+            try:
+                total += size
+                if total > _MOST_SAVED:
+                    break
+                saved.append((format_, ctypes.string_at(address, size)))
+            finally:
+                kernel32.GlobalUnlock(handle)
+    return saved
+
+
+class Paster:
+    """Pastes text and then puts back whatever the person had copied."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._saved: list[tuple[int, bytes]] | None = None
+        self._ours = 0  # which change of the clipboard was made here
+        self._timer: threading.Timer | None = None
+
+    def paste(self, text: str) -> None:
+        with self._lock:
+            if self._timer:
+                self._timer.cancel()
+            if self._saved is None or user32.GetClipboardSequenceNumber() != self._ours:
+                self._saved = _save_clipboard()
+            with _Clipboard():
+                user32.EmptyClipboard()
+                _put(_TEXT, text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le") + b"\0\0")
+                # Keep it out of clipboard history and away from other devices.
+                for name in ("ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory",
+                             "CanUploadToCloudClipboard"):
+                    _put(user32.RegisterClipboardFormatW(name), bytes(4))
+            self._ours = user32.GetClipboardSequenceNumber()
+        press_keys("ctrl+v")
+        # The program fetches the text when it gets round to it, so leave it for a
+        # while. Putting the old content back too soon would paste that instead.
+        self._timer = threading.Timer(1.5, self.restore)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def restore(self) -> None:
+        with self._lock:
+            saved, self._saved = self._saved, None
+            if saved is None or user32.GetClipboardSequenceNumber() != self._ours:
+                return  # the person has copied something new in the meantime
+            try:
+                with _Clipboard():
+                    user32.EmptyClipboard()
+                    for format_, data in saved:
+                        _put(format_, data)
+            except Problem:
+                pass
