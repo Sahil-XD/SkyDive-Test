@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Build output
+build/
+dist/
+
+# Things Ishara creates while running: never commit these
+*.log
+history.jsonl
+settings.json
+keys.bin
+models/
+
+# Test output
+test-output/
+
+# Editors
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
