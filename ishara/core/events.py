@@ -35,6 +35,7 @@ class Event:
     dictation on
     language  code
     page      name                               open one of Ishara's own pages
+    own_window state                             close, minimize, maximize... Ishara's own window
     history, routines                            their contents changed
     usage     provider, model, input, output     tokens used by the AI
     """

@@ -437,3 +437,29 @@ def test_typing_never_lands_in_another_program(bench):
     b.computer.read_text = steal
     b.say("type private")
     assert not any("whatsapp: private" in d for d in b.computer.done)
+
+
+def test_garbled_text_is_noticed_and_typed_again(bench):
+    b = bench().say("open notepad")
+    b.computer.garble = lambda text, attempt: text if attempt else text.lower().replace("!", "1")
+    b.say("type Hello World!")
+    assert b.text == "Hello World!"
+    b.say("undo")
+    assert b.text == ""
+
+
+def test_same_words_twice_are_not_mistaken_for_the_first(bench):
+    b = bench().say("open notepad", "type hello")
+    b.computer.garble = lambda text, attempt: text if attempt else "hel"
+    b.say("type hello")
+    assert b.text == "hellohello"
+
+
+def test_close_means_isharas_window_while_it_is_in_front(bench):
+    b = bench().say("open notepad")
+    b.computer.ishara_in_front = True
+    b.say("close this window", "maximize")
+    assert [e.state for e in b.events if e.kind == "own_window"] == ["close", "maximize"]
+    assert b.computer.front.app == "notepad"
+    b.say("close notepad")
+    assert b.computer.front is None

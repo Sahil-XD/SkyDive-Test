@@ -190,7 +190,7 @@ def screenshot(name):
     import mss
     import mss.tools
 
-    with mss.mss() as grabber:
+    with mss.MSS() as grabber:
         shot = grabber.grab(grabber.monitors[0])
         mss.tools.to_png(shot.rgb, shot.size, output=str(OUT / f"{name}.png"))
         return list(shot.size)

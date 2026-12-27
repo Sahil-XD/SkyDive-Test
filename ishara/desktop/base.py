@@ -230,6 +230,10 @@ class Desktop(ABC):
     @abstractmethod
     def press_keys(self, keys: str, count: int = 1) -> None: ...
 
+    @abstractmethod
+    def own_window_in_front(self) -> bool:
+        """True while the person is using Ishara's own window."""
+
     # The computer itself ------------------------------------------------------------------
     @abstractmethod
     def volume(self) -> int | None: ...

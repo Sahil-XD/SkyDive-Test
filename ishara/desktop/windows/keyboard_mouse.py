@@ -75,52 +75,41 @@ def release_modifiers() -> None:
         _send([_key(c, up=True) for c in held])
 
 
-def _keystrokes(text: str) -> list[tuple[int, bool]] | None:
-    """The keys that write this text, each with whether it needs Shift.
-
-    None if the keyboard cannot write it.
+def _keystrokes(text: str) -> list[int] | None:
+    """The keys that write this text, or None if simple key presses cannot.
 
     Depends on the layout in use: a Gujarati layout has no Latin letters, and on
     some layouts a quote mark waits for the next letter to combine with.
+
+    Anything that needs Shift counts as not simple. A busy program can look at
+    Shift too early or too late, and "Hello World!" becomes "Hello WORLD1".
     """
     front = user32.GetForegroundWindow()
     layout = user32.GetKeyboardLayout(user32.GetWindowThreadProcessId(front, None)) or 0
     if layout & 0x3FF != 0x09:  # not an English layout
         return None
     caps = bool(user32.GetKeyState(0x14) & 1)
-    strokes: list[tuple[int, bool]] = []
+    strokes: list[int] = []
     for char in text:
         scan = user32.VkKeyScanExW(char, layout)
         code, modifiers = scan & 0xFF, (scan >> 8) & 0xFF
-        if scan == -1 or modifiers not in (0, 1) or user32.MapVirtualKeyExW(code, 2, layout) & 0x80000000:
+        if scan == -1 or user32.MapVirtualKeyExW(code, 2, layout) & 0x80000000:
             return None
-        strokes.append((code, bool(modifiers) != (caps and char.isalpha())))
+        if modifiers != (1 if caps and char.isalpha() else 0):
+            return None
+        strokes.append(code)
     return strokes
 
 
 def type_with_keys(text: str) -> bool:
-    """Type with ordinary key presses. False if this keyboard has no such letters."""
+    """Type with ordinary key presses. False if the text needs more than that."""
     strokes = _keystrokes(text)
     if strokes is None:
         return False
     release_modifiers()
-    plain: list[INPUT] = []
-    for code, shift in [*strokes, (0, True)]:
-        if not shift:
-            plain += [_key(code), _key(code, up=True)]
-        if plain and (shift or len(plain) >= 24):
-            _send(plain)
-            plain = []
-            time.sleep(0.006)
-        if shift and code:
-            # Sent all at once, a busy program can see Shift released before it
-            # has looked at the letter: "World!" becomes "world1".
-            _send([_key(0x10)])
-            time.sleep(0.005)
-            _send([_key(code), _key(code, up=True)])
-            time.sleep(0.005)
-            _send([_key(0x10, up=True)])
-            time.sleep(0.005)
+    for start in range(0, len(strokes), 12):
+        _send([_key(code, up) for code in strokes[start:start + 12] for up in (False, True)])
+        time.sleep(0.006)
     return True
 
 

@@ -86,6 +86,8 @@ _OPPOSITE = {
 }
 _EDITABLE = ("text box", "document", "dropdown")
 _TYPABLE = (*_EDITABLE, "custom", "pane", "group", "window")
+_STATE_WORDS = {"minimize": "minimized", "maximize": "maximized", "restore": "restored", "left": "snapped_left",
+                "right": "snapped_right"}
 _SPEEDS = {"slow": 0.75, "normal": 0.22, "fast": 0.0}  # seconds Ishara's pointer takes to travel
 
 
@@ -225,6 +227,9 @@ class Executor:
             context.check(action, None)
             closed = sum(self.desktop.close(window) for window in self.desktop.windows())
             return Outcome("closed_all", {"count": closed})
+        if not name and self.desktop.own_window_in_front():
+            self.events.emit("own_window", state="close")
+            return Outcome("closed", {"name": "Ishara"})
         window = self._window(name)
         label = names.find_app(name) if name else None
         label = (label or window.title.rsplit(" - ", 1)[-1] or window.app).strip()
@@ -244,17 +249,19 @@ class Executor:
         return Outcome("switched", {"name": window.title}, self._go_back_to(front))
 
     def do_window_state(self, action: Action, context: Context) -> Outcome:
-        window, state = self._window(action.get("name")), action["state"]
+        state = action["state"]
+        if not action.get("name") and self.desktop.own_window_in_front():
+            self.events.emit("own_window", state=state)
+            return Outcome(_STATE_WORDS[state], {"name": "Ishara"})
+        window = self._window(action.get("name"))
         before = self.desktop.placement(window)
         self.desktop.set_window_state(window, state)
-        key = {"minimize": "minimized", "maximize": "maximized", "restore": "restored", "left": "snapped_left",
-               "right": "snapped_right"}[state]
 
         def undo() -> None:
             self.desktop.restore_placement(window, before)
             self.desktop.activate(window)
 
-        return Outcome(key, {"name": window.title.rsplit(" - ", 1)[-1]}, undo)
+        return Outcome(_STATE_WORDS[state], {"name": window.title.rsplit(" - ", 1)[-1]}, undo)
 
     def do_show_desktop(self, action: Action, context: Context) -> Outcome:
         saved = [(w, self.desktop.placement(w)) for w in self.desktop.windows() if w.state != "minimized"]
@@ -401,15 +408,15 @@ class Executor:
         key = "typed_into" if target else "typed"
         if box and box.password:
             return Outcome(key, {"text": "••••", "name": target}, lasting=Action("type_text", {"text": "••••"}), private=True)
-        after = self._wait_for_text(box, before, context)
+        after = self._wait_for_text(text, box, before, context)
         for attempt in (1, 2):
-            if after is None or before is None or _arrived(text, after):
+            if after is None or before is None or _arrived(text, after, before):
                 break
             # Some programs garble fast typing. Take it back and use another way.
             log.info("the text did not arrive intact, trying another way")
             self._undo_typing(window, box, before, after)()
             self.desktop.type_text(text, attempt)
-            after = self._wait_for_text(box, before, context)
+            after = self._wait_for_text(text, box, before, context)
         return Outcome(key, {"text": _shorten(text), "name": target}, self._undo_typing(window, box, before, after))
 
     def _make_sure_it_is_in_front(self, window: Window) -> None:
@@ -418,17 +425,23 @@ class Executor:
         if front is None or (front.handle != window.handle and front.pid != window.pid):
             self.desktop.activate(window)
 
-    def _wait_for_text(self, box: Control | None, before: str | None, context: Context) -> str | None:
-        """Read the box once the program has caught up with the typing."""
+    def _wait_for_text(self, text: str, box: Control | None, before: str | None, context: Context) -> str | None:
+        """Read the box once the program has caught up with the typing.
+
+        The next step must not overtake it: closing a window while letters are
+        still on their way would lose them.
+        """
         if box is None or before is None:
             return None
-        end, last = time.monotonic() + 1.5, before
-        while time.monotonic() < end:
+        start = changed = time.monotonic()
+        last = before
+        while time.monotonic() - start < 4 and time.monotonic() - changed < 0.8:
             now = self.desktop.read_text(box)
-            if now is not None and now != before and now == last:
-                return now
-            last = now if now is not None else last
-            context.pause(0.03)
+            if now is not None and now != last:
+                last, changed = now, time.monotonic()
+            elif last != before and _arrived(text, last, before):
+                return last
+            context.pause(0.02)
         return last if last != before else None
 
     def _undo_typing(self, window: Window, box: Control | None, before: str | None, after: str | None) -> Callable[[], None]:
@@ -692,15 +705,16 @@ class Executor:
 _JUDGED_BY_FOCUS = {"enter", "ctrl+enter", "alt+s", "delete", "ctrl+d", "space"}
 
 
-def _arrived(text: str, after: str) -> bool:
+def _arrived(text: str, after: str, before: str) -> bool:
     """True when the text is in the box. Programs may add indents or curl the quotes."""
     def plain(value: str) -> str:
         return re.sub(r"\s+", "", value.translate(_QUOTES))
 
-    if plain(text) in plain(after):
+    typed, now, then = plain(text), plain(after), plain(before)
+    if now.count(typed) > then.count(typed):
         return True
     # Word capitalises the start of a sentence by itself. That is not garbling.
-    return plain(text)[1:] in plain(after) and plain(text).lower() in plain(after).lower()
+    return typed[1:] in now and now.lower().count(typed.lower()) > then.lower().count(typed.lower())
 
 
 _QUOTES = str.maketrans({"“": '"', "”": '"', "’": "'", "‘": "'", "–": "-", "—": "-"})

@@ -73,6 +73,8 @@ class FakeDesktop(Desktop):
         self._recycled: dict[Path, Path] = {}
         self.battery_level: tuple[int, bool] | None = (80, False)
         self.explorer_folder: Path | None = None
+        self.ishara_in_front = False
+        self.garble: Callable[[str, int], str] = lambda text, attempt: text  # what a careless program makes of it
 
     # Building the imitation -------------------------------------------------------------------
 
@@ -341,8 +343,11 @@ class FakeDesktop(Desktop):
             self.done.append(f"typed into nothing: {text}")
             return
         front.focus.earlier.append(front.focus.text)
-        front.focus.text += text
+        front.focus.text += self.garble(text, attempt)
         self.done.append(f"typed in {front.app}: {text}")
+
+    def own_window_in_front(self) -> bool:
+        return self.ishara_in_front
 
     def press_keys(self, keys: str, count: int = 1) -> None:
         self.done.append(f"keys {keys}" + (f" x{count}" if count > 1 else ""))

@@ -65,7 +65,9 @@ def program_path(pid: int) -> str:
 def bounds(handle: int) -> Rect:
     """The visible frame, without the invisible border Windows adds for resizing."""
     rect = w.RECT()
-    if dwmapi.DwmGetWindowAttribute(handle, api.DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)):
+    try:
+        dwmapi.DwmGetWindowAttribute(handle, api.DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect))
+    except OSError:  # it may have closed a moment ago
         user32.GetWindowRect(handle, ctypes.byref(rect))
     return Rect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
 
@@ -211,9 +213,16 @@ def restore_placement(handle: int, saved: tuple[int, tuple[int, int, int, int]])
 
 
 def set_state(handle: int, state: str) -> None:
-    command = {"minimize": api.SW_MINIMIZE, "maximize": api.SW_MAXIMIZE, "restore": api.SW_RESTORE}.get(state)
+    command, is_done = {
+        "minimize": (api.SW_MINIMIZE, lambda: user32.IsIconic(handle)),
+        "maximize": (api.SW_MAXIMIZE, lambda: user32.IsZoomed(handle)),
+        "restore": (api.SW_RESTORE, lambda: not user32.IsIconic(handle)),
+    }.get(state, (None, None))
     if command is not None:
         user32.ShowWindow(handle, command)
+        end = time.monotonic() + 1.0  # a busy program takes a moment to obey
+        while not is_done() and time.monotonic() < end:
+            time.sleep(0.02)
         return
     # Half of the screen the window is on, leaving the taskbar free.
     if user32.IsZoomed(handle) or user32.IsIconic(handle):

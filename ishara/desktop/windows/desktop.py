@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 import zlib
 from collections.abc import Callable
@@ -91,7 +92,7 @@ class WindowsDesktop(Desktop):
         from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
         from PySide6.QtGui import QImage
 
-        with mss.mss() as grabber:
+        with mss.MSS() as grabber:
             area = grabber.monitors[1]
             if window:
                 center = window.rect.center
@@ -113,7 +114,7 @@ class WindowsDesktop(Desktop):
         """Save the whole screen, across all monitors, as a PNG."""
         from PySide6.QtGui import QImage
 
-        with mss.mss() as grabber:
+        with mss.MSS() as grabber:
             shot = grabber.grab(grabber.monitors[0])
         image = QImage(shot.raw, shot.width, shot.height, shot.width * 4, QImage.Format.Format_RGB32)
         if not image.save(str(path), "PNG"):
@@ -126,7 +127,7 @@ class WindowsDesktop(Desktop):
         blinking cursor or a clock never stops.
         """
         end = time.monotonic() + timeout
-        with mss.mss() as grabber:
+        with mss.MSS() as grabber:
             last: list[int] | None = None
             calm = 0
             while time.monotonic() < end:
@@ -209,19 +210,11 @@ class WindowsDesktop(Desktop):
         front_before = toplevel.foreground()
         if not start():
             raise Problem("cannot_open", name=name)
-        end = time.monotonic() + patience
+        began = time.monotonic()
         found: Window | None = None
-        while time.monotonic() < end and found is None:
+        while found is None and time.monotonic() - began < patience:
             time.sleep(0.04)
-            now = self.windows()
-            fresh = [w for w in now if w.handle not in before]
-            found = max(fresh, key=lambda w: apps.window_score(w, known), default=None)
-            if found is None and time.monotonic() > end - patience + 1.5:
-                # Many programs reuse one window: a new tab, or the same window again.
-                front = toplevel.foreground()
-                changed = next((w for w in now if before.get(w.handle, w.title) != w.title), None)
-                if changed or front != front_before:
-                    found = changed or next((w for w in now if w.handle == front), None)
+            found = self._window_that_opened(before, front_before, known, time.monotonic() - began)
         if found is None:
             return None
         try:
@@ -229,6 +222,10 @@ class WindowsDesktop(Desktop):
         except Problem:
             log.warning("%s opened behind other windows", name)
         self.settle(2.5)
+        if not user32.IsWindow(found.handle):  # that was only a splash screen
+            found = self._window_that_opened(before, front_before, known, patience)
+            if found is None:
+                return None
         # A program may take the front back while it is starting up.
         if toplevel.foreground() != found.handle and toplevel.process_id(toplevel.foreground()) != found.pid:
             try:
@@ -236,6 +233,43 @@ class WindowsDesktop(Desktop):
             except Problem:
                 log.warning("%s could not be brought to the front", name)
         return toplevel.describe(found.handle)
+
+    def _window_that_opened(self, before: dict[int, str], front_before: int, known: str, waited: float) -> Window | None:
+        """The window that appeared or changed since, if it is the right one.
+
+        Something unrelated may open at the same moment, such as an update notice.
+        Taking that for the program would send the next words there, so a window
+        with another name only counts after a while.
+        """
+        now = self.windows()
+        changed = [w for w in now if before.get(w.handle) != w.title]
+        best = max(changed, key=lambda w: apps.window_score(w, known), default=None)
+        if best and apps.window_score(best, known) >= 0.75:
+            return best
+        if waited < 1.5:
+            return None
+        front = toplevel.foreground()
+        if front != front_before and (in_front := next((w for w in now if w.handle == front), None)):
+            # Many programs reuse one window, and some have a name of their own.
+            if waited > 4 or front in before or apps.window_score(in_front, known) >= 0.5:
+                return in_front
+        return best if waited > 6 else None
+
+    def give_way(self) -> None:
+        """If the person was just typing to Ishara, return the keyboard to their program."""
+        front = toplevel.foreground()
+        if not front or toplevel.process_id(front) != os.getpid():
+            return
+        window = next((w for w in toplevel.windows() if w.state != "minimized"), None)
+        if window:
+            toplevel.activate(window.handle)
+        else:
+            user32.SetForegroundWindow(user32.FindWindowW("Progman", None))
+
+    def own_window_in_front(self) -> bool:
+        front = toplevel.foreground()
+        return bool(front and toplevel.process_id(front) == os.getpid()
+                    and not user32.GetWindowLongPtrW(front, api.GWL_EXSTYLE) & api.WS_EX_TOOLWINDOW)
 
     def activate(self, window: Window) -> None:
         if not user32.IsWindow(window.handle):
@@ -335,6 +369,7 @@ class WindowsDesktop(Desktop):
         keyboard_mouse.move_pointer(*back)
 
     def type_text(self, text: str, attempt: int = 0) -> None:
+        self.give_way()
         front = toplevel.describe(toplevel.foreground())
         if attempt >= 2 or front.app in _TERMINALS:
             keyboard_mouse.type_letters(text)
@@ -344,6 +379,7 @@ class WindowsDesktop(Desktop):
             self.paster.paste(text)
 
     def press_keys(self, keys: str, count: int = 1) -> None:
+        self.give_way()
         keyboard_mouse.press_keys(keys, count)
 
     # The computer itself ----------------------------------------------------------------------

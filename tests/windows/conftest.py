@@ -35,6 +35,12 @@ def desktop():
     _computer.close_all()
 
 
+@pytest.fixture(autouse=True)
+def quiet_stage():
+    """The test machine opens a window about Linux on its own, at any moment."""
+    subprocess.run(["taskkill", "/f", "/im", "wsl.exe"], capture_output=True, check=False)
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_call(item):
     """Leave a picture of the screen after every test, for people to look at."""

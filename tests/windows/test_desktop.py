@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
 import time
 
 import pytest
 
 from ishara.desktop.base import Problem
 
-from .conftest import kill, until
+from .conftest import forget_notepad, kill, until
 
 MIXED = "Hello नमस्ते नमस्कार કેમ છો 123 !@# ₹ 😀"
 
@@ -146,6 +147,7 @@ def test_text_never_goes_to_windows_search(desktop, notepad):
 
 def test_closing_unsaved_work_reports_the_question(desktop, notepad):
     desktop.type_text("do not lose me")
+    assert until(lambda: desktop.read_text(text_box(desktop.snapshot())) == "do not lose me")
     if desktop.close(notepad):
         # Notepad in Windows 11 keeps unsaved text by itself and brings it back in its own tab.
         opened = desktop.open_app("notepad")
@@ -158,6 +160,33 @@ def test_closing_unsaved_work_reports_the_question(desktop, notepad):
     assert choice, [c.name for c in snapshot.controls]
     assert desktop.press(choice)
     assert until(lambda: desktop.find_window("notepad") is None)
+
+
+def test_another_window_opening_at_the_same_time_is_not_mistaken(desktop):
+    """An update notice once took the words meant for Notepad."""
+    forget_notepad()
+
+    def start():
+        subprocess.Popen(["charmap.exe"])
+        time.sleep(1)
+        subprocess.Popen(["notepad.exe"])
+        return True
+
+    try:
+        window = desktop._start("Notepad", start, "notepad")
+        assert window and window.app == "notepad"
+        assert desktop.active_window().app == "notepad"
+    finally:
+        kill("charmap.exe")
+        forget_notepad()
+
+
+def test_a_window_that_has_just_closed_is_no_crash(desktop, notepad):
+    from ishara.desktop.windows import toplevel
+
+    kill("notepad.exe")
+    assert toplevel.describe(notepad.handle).rect.area == 0
+    assert notepad.handle not in [w.handle for w in desktop.windows()]
 
 
 def test_unknown_app_is_reported(desktop):
@@ -232,6 +261,7 @@ def test_pasting_puts_the_clipboard_back(desktop, notepad):
 
 def test_new_notepad_starts_on_an_empty_page(desktop, notepad):
     desktop.type_text("old notes")
+    until(lambda: desktop.read_text(text_box(desktop.snapshot())) == "old notes")
     desktop.close(notepad)
     choice = next((c for c in desktop.snapshot().controls if c.name.lower() == "don't save"), None)
     if choice:

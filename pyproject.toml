@@ -5,9 +5,9 @@ description = "Control a Windows PC by talking or typing, in English, Hindi or G
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "PySide6-Essentials>=6.8",
+    "PySide6-Essentials>=6.8,<6.13",  # 6.12 is the last to support Windows 10
     "comtypes>=1.4.8; sys_platform == 'win32'",
-    "mss>=10.0",
+    "mss>=10.2",
     "anthropic>=2.0",
 ]
 
