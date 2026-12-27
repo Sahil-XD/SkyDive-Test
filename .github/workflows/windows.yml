@@ -40,7 +40,7 @@ jobs:
         run: |
           Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           New-Item -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
-          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Edge | Set-ItemProperty -Name HideFirstRunExperience -Value 1 -Type DWord
+          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Edge /v HideFirstRunExperience /t REG_DWORD /d 1 /f
       - name: Drive real programs
         run: python -m pytest tests/windows -v -s --durations=8
       - uses: actions/upload-artifact@v5
